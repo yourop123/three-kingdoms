@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>삼국 패권전 (프로토타입)</title>
 <style>
 /*
@@ -13,6 +14,8 @@
   -> 선택: 1번 '고대 군사 막사의 목제 전략 작전판' + 동북아 지형도.
 */
 :root {
+  color-scheme: only light;
+  forced-color-adjust: none;
   --bg: #13110f;
   --board: #1d1a16;
   --panel: #26221c;
@@ -211,6 +214,15 @@ body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 
 svg.map-svg {
   width: 100%; height: auto; display: block; user-select: none;
+}
+
+/* v9.6.4 (36차 패치): 안드로이드 삼성 인터넷·크롬 인앱 Auto Dark Mode 가
+   지도 위 어두운 잉크색 글씨(#21170d·#1c1209·#7a1c12)를 흰색으로 반전해
+   halo 와 뭉개지는 문제 방지 — 페이지만 라이트 고정
+   (SVG 는 모바일 브라우저가 임의 색 반전을 별도로 거는 경우가 있어 직접 지정) */
+#map-svg, #map-svg text {
+  color-scheme: only light;
+  forced-color-adjust: none;
 }
 
 canvas#map-overlay {
