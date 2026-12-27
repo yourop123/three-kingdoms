@@ -3375,6 +3375,25 @@ function drawGeography(svg) {
     const pos = labelPositions[fid];
     const nameTxt = fid === 'china' ? (state.chinaName || '중국').split('(')[0]
       : (fid === 'yusong' ? (state.southChinaName || '유송').split('(')[0] : FACTIONS[fid].name);
+    const pactNow = (typeof pactWith === 'function') ? pactWith(fid) : null;
+    const wtText = pactNow ? `${nameTxt} (화친 ${Math.max(1, pactNow.expiresTurn - state.turn)})` : nameTxt;
+    // v9.3 (29차 패치): paint-order 의존 제거 — 2레이어(아래 halo: fill=none + stroke만 / 위 본문: stroke 없이 fill만).
+    // 일부 모바일 브라우저에서 paint-order=stroke 가 무시되면 두꺼운 외곽선이 글씨 fill을 하얗게 덮어 뭉개지므로,
+    // 외곽선과 본문을 별도 <text> 로 분리해 어느 브라우저에서나 본문이 항상 위에 선명하게 그려지게 한다.
+    const wtHalo = document.createElementNS(ns, 'text');
+    wtHalo.setAttribute('class', 'faction-label-halo');
+    wtHalo.setAttribute('aria-hidden', 'true');
+    wtHalo.setAttribute('text-anchor', 'middle');
+    wtHalo.setAttribute('font-family', 'Hahmlet, serif');
+    wtHalo.setAttribute('font-size', labelSizes[fid]);
+    wtHalo.setAttribute('font-weight', '700');
+    wtHalo.setAttribute('letter-spacing', fid === 'wa' ? '0.1em' : '0.14em');
+    wtHalo.setAttribute('fill', 'none');
+    wtHalo.setAttribute('stroke', isZoomedOut ? 'rgba(246, 237, 218, 0.92)' : (fid === 'wa' ? 'rgba(246, 237, 218, 0.85)' : 'rgba(246, 237, 218, 0.55)'));
+    wtHalo.setAttribute('stroke-width', String((isZoomedOut ? 3.6 : 2.6) * _geoCap));
+    wtHalo.setAttribute('stroke-linejoin', 'round');
+    wtHalo.setAttribute('pointer-events', 'none');
+    wtHalo.textContent = wtText;
     const wt = document.createElementNS(ns, 'text');
     wt.setAttribute('class', 'faction-label');
     wt.setAttribute('data-faction', fid);
@@ -3386,13 +3405,9 @@ function drawGeography(svg) {
     wt.setAttribute('letter-spacing', fid === 'wa' ? '0.1em' : '0.14em');
     wt.setAttribute('fill', fid === 'wa' ? '#4b2d1b' : '#1c1209');
     wt.setAttribute('fill-opacity', isZoomedOut ? '0.88' : (fid === 'wa' ? '0.42' : '0.36'));
-    wt.setAttribute('paint-order', 'stroke');
-    wt.setAttribute('stroke', isZoomedOut ? 'rgba(246, 237, 218, 0.92)' : (fid === 'wa' ? 'rgba(246, 237, 218, 0.85)' : 'rgba(246, 237, 218, 0.55)'));
-    wt.setAttribute('stroke-width', String((isZoomedOut ? 4.5 : 3.2) * _geoCap));
-    wt.setAttribute('stroke-linejoin', 'round');
+    wt.setAttribute('stroke', 'none');
     wt.setAttribute('pointer-events', 'none');
-    const pactNow = (typeof pactWith === 'function') ? pactWith(fid) : null;
-    wt.textContent = pactNow ? `${nameTxt} (화친 ${Math.max(1, pactNow.expiresTurn - state.turn)})` : nameTxt;
+    wt.textContent = wtText;
     wt.setAttribute('data-pact', pactNow ? String(Math.max(1, pactNow.expiresTurn - state.turn)) : '0');
     if (!pos) {
       wt.setAttribute('display', 'none');
@@ -3405,6 +3420,14 @@ function drawGeography(svg) {
       wt.setAttribute('data-anchor-y', pos.cy.toFixed(1));
       wt.setAttribute('data-offset', String(pos.offset));
     }
+    // halo 레이어는 본문 레이어와 같은 좌표·표시 상태를 따른다(멸망 세력은 둘 다 숨김)
+    wtHalo.setAttribute('x', wt.getAttribute('x')); wtHalo.setAttribute('y', wt.getAttribute('y'));
+    if (!pos) {
+      wtHalo.setAttribute('display', 'none');
+      wtHalo.setAttribute('visibility', 'hidden');
+      wtHalo.style.display = 'none';
+    }
+    svg.appendChild(wtHalo);
     svg.appendChild(wt);
   });
 }
@@ -3572,17 +3595,33 @@ function renderMap() {
     if (labelVisible.has(n.id)) {
       const shortName = n.isHangang ? '★한강' : n.name.split('(')[0];
       const txtStr = isSel ? (n.isHangang ? '★한강(위례)' : n.name) : shortName;
+      // v9.3 (29차 패치): 성 이름 라벨도 paint-order 대신 2레이어 — 아래 halo(fill=none + stroke만) · 위 본문(fill만)
+      const labelY = n.y - (isZoomedOut ? 8 : LBL_DY);
+      const labelFs = isSel ? String(SEL_LABEL_FS) : String(LABEL_FS);
+      const labelHalo = document.createElementNS(ns, 'text');
+      labelHalo.setAttribute('class', 'node-label-halo');
+      labelHalo.setAttribute('aria-hidden', 'true');
+      labelHalo.setAttribute('pointer-events', 'none');
+      labelHalo.setAttribute('x', n.x); labelHalo.setAttribute('y', labelY);
+      labelHalo.setAttribute('text-anchor', 'middle');
+      labelHalo.setAttribute('font-family', 'Hahmlet, serif');
+      labelHalo.setAttribute('font-size', labelFs);
+      labelHalo.setAttribute('font-weight', '700');
+      labelHalo.setAttribute('fill', 'none');
+      labelHalo.setAttribute('stroke', 'rgba(240, 229, 207, 0.92)');
+      labelHalo.setAttribute('stroke-width', String(2.2 * (_hiCap < 1 ? _hiCap * 0.65 : 1)));
+      labelHalo.setAttribute('stroke-linejoin', 'round');
+      labelHalo.textContent = txtStr;
+      g.appendChild(labelHalo);
       const label = document.createElementNS(ns, 'text');
-      label.setAttribute('x', n.x); label.setAttribute('y', n.y - (isZoomedOut ? 8 : LBL_DY));
+      label.setAttribute('class', 'node-label');
+      label.setAttribute('x', n.x); label.setAttribute('y', labelY);
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-family', 'Hahmlet, serif');
-      label.setAttribute('font-size', isSel ? String(SEL_LABEL_FS) : String(LABEL_FS));
+      label.setAttribute('font-size', labelFs);
       label.setAttribute('font-weight', '700');
       label.setAttribute('fill', n.isHangang ? '#7a1c12' : '#21170d');
-      label.setAttribute('paint-order', 'stroke');
-      label.setAttribute('stroke', 'rgba(240, 229, 207, 0.92)');
-      label.setAttribute('stroke-width', String(3.0 * (_hiCap < 1 ? _hiCap * 0.65 : 1)));
-      label.setAttribute('stroke-linejoin', 'round');
+      label.setAttribute('stroke', 'none');
       label.textContent = txtStr;
       g.appendChild(label);
     }
