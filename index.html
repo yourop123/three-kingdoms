@@ -5704,8 +5704,14 @@ const AI_CAPITAL_DEF_MAX_SOURCES = 3;       // 수도 보강에 동원할 최대
 const AI_CAPITAL_LEVY_MIN_NEED = 15;        // 집결로 모자란 양이 이 이상일 때만 수도 현지 징병(AP 1·금)
 const AI_CAPITAL_RECAPTURE_RATIO = 1.02;    // 잃은 수도 수복 공격 최소 승산 (점령 직후 보호 +20% 포함 추정 · 미달이면 집결 후 재시도)
 const AI_CAPITAL_RECAPTURE_GATHER = 80;     // 잃은 수도 수복을 위해 한 턴에 인접 전선으로 모으는 최대 병력 (내부 수치)
-// v8.14 진단용 누적 카운터 (세이브에 저장하지 않음 — 테스트·시뮬레이션 계측용)
-const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, lastJoint: null, lastRelocation: null };
+// ==== 30차 패치 (v9.4): AI 강행군(2칸 원정) 상수 — 플레이어와 같은 규칙 ====
+const AI_MARCH_MULT = 0.82;                 // 보급 감쇠 -18% (플레이어 강행군과 동일 · 실제 공격력에 곱)
+const AI_MARCH_AP_COST = 2;                 // 2칸 원정은 AP 2
+const AI_MARCH_MIN_TROOPS = 160;            // 출발 거점 최소 병력(내부 수치 · 표시 800명) — 1칸에서 막힌 여유·고착 병력이 2칸 건너를 찌른다
+const AI_MARCH_RATIO = 0.90;                // 강행군 승산 기준: (aiAtkEst×0.82) ÷ aiDefEst ≥ 0.90 (AP 2를 쓰므로 1칸 0.88보다 살짝 신중)
+const AI_MARCH_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'yusong'];   // 주요 5개국 한정 (중립 세력 제외)
+// v8.14 진단용 누적 카운터 (세이브에 저장하지 않음 — 테스트·시뮬레이션 계측용 · v9.4 강행군 counters 포함)
+const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null };
 const AI_GEAR_MIN_DEF = 10;          // 이 이상 성곽 방어를 두른 성을 칠 전선 성에 공성 병기(충차·투석기)를 만들어 둔다
 const AI_GEAR_GOLD_RESERVE = 40;     // 병기 제작 뒤 국고 여유
 const AI_GEAR_COOLDOWN = 3;          // AI 한 나라는 3턴에 1개만 공성 병기를 만든다 (국고·AP 소모 억제)
@@ -6360,6 +6366,7 @@ function endTurn() {
     const aiLevied = new Set();      // 같은 성 턴당 1회 징병 제한
     const aiFortified = new Set();   // 같은 성 턴당 1회 보강 제한
     const aiAttacked = new Set();    // 공격에 나선 전선 성 (1성 1회)
+    const aiHop1Blocked = new Set(); // v9.4: 1칸 공격 대상이 없어 강행군 후보로 넘긴 성 (이번 턴 1칸 공격은 다시 시도하지 않는다 — 기존 aiAttacked와 같은 소진 취급)
     let aiLogisticsDone = false;
     let aiDeveloped = false;         // v8.0: AI 민호 확충 턴당 1회
     let aiGearBuilt = false;         // v8.9: AI 공성 병기 제작 턴당 1회
@@ -6472,7 +6479,7 @@ function endTurn() {
       if (atk1 < def1 * minFirst) return null;
       let best = null;
       for (const p of aiFronts) {
-        if (p.id === strong.id || aiAttacked.has(p.id)) continue;
+        if (p.id === strong.id || aiAttacked.has(p.id) || aiHop1Blocked.has(p.id)) continue;
         if (p.troops + p.elite < 65) continue;
         const pe = getAdjacent(p.id).find(x => x.id === target.id);
         if (!pe) continue;
@@ -6497,7 +6504,8 @@ function endTurn() {
       aiFoeSet.forEach(f => { const tot = state.nodes.filter(n => n.owner === f).reduce((s, n) => s + n.troops + n.elite, 0); if (tot < bestW) { bestW = tot; aiWeakFoe = f; } });
     }
     // v8.9: AI 공격 1회 결산 (공성 병기 포석·고유 정예·수성·장수 특성 반영, 패배 시 병기 소실)
-    const aiAttackFrom = (strong, t, aiSeaEdge) => {
+    // v9.4 (30차 패치): marchMult · apCost · isMarch 지원 추가 — AI 강행군(2칸 원정)은 marchMult 0.82 · apCost 2 · isMarch true로 호출한다
+    const aiAttackFrom = (strong, t, aiSeaEdge, marchMult = 1.0, apCost = 1, isMarch = false) => {
       const sendN = Math.floor(strong.troops * 0.72);
       const sendE = Math.floor(strong.elite * 0.72);
       strong.troops -= sendN;
@@ -6514,7 +6522,7 @@ function endTurn() {
         addLog(`[공성 병기] ${aiName} ${strong.name}의 ${nodeSiegeGear(strong).name} 포석 — ${t.name} 수비 병력 -${fmtTroops(beforeG - t.troops)}명`, '');
       }
       if (gFx.label) addLog(`[공성 병기] ${aiName} ${strong.name} ${gFx.label}`, '');
-      const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendE);
+      const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendE) * marchMult;   // v9.4: 강행군 보급 감쇠(×0.82)
       const defP = aiDefEst(t, strong);
       const wasMine = t.owner === state.player;
       if (wasMine) state.lastAttackedIds.push(t.id);
@@ -6531,8 +6539,8 @@ function endTurn() {
         addPolicyStat(ai, 'wins'); addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터
         syncCapitalOnCapture(t, prevOwnerT, ai);   // v8.15: 수도 상실/수복·적 수도 함락 보상(+100금 · 같은 수도 10턴 1회)
         if (wasMine) {
-          state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName})`);
-          addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!`, 'bad');
+          state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
+          addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
         }
       } else {
         const fortCut = t.fortified ? FORTIFY_REPEL_CUT : 1.0;
@@ -6548,13 +6556,14 @@ function endTurn() {
           addLog(`[공성 병기 소실] ${aiName} ${strong.name}의 ${lostG.icon} ${lostG.name}이(가) 공략 실패로 소실되었습니다.`, '');
         }
         if (wasMine) {
-          state.lastTurnAlerts.push(`${t.name}(방어 성공 · ${aiName})`);
-          addLog(`[🛡️ 방어 성공] ${aiName}군이 ${t.name}을(를) 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}`, 'hangang');
+          state.lastTurnAlerts.push(`${t.name}(방어 성공 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
+          addLog(`[🛡️ 방어 성공] ${aiName}군이 ${t.name}을(를) 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'hangang');
         }
       }
       aiStrikesByTarget[t.id] = (aiStrikesByTarget[t.id] || 0) + 1;   // v8.14: 성 기준 연타 카운터
       aiAttacked.add(strong.id);
-      aiAp -= 1;   // 공격 1회 = AP 1
+      if (isMarch) { AI_V814_STATS.marches += 1; AI_V814_STATS.marchApSpent += apCost; if (captured) AI_V814_STATS.marchCaptures += 1; else AI_V814_STATS.marchFails += 1; }   // v9.4: AI 강행군 계측
+      aiAp -= apCost;   // 공격 1회 = AP 1 (v9.4: 강행군 2칸 = AP 2)
       return { captured, atkP, defP };
     };
     // 한 전선 거점의 위협도 (인접 적이 지금 공격해 올 수 있는 예상 전력 — 봇 threatOf와 같은 공식)
@@ -6730,7 +6739,7 @@ function endTurn() {
           const exclId = aiFocusTarget.attackerId;
           let bestH = null;
           aiFronts.forEach(n => {
-            if (n.id === exclId || aiAttacked.has(n.id) || n.troops + n.elite < 65) return;
+            if (n.id === exclId || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + n.elite < 65) return;
             const edge = getAdjacent(n.id).find(e => e.id === ft.id);
             if (!edge) return;
             const ratio = aiAtkEst(n, ft, !!edge.sea) / Math.max(1, aiDefEst(ft, n));
@@ -6748,7 +6757,7 @@ function endTurn() {
               aiFocusTarget.attackerId = bestH.n.id;
               let more = null;
               if (aiFocusTarget.count < aiFocusMax) {
-                more = aiFronts.find(n => n.id !== bestH.n.id && !aiAttacked.has(n.id) && n.troops + n.elite >= 65 && (() => { const e = getAdjacent(n.id).find(x => x.id === ft.id); return e && aiAtkEst(n, ft, !!e.sea) >= aiDefEst(ft, n) * AI_FOCUS_FOLLOWUP_RATIO; })());
+                more = aiFronts.find(n => n.id !== bestH.n.id && !aiAttacked.has(n.id) && !aiHop1Blocked.has(n.id) && n.troops + n.elite >= 65 && (() => { const e = getAdjacent(n.id).find(x => x.id === ft.id); return e && aiAtkEst(n, ft, !!e.sea) >= aiDefEst(ft, n) * AI_FOCUS_FOLLOWUP_RATIO; })());
               }
               if (!more) aiFocusTarget = null;
             }
@@ -6759,7 +6768,7 @@ function endTurn() {
 
       // (2) 공격(출진): 기존 공격 로직 그대로, 공격 1회당 AP 1 소모
       //     공격 후보는 매 AP 행동 시점 기준 가장 강한 전선 maxFronts곳 (징병·수송으로 순위가 바뀌면 반영)
-      if (wantAttack && aiAttacked.size < maxFronts) {
+      if (wantAttack && (aiAttacked.size + aiHop1Blocked.size) < maxFronts) {   // v9.4: 1칸 대상이 없던 성(aiHop1Blocked)도 기존처럼 1칸 공격 횟수 상한에 포함
         const baseFronts = [...aiFronts].sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5)).slice(0, maxFronts);
         // v8.14 (24차 패치): 2개 이상 루트 합동 승산 소모전(선빵) 후보를 맨 앞에 세운다.
         //   목표에 인접한 출진 가능(병력 65+) 미공격 아군 전선 성이 2곳 이상이고, 1타(약한 쪽)가 최소 기준을 넘겨
@@ -6777,7 +6786,7 @@ function endTurn() {
             if (captureProtectBonus(tg) > 0 || (aiStrikesByTarget[tg.id] || 0) >= aiStrikeCap) return;   // v8.14: 보호 중인 성·연타 상한 초과 목표 제외
             seenJointTargets.add(tg.id);
             const cands = aiFronts.filter(m => {
-              if (aiAttacked.has(m.id) || m.troops + m.elite < 65) return false;
+              if (aiAttacked.has(m.id) || aiHop1Blocked.has(m.id) || m.troops + m.elite < 65) return false;
               const me = getAdjacent(m.id).find(x => x.id === tg.id);
               return !!me && aiAtkEst(m, tg, !!me.sea) < aiDefEst(tg, m) * 0.88;
             });
@@ -6804,7 +6813,7 @@ function endTurn() {
         }
         const attackFronts = [...jointFronts, ...baseFronts.filter(n => !jointFronts.includes(n))];
         for (const strong of attackFronts) {
-          if (aiAttacked.has(strong.id)) continue;
+          if (aiAttacked.has(strong.id) || aiHop1Blocked.has(strong.id)) continue;
           if (strong.troops + strong.elite < 65) { aiAttacked.add(strong.id); continue; }
           // v8.9: 공성 병기·고유 정예·수성 보정을 반영한 추정 (플레이어 공식과 같은 보정)
           let targets = getAdjacent(strong.id)
@@ -6849,7 +6858,7 @@ function endTurn() {
               targets = targets.filter(t => t.owner !== ally);
             }
           }
-          if (!targets.length) { aiAttacked.add(strong.id); continue; }
+          if (!targets.length) { aiHop1Blocked.add(strong.id); continue; }   // v9.4: 1칸 공격 대상 없음 →강행군 후보(2-m)로 넘김 (기존처럼 이번 턴 1칸 공격 재시도는 막는다)
 
           targets.sort((a, b) => {
             let sa = 0, sb = 0;
@@ -6885,7 +6894,7 @@ function endTurn() {
           // v8.9 집중 협공 계획: 1차 공격이 못 뺏었고 다른 인접 성이 '확실한 승산'으로 이어 칠 수 있으면 같은 목표를 연타 대상으로 표시
           if (!atkRes.captured && aiFocusMax >= 2 && t.owner !== ai && captureProtectBonus(t) === 0 && (aiStrikesByTarget[t.id] || 0) < aiStrikeCap) {
             const canFollow = aiFronts.some(n => {
-              if (n.id === strong.id || aiAttacked.has(n.id) || n.troops + n.elite < 65) return false;
+              if (n.id === strong.id || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + n.elite < 65) return false;
               const e = getAdjacent(n.id).find(x => x.id === t.id);
               if (!e) return false;
               return aiAtkEst(n, t, !!e.sea) >= aiDefEst(t, n) * AI_FOCUS_FOLLOWUP_RATIO;
@@ -6893,6 +6902,65 @@ function endTurn() {
             if (canFollow) aiFocusTarget = { id: t.id, count: 1, attackerId: strong.id, joint: isJointFirst };
           }
           acted = true;
+          break;
+        }
+        if (acted) continue;
+      }
+
+      // (2-m) v9.4 (30차 패치): AI 강행군(2칸 원정) — 주요 5개국 한정, 플레이어와 같은 규칙(AP 2 · 공격력 ×0.82 · 공성 병기 장착 성 불가).
+      //   · 1칸 공격(일반·합동 소모전)에서 쓸 만한 출진이 없을 때만 실행한다 (위 (2)에서 공격했다면 acted=true로 건너뛰었다).
+      //   · 출발 거점: 1칸 공격 대상이 없던 전선 성(aiHop1Blocked) 또는 상한 도달/초과(cityPopRoom<=0)라 1칸 적이 없는 성 · 병력 ≥160(표시 800명) · 공성 병기 없음.
+      //   · 경로: strong → 인접 아군 거점 mid(병력 25 초과·공성 병기 없음) → 2칸째 적 거점 target. strong과 직접 인접한 적은 제외(1칸 경로에서 이미 검토).
+      //   · 외교·보호 필터는 1칸 공격과 동일 · 승산 = aiAtkEst×0.82 ÷ aiDefEst — 잃은 수도 수복 1.02 / 그 외 0.90 이상만.
+      if (wantAttack && aiAp >= AI_MARCH_AP_COST && aiAttacked.size < maxFronts && AI_MARCH_FACTIONS.includes(ai)) {
+        const marchCands = aiNodes
+          .filter(n => !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + n.elite) >= AI_MARCH_MIN_TROOPS)
+          .filter(n => aiHop1Blocked.has(n.id) || (cityPopRoom(n) <= 0 && !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai; })))
+          .sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5));
+        const aiPactIdxM = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
+        const aiPactAllyM = aiPactIdxM >= 0 ? ((state.aiPacts[aiPactIdxM].a === ai) ? state.aiPacts[aiPactIdxM].b : state.aiPacts[aiPactIdxM].a) : null;
+        const marchScore = (t) => {
+          let s = 0;
+          if (aiCapLost && t.id === aiCapId) s += 30;   // 잃은 수도 수복 최우선 (1칸 정렬과 같은 가점)
+          if (state.aiModes[ai] && t.isHangang) s += 12;
+          if (diff.gapTarget > 0 && (t.troops + t.elite) < 60) s += 8 * diff.gapTarget;
+          if (t.owner === state.player) s += (inCoalition ? 14 : 2);
+          if (ai === 'china' && (t.region === 'korea' || t.id === 'khitan')) s += 10;
+          if (state.yeojeAllianceTurns > 0 && (ai === 'goguryeo' || ai === 'baekje') && t.owner === 'silla') s += 8;
+          if (aiMultiFront && aiWeakFoe && t.owner === aiWeakFoe) s += 6;
+          return s;
+        };
+        for (const strong of marchCands) {
+          if (aiAp < AI_MARCH_AP_COST || aiAttacked.size >= maxFronts) break;
+          const hop1Ids = new Set(getAdjacent(strong.id).map(e => e.id));
+          let bestM = null;
+          for (const e1 of getAdjacent(strong.id)) {
+            const mid = state.nodes.find(n => n.id === e1.id);
+            if (!mid || mid.owner !== ai || (mid.troops + mid.elite) <= 25 || mid.siegeGear) continue;
+            for (const e2 of getAdjacent(mid.id)) {
+              if (e2.id === strong.id || hop1Ids.has(e2.id)) continue;   // strong 직접 인접은 1칸 공격 대상 — 제외
+              const tg = state.nodes.find(n => n.id === e2.id);
+              if (!tg || tg.owner === ai) continue;
+              if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') continue;   // 5c 내전 중 국내성 제외
+              if (pactWith(ai)) continue;                                                 // 플레이어와 화친 중이면 공격하지 않는다
+              if (hasTruce && tg.owner === state.player) continue;
+              if (inCoalition && !(tg.owner === state.player || !AI_MARCH_FACTIONS.includes(tg.owner))) continue;
+              if (state.yeojeAllianceTurns > 0 && (ai === 'goguryeo' || ai === 'baekje') && (tg.owner === 'goguryeo' || tg.owner === 'baekje')) continue;
+              if (aiPactAllyM && tg.owner === aiPactAllyM) continue;                      // AI끼리의 불가침 밀약
+              if ((aiStrikesByTarget[tg.id] || 0) >= aiStrikeCap) continue;               // 성 기준 연타 상한
+              const seaM = !!(e1.sea || e2.sea);
+              const ratioM = (aiAtkEst(strong, tg, seaM) * AI_MARCH_MULT) / Math.max(1, aiDefEst(tg, strong));
+              const capRecapM = aiCapLost && tg.id === aiCapId;
+              if (capRecapM ? ratioM < AI_CAPITAL_RECAPTURE_RATIO : ratioM < AI_MARCH_RATIO) continue;
+              if (!capRecapM && captureProtectBonus(tg) > 0 && !((aiStrikesByTarget[tg.id] || 0) === 0 && ratioM >= AI_PROTECTED_SINGLE_RATIO)) continue;   // 점령 직후 보호 성은 턴당 1회·확실한 승산만
+              const scM = marchScore(tg);
+              if (!bestM || scM > bestM.sc || (scM === bestM.sc && (tg.troops + tg.elite) < (bestM.tg.troops + bestM.tg.elite))) bestM = { tg, sea: seaM, ratio: ratioM, sc: scM };
+            }
+          }
+          if (!bestM) continue;
+          const resM = aiAttackFrom(strong, bestM.tg, bestM.sea, AI_MARCH_MULT, AI_MARCH_AP_COST, true);
+          acted = true;
+          if (resM) AI_V814_STATS.lastMarch = { ai, from: strong.id, to: bestM.tg.id, sea: bestM.sea, ratio: Math.round(bestM.ratio * 100) / 100, captured: resM.captured };
           break;
         }
         if (acted) continue;
@@ -8915,7 +8983,8 @@ const TK_BTN_DESC = {
   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-volley': `🏹 사격진 (창3 : 궁6 : 기1) — 창병 상대 강점: 궁병의 창병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-charge': `🐎 돌격진 (창2 : 궁2 : 기6) — 공격·궁병 상대 강점: 공격 +5% · 기병의 궁병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
-  'act-attack': `선택한 지역에서 인접 적 지역으로 출진합니다 (AP 1, 2칸 강행군은 AP 2·공격력 -18%). 아군 지역은 병력 ${fmtTroops(21)}명 이상 필요. 출진 시 일반 75%·정예 80%·특수 85%가 참전. 해로 출진 시 수군 보정(백제 +25% · 유송/왜 +15% · 탐라 +10%)이 공격력에 적용되고 유지비(기본 금 20 · 백제 금 10)가 들며, ⚓수군 기지에서 출진하면 유지비가 50% 줄어듭니다. 📜 정책: 공격 교리 +4% · 수성 교리(방어 +3%·손실 -8%) · 해로 기동(해로 유지비 -30%·해로 공격 +5%) · 공성 전술(공성 약화 금 40→30·성곽 15%↑ 상대 +5%).`,
+  'act-attack': `선택한 지역에서 인접 적 지역으로 출진합니다 (AP 1, 2칸 강행군은 AP 2·공격력 -18%). 아군 지역은 병력 ${fmtTroops(21)}명 이상 필요. 출진 시 일반 75%·정예 80%·특수 85%가 참전. 해로 출진 시 수군 보정(백제 +25% · 유송/왜 +15% · 탐라 +10%)이 공격력에 적용되고 유지비(기본 금 20 · 백제 금 10)가 들며, ⚓수군 기지에서 출진하면 유지비가 50% 줄어듭니다. 📜 정책: 공격 교리 +4% · 수성 교리(방어 +3%·손실 -8%) · 해로 기동(해로 유지비 -30%·해로 공격 +5%) · 공성 전술(공성 약화 금 40→30·성곽 15%↑ 상대 +5%). 주요 5개국 AI도 같은 규칙(AP 2 · 공격력 -18% · 공성 병기 장착 성 불가)으로 2칸 강행군을 씁니다.`,
+  // v9.4: AI 강행군 안내 문구 추가
   'act-mass-recruit': () => `적과 접한 전선 지역 최대 3곳에 일반 병력 +${fmtTroops(35)}씩 징병 (지역당 금 ${polMassRecruitCost(state && state.player)} · AP 1). 인구 상한에 닿은 지역은 건너뛰고, 상한까지 부분 충원됩니다.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? ' 📜 모병 개혁 적용: 금 30→25.' : ''),
   'act-mercenary': `선택한 아군 지역에 정예 용병 +${fmtTroops(25)}를 즉시 배치 (AP 0 · 금 150 · 턴당 1회). 인구 상한 이상이면 고용할 수 없고, 상한까지 부분 배치됩니다.`,
   'act-warchest': `전선 최대 4곳에 정예 +${fmtTroops(12)} · 방어 +8%(플레이어 상한 35%)를 일괄 보급 (AP 0 · 금 280 · 2턴 쿨타임). 인구 상한에 닿은 전선은 제외되며 상한까지 부분 보급됩니다.`,
