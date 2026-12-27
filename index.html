@@ -183,11 +183,13 @@ body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   cursor: grab;
 }
 .map-box:active { cursor: grabbing; }
+/* v9.2: 지도 레이어는 will-change: transform + translate3d(JS) 로 GPU 합성 레이어에 올려 줌·드래그 중 리페인트 없이 이동·확대 */
 .map-stage {
   position: relative;
   width: 100%;
   transform-origin: 0 0;
   will-change: transform;
+  backface-visibility: hidden;
 }
 /* v8.9: 지도 조작 버튼(한반도·전체·+·-)을 지도 위에서 꺼내 지도 밖 툴바 줄(.map-toolbar)로 이동 — 600~899px 2단 등 좁은 지도에서 버튼이 지도를 가리지 않는다 */
 .map-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin: 0 0 5px; min-width: 0; }
@@ -815,7 +817,8 @@ body { padding-bottom: 0; overflow: hidden; }
   overflow: hidden; touch-action: none; cursor: grab; z-index: 0;
 }
 #stage-root .map-box:active { cursor: grabbing; }
-#stage-root .map-box .map-stage { width: 100%; transform-origin: 0 0; will-change: transform; }
+/* v9.2: GPU 합성 레이어 힌트 유지(transform 은 translate3d + scale 로 반영) */
+#stage-root .map-box .map-stage { width: 100%; transform-origin: 0 0; will-change: transform; backface-visibility: hidden; }
 #stage-root .map-box .map-stage.is-panning { transition: transform .22s ease; }
 .map-shade {
   position: absolute; inset: 0; pointer-events: none; z-index: 3;
@@ -991,14 +994,6 @@ body.tk-drawer-open .tk-drawer {
 .tk-drawer .tk-desc { display: none; }
 .tk-drawer .tk-desc.is-active { display: flex; }
 .tk-drawer .tk-desc.is-open { display: block; }
-
-/* 피드백(native details) — 서랍 맨 아래에 접어 둠 */
-.tk-feedback { margin-top: 8px; border: 1px solid #3d332a; border-radius: 10px; background: #1a1612; padding: 0 8px 8px; }
-.tk-feedback-summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; color: #d9ccb9; }
-.tk-feedback-summary::-webkit-details-marker { display: none; }
-.tk-feedback-summary::before { content: '▸'; color: #e6c785; }
-.tk-feedback[open] .tk-feedback-summary::before { content: '▾'; }
-.tk-feedback-sub { margin-left: auto; font-size: 0.64rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── 좌하단 출진! / 우하단 턴 종료 — 서로 떨어뜨려 오터치 방지 ── */
 .tk-fab {
@@ -1392,17 +1387,6 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
           </div>
         </div>
       </div>
-
-      <!-- Bottom Prototype Feedback -->
-      <details class="tk-feedback" id="tk-feedback-box">
-        <summary class="tk-feedback-summary">💬 프로토타입 피드백 보내기 <span class="tk-feedback-sub">수정·밸런스 의견 메모 후 전송</span></summary>
-        <textarea id="feedback-input" rows="2" placeholder="불편한 UI, 밸런스 의견, 추가하고 싶은 역사 이벤트 등을 자유롭게 적어 주세요..." style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:inherit;font-size:0.86rem;resize:vertical;margin-bottom:8px;"></textarea>
-        <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
-        <span id="feedback-saved-msg" style="font-size:0.76rem;color:var(--ok);display:none;">메모 저장됨! 전송 버튼을 누르면 피클이 읽어요.</span>
-        <a href="prompt:삼국 패권전 현재 게임 로그 분석해 주세요" class="btn btn-teal" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">📊 로그 분석 요청 ▷</a>
-        <a href="prompt:삼국 패권전 피드백 보냅니다 (미니앱에 적어둔 메모 확인해 주세요)" class="btn btn-gold" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">피클에게 피드백 보내기 ▷</a>
-        </div>
-      </details>
     </div>
   </aside>
 
@@ -1421,9 +1405,12 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
 <!-- Setup Modal -->
 <div class="overlay" id="setup-overlay">
   <div class="modal">
-    <h2>삼국 패권전 시작 (v9.1)</h2>
+    <h2>삼국 패권전 시작 (v9.2)</h2>
     <p style="font-size:0.83rem;color:var(--muted);margin:0 0 8px 0;">
       동북아 지형도 위 사료 기반 43개 성(졸본성·비사성·오골성·관미성·실직 수군 기지 포함)으로 확장되었습니다. 거점이 늘면 행동력(AP)이 최대 7까지 증가합니다.
+    </p>
+    <p style="font-size:0.8rem;color:var(--muted);margin:0 0 8px 0;">
+      <b style="color:#f0cc70;">⚡ v9.2 지도 줌·드래그 60fps 최적화</b> — 지도를 확대·축소하거나 끌 때마다 성·연결선·영토를 통째로 다시 그리던 것을 멈추고, <b>줌·드래그 중에는 지도 레이어의 transform(GPU 합성)만 프레임당 1회</b> 부드럽게 반영합니다. 손가락을 멈추면 <b>0.14초 뒤</b> 라벨·마커 크기 보정이 필요할 때만 <b>1번</b> 다시 그립니다(고배율 축소 단계도 0.2 간격으로 넓힘). <b>휠·드래그 연타 프레임 드랍 제거</b> + 모바일 <b>두 손가락 핀치 줌</b> 추가(한 손가락 드래그·빈 곳 탭 닫기는 그대로). 화면 모양·수치는 v9.1과 같습니다. 서랍 맨 아래의 <b>프로토타입 피드백·로그 분석 요청</b> 버튼은 삭제했습니다.
     </p>
     <p style="font-size:0.8rem;color:var(--muted);margin:0 0 8px 0;">
       <b style="color:#f0cc70;">↩️ v9.1 안드로이드 뒤로 가기로 열린 창 닫기</b> — 폰의 <b>뒤로 가기 버튼·제스처</b>를 누르면 열려 있는 창을 <b>한 단계씩</b> 닫습니다: ① 공격 대상·수송·출진 선택 같은 <b>모달(취소)</b> → ② <b>전황 로그 패널·범례</b> → ③ <b>명령 서랍</b> → ④ <b>몰입(⛶) 모드</b> 해제. 창이 겹쳐 있어도 뒤로 가기 한 번에 하나만 닫히고, 다 닫힌 지도 화면에서는 평소처럼 웹뷰가 닫힙니다.
@@ -4806,6 +4793,7 @@ function render() {
   }
 
   renderMap();
+  if (typeof syncMapBucketRendered === 'function') syncMapBucketRendered();   // v9.2: 지금 줌 버킷으로 그렸다고 기록 — 다음 줌에서 같은 버킷이면 재렌더를 예약하지 않는다
   // v9.0: HUD·로그 토스트 높이가 바뀌면 서랍·툴바 위치 변수(--tk-hud-b · --tk-top-cut)를 다시 잡는다
   if (typeof syncTkLayout === 'function') syncTkLayout();
   checkVictory();
@@ -8329,7 +8317,57 @@ function isNarrowMapViewport(box) {
   if (!bw || !bh) return false;
   return Math.max(bw / 1000, bh / 562) < 1.3;
 }
+// ==== v9.2 (28차 패치): 지도 줌·드래그 60fps 최적화 ====
+//  · v9.1 까지는 applyMapTransform() 안에서 라벨·마커 크기 버킷(isZoomedOut / narrowMap / _hiCap)이 바뀔 때마다
+//    renderMap()(43성 + 85간선 + Voronoi 영토 + 라벨·왕관·병력 박스 전체 innerHTML 재조립)을 즉시 다시 그려
+//    줌인·줌아웃 중 프레임 드랍이 났다.
+//  · renderMap() 의 isZoomedOut·narrowMap·_hiCap 분기는 마커 반지름·글자 크기뿐 아니라 x/y 좌표·라벨 충돌 판정·
+//    터치 원 반지름·어떤 마커를 아예 그릴지(핵심 라벨만 / 병력 박스 생략)까지 JS 계산에 직접 관여하므로,
+//    CSS 클래스·변수만으로는 정지 상태 DOM 을 그대로 유지하며 100% 대체할 수 없다.
+//    → 줌·드래그 입력 중에는 renderMap() 을 절대 부르지 않고 #map-stage transform(translate3d·scale, GPU 합성)만
+//      requestAnimationFrame 으로 프레임당 최대 1회 반영한다. 입력이 멈추면 140ms 디바운스 뒤
+//      버킷이 실제로 바뀐 경우에만 renderMap() 을 1회 실행한다(정지 상태 최종 DOM 은 v9.1 과 동일).
+//  · _hiCap 버킷 간격도 0.05 → 0.2 로 넓혀 같은 구간 안의 불필요한 재렌더를 줄였다.
+const TK_MAP_REDRAW_DELAY = 140;     // 줌·드래그 입력이 멈춘 뒤 정밀 재렌더까지 대기(ms)
+const TK_HI_CAP_STEP = 0.2;          // 고배율 라벨/마커 축소 버킷 간격(구 0.05)
+let __tkMapRaf = 0;                  // 대기 중인 requestAnimationFrame id (0 = 없음)
+let __tkMapRedrawTimer = null;       // 대기 중인 디바운스 재렌더 타이머 id (null = 없음)
+
+// 현재 줌에서의 라벨·마커 크기 버킷 — applyMapTransform 과 디바운스 재렌더가 같은 식을 쓴다
+function mapZoomBucket() {
+  const box = document.getElementById('map-box');
+  const unit = (typeof mapUnitPx === 'function') ? mapUnitPx(box) : 1;
+  const nowZoomedOut = unit > 0 && unit < 1.0;
+  const nowNarrow = (typeof isNarrowMapViewport === 'function') && isNarrowMapViewport(box);
+  // v9.2: 고배율 축소 버킷 — 0.2 간격(1 · 0.8 · 0.6 · 0.4 …)으로 넓혀 잦은 재렌더를 줄인다
+  let capNow = 1;
+  if (unit > 2.2) capNow = Math.min(1, Math.round(Math.round((2.2 / unit) / TK_HI_CAP_STEP) * TK_HI_CAP_STEP * 100) / 100);
+  return { zoomedOut: nowZoomedOut, narrow: nowNarrow, cap: capNow };
+}
+// 지금 화면에 그려져 있는 버킷으로 기록 — 다음 applyMapTransform 비교 기준
+function syncMapBucketRendered(b) {
+  const cur = b || mapZoomBucket();
+  lastZoomedOut = cur.zoomedOut; lastNarrowMap = cur.narrow; lastHiCap = cur.cap;
+}
+// 버킷이 바뀌었을 때만 · 입력이 멈추고 TK_MAP_REDRAW_DELAY(140ms) 뒤 renderMap() 1회 — 줌·드래그 중에는 부르지 않는다
+function scheduleMapBucketRedraw() {
+  if (__tkMapRedrawTimer !== null) { try { clearTimeout(__tkMapRedrawTimer); } catch (e) {} }
+  __tkMapRedrawTimer = setTimeout(() => {
+    __tkMapRedrawTimer = null;
+    const b = mapZoomBucket();
+    if (b.zoomedOut === lastZoomedOut && b.narrow === lastNarrowMap && b.cap === lastHiCap) return;   // 제스처 도중 원래 버킷으로 돌아왔으면 그리지 않는다
+    syncMapBucketRendered(b);
+    if (state) renderMap();
+  }, TK_MAP_REDRAW_DELAY);
+}
+// 연속 입력(드래그 pointermove · wheel · 핀치) — 프레임당 최대 1회만 applyMapTransform (rAF 배칭)
+function scheduleMapTransform() {
+  if (__tkMapRaf) return;
+  if (typeof requestAnimationFrame !== 'function') { applyMapTransform(); return; }
+  __tkMapRaf = requestAnimationFrame(() => { __tkMapRaf = 0; applyMapTransform(); });
+}
 function applyMapTransform() {
+  if (__tkMapRaf) { try { cancelAnimationFrame(__tkMapRaf); } catch (e) {} __tkMapRaf = 0; }   // 직접 호출(버튼·포커스·리사이즈)이 예약된 프레임을 앞지를 수 있다
   const box = document.getElementById('map-box');
   const stage = document.getElementById('map-stage');
   if (!box || !stage) return;
@@ -8344,14 +8382,15 @@ function applyMapTransform() {
     else mapTy = Math.min(0, Math.max(bh - scaledH, mapTy));
     __lastMapW = bw; __lastMapH = bh;
   }
-  stage.style.transform = `translate(${mapTx}px, ${mapTy}px) scale(${mapScale})`;
-  const unit = mapUnitPx(box);
-  const nowZoomedOut = unit > 0 && unit < 1.0;
-  const nowNarrow = isNarrowMapViewport(box);
-  const capNow = unit > 2.2 ? Math.round((2.2 / unit) * 20) / 20 : 1;   // 고배율 라벨/마커 축소 버킷
-  if ((nowZoomedOut !== lastZoomedOut || nowNarrow !== lastNarrowMap || capNow !== lastHiCap) && state) {
-    lastZoomedOut = nowZoomedOut; lastNarrowMap = nowNarrow; lastHiCap = capNow;
-    renderMap();
+  // v9.2: translate3d 로 GPU 합성 레이어에서 이동·확대 — 줌·드래그 중 리페인트 없음(will-change: transform 과 함께)
+  stage.style.transform = `translate3d(${mapTx}px, ${mapTy}px, 0) scale(${mapScale})`;
+  // v9.2: 여기서 renderMap() 을 바로 부르지 않는다 — 버킷이 바뀌었으면 디바운스 예약만(입력 중 재렌더 0회)
+  const b = mapZoomBucket();
+  if (b.zoomedOut !== lastZoomedOut || b.narrow !== lastNarrowMap || b.cap !== lastHiCap) {
+    scheduleMapBucketRedraw();
+  } else if (__tkMapRedrawTimer !== null) {
+    try { clearTimeout(__tkMapRedrawTimer); } catch (e) {}
+    __tkMapRedrawTimer = null;   // 버킷이 그려진 상태로 돌아왔으면 예약 취소
   }
 }
 function focusKoreaView() {
@@ -8660,20 +8699,66 @@ function initMapPanZoom() {
   const box = document.getElementById('map-box');
   if (!box) return;
   let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0, downTarget = null, maxMove = 0;
+  // v9.2: 두 손가락 핀치 줌 — 활성 포인터 좌표를 추적한다(한 손가락이면 기존 드래그·탭 닫기 그대로)
+  const activePts = new Map();
+  let pinch = null;
+  function pinchInfo() {
+    const pts = Array.from(activePts.values());
+    const a = pts[0], b = pts[1];
+    return { d: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  }
+  function beginPinch() {
+    const p = pinchInfo();
+    pinch = { d0: p.d, s0: mapScale, tx0: mapTx, ty0: mapTy, mx0: p.mx, my0: p.my, rect: box.getBoundingClientRect() };
+    dragging = false; mapMoved = true; downTarget = null;   // 핀치 중에는 드래그·빈 곳 탭 닫기 판정을 하지 않는다
+  }
+  function updatePinch() {
+    if (!pinch || activePts.size < 2) return;
+    const p = pinchInfo();
+    const bw = box.clientWidth;
+    const unit0 = (bw / 1000) * pinch.s0;
+    if (!(unit0 > 0) || !(pinch.d0 > 0)) return;
+    const cover = coverScaleOf(box);
+    const next = Math.min(cover * 3.0, Math.max(1.0, pinch.s0 * (p.d / pinch.d0)));
+    // 핀치 시작 때 두 손가락 중간점 아래에 있던 지도 지점이 지금 중간점 아래에 오도록 확대·이동
+    const wx = (pinch.mx0 - pinch.rect.left - pinch.tx0) / unit0;
+    const wy = (pinch.my0 - pinch.rect.top - pinch.ty0) / unit0;
+    const unit = (bw / 1000) * next;
+    mapScale = next;
+    mapTx = (p.mx - pinch.rect.left) - wx * unit;
+    mapTy = (p.my - pinch.rect.top) - wy * unit;
+    lastUserMapInteract = Date.now();
+    scheduleMapTransform();
+  }
+  function endPinchIfNeeded() {
+    if (!pinch || activePts.size >= 2) return false;
+    pinch = null; dragging = false; downTarget = null; lastUserMapInteract = Date.now();
+    // 남은 손가락이 떨어질 때까지 mapMoved 유지 → 핀치 뒤 클릭으로 거점 선택·서랍 닫힘이 일어나지 않는다
+    if (activePts.size === 0) setTimeout(() => { mapMoved = false; }, 30);
+    return true;
+  }
   box.addEventListener('pointerdown', e => {
     if (e.target.closest && e.target.closest('.map-controls')) return;
+    activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePts.size === 2) { beginPinch(); return; }
+    if (activePts.size > 2) return;
     dragging = true; mapMoved = false; maxMove = 0; downTarget = e.target;
     sx = e.clientX; sy = e.clientY; stx = mapTx; sty = mapTy;
   });
   window.addEventListener('pointermove', e => {
+    if (activePts.has(e.pointerId)) activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) { updatePinch(); return; }
     if (!dragging) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
     maxMove = Math.max(maxMove, Math.hypot(dx, dy));
     if (maxMove > 5) { mapMoved = true; lastUserMapInteract = Date.now(); }
     mapTx = stx + dx; mapTy = sty + dy;
-    applyMapTransform();
+    scheduleMapTransform();   // v9.2: rAF 배칭 — 연속 pointermove 도 프레임당 최대 1회만 반영
   });
-  window.addEventListener('pointerup', () => {
+  window.addEventListener('pointerup', e => {
+    if (e && e.pointerId !== undefined) activePts.delete(e.pointerId);
+    if (endPinchIfNeeded()) return;
+    if (pinch) return;   // 아직 두 손가락이 남아 핀치 중
     if (dragging) {
       // v9.0: 드래그 없이(mapMoved < 5px) 지도 빈 곳을 탭하면 서랍·로그·범례를 닫는다
       const tappedEmpty = !mapMoved && maxMove <= 5 && downTarget && !(
@@ -8682,6 +8767,13 @@ function initMapPanZoom() {
       if (tappedEmpty) handleEmptyMapTap();
       if (mapMoved) lastUserMapInteract = Date.now();
     }
+    dragging = false; downTarget = null;
+    setTimeout(() => { mapMoved = false; }, 30);
+  });
+  window.addEventListener('pointercancel', e => {
+    if (e && e.pointerId !== undefined) activePts.delete(e.pointerId);
+    if (endPinchIfNeeded()) return;
+    if (pinch) return;
     dragging = false; downTarget = null;
     setTimeout(() => { mapMoved = false; }, 30);
   });
@@ -8697,7 +8789,7 @@ function initMapPanZoom() {
     mapTx = cx - (cx - mapTx) * (mapScale / prev);
     mapTy = cy - (cy - mapTy) * (mapScale / prev);
     lastUserMapInteract = Date.now();
-    applyMapTransform();
+    scheduleMapTransform();   // v9.2: 휠 연타도 rAF 배칭 — 프레임당 최대 1회 반영
   }, { passive: false });
 
   document.getElementById('zoom-korea').onclick = focusKoreaView;
@@ -9195,16 +9287,6 @@ initV90Ui();
 initProjectSubTabs();
 initPolicySubTabs();
 ensurePactState();
-
-const fbInput = document.getElementById('feedback-input');
-const fbMsg = document.getElementById('feedback-saved-msg');
-if (fbInput) {
-  fbInput.value = localStorage.getItem('tk_proto_feedback') || '';
-  fbInput.addEventListener('input', () => {
-    localStorage.setItem('tk_proto_feedback', fbInput.value);
-    if (fbMsg) fbMsg.style.display = fbInput.value.trim() ? 'inline' : 'none';
-  });
-}
 
 const saved = loadState();
 if (saved && saved.nodes && saved.nodes.length >= 38 && saved.nodes.every(n => n.owner && FACTIONS[n.owner])) {
