@@ -5014,10 +5014,13 @@ function showPoliticalEvent(title, desc, choices, opts) {
       btn.setAttribute('aria-disabled', 'true');
     } else {
       btn.onclick = () => {
-        document.getElementById('event-overlay').classList.add('hidden');
+        const ovEl = document.getElementById('event-overlay');
+        ovEl.classList.add('hidden');
         c.apply();
         saveState();
         render();
+        // v9.6.2: 모달이 완전히 닫힌 뒤 공격 전 지도 시점이 남아 있으면 복원(취소·전술 선택 밖의 경로 포함)
+        if (ovEl.classList.contains('hidden') && typeof restoreAttackView === 'function') restoreAttackView();
         if (typeof syncTkBackGuard === 'function') syncTkBackGuard();   // v9.1: 모달이 닫히면 뒤로 가기 가드 정리(뒤에 다른 UI가 열려 있으면 유지)
       };
     }
@@ -5134,7 +5137,7 @@ function chooseAttackTarget(from) {
     {
       label: '❌ 공격 취소',
       desc: '출진하지 않고 돌아갑니다 (행동력 소모 없음).',
-      apply: () => {}
+      apply: () => { if (typeof restoreAttackView === 'function') restoreAttackView(); }   // v9.6.2: 출진! 전 지도 시점으로 복원
     }
   ]);
 }
@@ -5159,7 +5162,7 @@ function doAttack(target) {
     {
       label: '❌ 공격 취소',
       desc: '출진하지 않고 돌아갑니다 (행동력 소모 없음).',
-      apply: () => {}
+      apply: () => { if (typeof restoreAttackView === 'function') restoreAttackView(); }   // v9.6.2: 출진! 전 지도 시점으로 복원
     }]
   );
 }
@@ -5235,7 +5238,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
       { label: '정면 돌격 (공격력 +15% · 피해 ↑)', desc: '기마·주력 부대로 적 성문을 정면 돌파합니다.', apply: () => executeBattle(from, target, sea, 1.15, 0.65, '정면 돌격', apCost, marchMult, plan.ratioKey) },
       { label: '방진 압박 (공격력 기본 · 아군 피해 ↓)', desc: '창병·방진으로 안정적으로 포위 압박합니다.', apply: () => executeBattle(from, target, sea, 1.0, 0.85, '방진 압박', apCost, marchMult, plan.ratioKey) },
       { label: '우회 기습 (변수 ↑ · 성공 시 대승)', desc: `정예·${playerElite}로 배후를 찌릅니다.`, apply: () => executeBattle(from, target, sea, ambushMult, 0.75, '우회 기습', apCost, marchMult, plan.ratioKey) },
-      { label: '❌ 출진 취소', desc: '출진하지 않고 돌아갑니다 (행동력·병력 소모 없음).', apply: () => {} }
+      { label: '❌ 출진 취소', desc: '출진하지 않고 돌아갑니다 (행동력·병력 소모 없음).', apply: () => { if (typeof restoreAttackView === 'function') restoreAttackView(); } }   // v9.6.2: 출진! 전 지도 시점으로 복원
     ], { ratioBar: { selected: plan.ratioKey, onPick: (k) => renderAttackTacticModal(k) } });
   };
   renderAttackTacticModal(DEFAULT_ATTACK_RATIO);
@@ -5586,9 +5589,11 @@ function generalTraitText(g) {
 }
 
 function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, apCost = 1, marchMult = 1.0, ratioArg = DEFAULT_ATTACK_RATIO) {
+  const attackSelBefore = state ? state.selectedNodeId : null;   // v9.6.2: 공격 완료 후 선택 거점이 바뀌었는지 비교용
   if (pactWith(target.owner)) {   // v8.2: 화친 중인 나라는 공격 불가(상호 불가침)
     addLog(`[🤝 화친] ${getFactionDisplay(target.owner)}와(과) 화친 중입니다 — 먼저 화친을 파기해야 공격할 수 있습니다.`, 'bad');
     render();
+    if (typeof restoreAttackView === 'function') restoreAttackView();   // v9.6.2: 출진! 전 지도 시점으로 복원
     return;
   }
   const pf = FACTIONS[state.player];
@@ -5777,6 +5782,9 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       ]);
     }
   }
+  // v9.6.2: 공격 완료 후 출진! 전 지도 시점(줌·위치)으로 복원 · 점령 등으로 선택 거점이 바뀌었으면 새 성이 화면 안에 들게 보정
+  if (typeof restoreAttackView === 'function') restoreAttackView();
+  if (state && state.selectedNodeId && state.selectedNodeId !== attackSelBefore && typeof ensureNodeVisible === 'function') ensureNodeVisible(state.selectedNodeId, { force: true });
 }
 
 function resolveCivilWar(method) {
@@ -8527,6 +8535,7 @@ document.getElementById('btn-restart').onclick = () => { if (typeof closeTkDrawe
 
 // ==== v9.0: 지도 중심 풀스크린 — cover 배율 정규화 · 가시 영역 자동 팬 · 서랍/로그/범례 ====
 let mapScale = 1, mapTx = 0, mapTy = 0, mapMoved = false;
+let savedAttackView = null;   // v9.6.2: 출진! 시야 맞춤(fitAttackTargets) 전에 저장한 원래 지도 시점 { mapScale, mapTx, mapTy } — 공격 완료·취소 후 복원
 let lastZoomedOut = false, lastNarrowMap = false, lastHiCap = 1;
 let lastUserMapInteract = 0;
 let tkDrawerOpen = false;
@@ -8585,6 +8594,7 @@ function closeTkEventModalByBack() {
     return true;
   }
   ov.classList.add('hidden');
+  if (typeof restoreAttackView === 'function') restoreAttackView();   // v9.6.2: 취소 선택지가 없는 모달이 닫히면 출진! 전 지도 시점으로 복원
   syncTkBackGuard();
   return true;
 }
@@ -8829,13 +8839,27 @@ function ensureNodeVisible(nodeId, opts) {
   }
   return true;
 }
+// ==== 34차 패치 (v9.6.2): 공격(출진!) 후 지도 줌아웃 복원 — 맞춤 전 시점 저장(savedAttackView) · restoreAttackView() · hop1 기준 + 하한 cover×0.78 ====
+// v9.6.2: 출진! 전에 저장해 둔 원래 지도 시점(줌·위치)으로 복원 — 공격 완료·취소·모달 닫힘 때 호출
+function restoreAttackView() {
+  if (!savedAttackView) return false;
+  const v = savedAttackView;
+  savedAttackView = null;
+  mapScale = v.mapScale; mapTx = v.mapTx; mapTy = v.mapTy;
+  applyMapTransform();
+  return true;
+}
 // v9.0: 출진! 모드 — 현재 줌에서 공격 대상 적 거점이 화면 밖이면 출발 성 + 공격 가능 거점이 보이게 지도를 축소/이동
+// v9.6.2: 1칸 인접(hop === 1) 적 거점이 있으면 그 1칸 인접만 기준(2칸 강행군·먼 해로까지 한 화면에 넣으려다 전체 보기로 축소되지 않도록) · 최소 축소 하한 Math.max(1.0, cover * 0.78)
 function fitAttackTargets(from) {
   if (!state || !from) return false;
+  let list = [];
   let targets = [];
   try {
-    const list = (from.owner === state.player) ? getAttackTargetsFrom(from.id) : getAttackCandidates(from.id);
-    targets = (list || []).map(t => (t && t.node) ? t.node : t).filter(n => n && typeof n.x === 'number');
+    list = ((from.owner === state.player) ? getAttackTargetsFrom(from.id) : getAttackCandidates(from.id)) || [];
+    const hop1 = list.filter(t => t && t.hop === 1);   // 1칸 인접 적(또는 출발 후보)만 있으면 그것만 기준
+    const pickSrc = hop1.length ? hop1 : list;
+    targets = pickSrc.map(t => (t && t.node) ? t.node : t).filter(n => n && typeof n.x === 'number');
   } catch (e) { targets = []; }
   if (!targets.length) return false;
   const box = document.getElementById('map-box');
@@ -8857,9 +8881,12 @@ function fitAttackTargets(from) {
   const fitUnit = Math.min(r.width / spanX, r.height / spanY);
   const fitScale = (fitUnit * 1000) / bw;
   const cover = coverScaleOf(box);
-  mapScale = Math.max(1.0, Math.min(mapScale, fitScale, cover * 3.0));   // 살짝 축소(또는 fit)만 — 확대는 하지 않는다
-  const u2 = mapUnitPx(box);
+  const floorScale = Math.max(1.0, cover * 0.78);   // v9.6.2: 과도한 전체 보기(≈1.0)로 빠지지 않는 최소 하한
+  const nextScale = Math.min(mapScale, Math.max(floorScale, Math.min(fitScale, cover * 3.0)));   // 살짝 축소(또는 fit)만 — 확대는 하지 않는다
+  const u2 = (bw / 1000) * nextScale;
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  if (!savedAttackView) savedAttackView = { mapScale, mapTx, mapTy };   // v9.6.2: 맞춤 전 원래 시점 저장(이미 저장돼 있으면 유지)
+  mapScale = nextScale;
   mapTx = (r.left + r.width * 0.5) - cx * u2;
   mapTy = (r.top + r.height * 0.52) - cy * u2;
   lastUserMapInteract = 0;
