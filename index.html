@@ -548,11 +548,14 @@ body.map-focus-mode #btn-exit-focus { display: inline-block; background: #7f2920
   text-align: left; background: var(--panel); border: 1px solid var(--border);
   border-radius: 10px; padding: 11px 12px; color: var(--text);
   cursor: pointer; min-height: 44px; font-family: inherit;
+  flex: 0 0 auto; height: auto; white-space: normal; overflow: visible;
 }
+/* v9.6.3: 선택지가 많아도(8곳+) flex-shrink 로 버튼 높이가 눌려 설명줄(.cd)이 잘리지 않게 — 버튼은 내용 높이를 지키고 목록만 스크롤한다 */
+.choice-list > .choice-card { flex: 0 0 auto; }
 .choice-card:disabled, .choice-card.is-disabled { opacity: 0.45; cursor: not-allowed; }
 .choice-card.selected { border-color: var(--hangang); background: #2f291e; }
-.choice-card .ct { font-weight: 700; font-size: 0.94rem; }
-.choice-card .cd { font-size: 0.79rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+.choice-card .ct { font-weight: 700; font-size: 0.94rem; line-height: 1.38; word-break: keep-all; overflow-wrap: anywhere; }
+.choice-card .cd { font-size: 0.79rem; color: var(--muted); margin-top: 3px; line-height: 1.38; word-break: keep-all; overflow-wrap: anywhere; }
 .choice-card .setup-meta { font-size: 0.76rem; color: #e6c785; font-weight: 500; margin-left: 6px; }
 /* ==== 31차 패치 (v9.5): 출진 병력 비율 3단 버튼 — 모달 설명 아래 · 전술 버튼 위 · 3등분 · 최소 터치 44px ==== */
 .atk-ratio-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px 0; }
@@ -1001,9 +1004,8 @@ body.tk-drawer-open .tk-drawer {
 .tk-drawer-top { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 16px 8px 6px 12px; }
 .tk-drawer-grip { position: absolute; display: block; left: 50%; top: 6px; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: #6b5a42; }
 .tk-drawer-lbl { flex: none; font-family: 'Hahmlet', serif; font-weight: 800; font-size: 0.86rem; color: #e6c785; letter-spacing: .02em; white-space: nowrap; }
-.tk-drawer-hint { flex: 1 1 auto; min-width: 0; font-size: 0.66rem; color: #9c917f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-drawer-help {
-  flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; border: 1px solid #6a573d;
+  flex: none; margin-left: auto; width: 44px; height: 44px; padding: 0; border-radius: 10px; border: 1px solid #6a573d;
   background: #2b231a; color: #f0e6d2; font-family: inherit; font-weight: 800; font-size: 1rem; cursor: pointer;
 }
 .tk-drawer-help[aria-expanded="true"] { background: #59462d; border-color: #c79a3d; color: #fff3d1; }
@@ -1015,6 +1017,8 @@ body.tk-drawer-open .tk-drawer {
 }
 .tk-drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 12px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .tk-drawer-body .command-panel { background: transparent !important; border: none !important; padding: 0 !important; border-radius: 0; box-shadow: none; }
+/* v9.6.3: 서랍 밖 레일(#tk-rail)이 이미 4탭 전환을 담당 → 서랍 안의 중복 4탭 바는 숨긴다(DOM 유지: 기존 코드·테스트 호환) */
+.tk-drawer .tk-tabs { display: none; }
 
 /* 설명줄 기본 숨김 — 버튼 호버/탭 또는 ? 토글 때만 잠깐 표시 */
 .tk-drawer .tk-desc { display: none; }
@@ -1084,27 +1088,31 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
 /* ── 넓은 화면(데스크톱 · 폴드8 펼침): 우측 슬라이드 서랍 + 우측 세로 레일 ──
    폴드8 3:4 펼친 화면이 웹뷰에서 480~520px대로 잡혀도 우측 서랍이 뜨도록 두 조건을 함께 쓴다 */
 @media (min-width: 560px), (min-width: 460px) and (min-aspect-ratio: 3/5) {
-  :root { --tk-drawer-w: min(300px, 56vw); }
+  /* v9.6.3: 슬림 서랍 — 레일(48px)+서랍이 화면의 50% 미만(540≈48% · 616≈48% · 640≈48%) → 왼쪽 지도가 52%+ 보인다 */
+  :root { --tk-drawer-w: clamp(184px, 40vw, 300px); }
   .tk-hud .hud-diff { display: none !important; }
   .tk-rail {
-    left: auto; right: 0; top: 50%; bottom: auto; transform: translateY(-50%);
-    width: 58px; height: auto; display: flex; flex-direction: column; gap: 4px; padding: 5px 4px 5px 5px;
-    border-radius: 14px 0 0 14px; border-right: none; border-bottom: 1px solid rgba(108,90,64,.62);
+    left: auto; right: 0; top: calc(50% + 12px); bottom: auto; transform: translateY(-50%);
+    width: 48px; height: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px 1px;
+    border-radius: 12px 0 0 12px; border-right: none; border-bottom: 1px solid rgba(108,90,64,.62);
     box-shadow: -6px 0 18px rgba(0,0,0,.42); transition: right .22s ease;
   }
-  .tk-rail-btn { width: 48px; min-width: 48px; min-height: 56px; flex-direction: column; gap: 2px; font-size: 0.68rem; padding: 0; }
-  .tk-rail-btn .rail-ic { font-size: 1.15rem; }
+  .tk-rail-btn { width: 44px; min-width: 44px; min-height: 52px; flex-direction: column; gap: 1px; font-size: 0.64rem; padding: 0; }
+  .tk-rail-btn .rail-ic { font-size: 1.08rem; }
   body.tk-drawer-open .tk-rail { right: var(--tk-drawer-w); }
   .tk-drawer {
     left: auto; right: 0; top: calc(var(--tk-top-cut) + 6px); bottom: auto;
     width: var(--tk-drawer-w); max-height: calc(100dvh - var(--tk-top-cut) - 78px);
-    border-radius: 14px 0 0 14px; border-right: none;
+    border-radius: 12px 0 0 12px; border-right: none;
     box-shadow: -16px 0 36px rgba(0,0,0,.55); transform: translateX(104%);
   }
   body.tk-drawer-open .tk-drawer { transform: translateX(0); }
-  .tk-drawer-top { padding: 8px 8px 6px 12px; }
+  .tk-drawer-top { padding: 6px 6px 4px 10px; gap: 4px; }
   .tk-drawer-grip { display: none; }
-  .tk-drawer-hint { font-size: 0.64rem; }
+  .tk-drawer-lbl { font-size: 0.8rem; }
+  .tk-drawer-close { padding: 0 7px; font-size: 0.72rem; }
+  /* 서랍이 열리면 범례 팝오버가 레일·서랍 밑으로 들어가지 않게 가시 폭 안으로 제한 */
+  body.tk-drawer-open .tk-v9 .legend { max-width: min(330px, calc(100vw - var(--tk-drawer-w) - 56px - 78px)); }
   /* 우측 서랍은 max-height calc(100dvh - top-cut - 78px) 라 바닥 FAB 줄을 절대 덮지 않는다 → FAB 줄은 항상 화면 전체 폭 하단에 고정 */
   .tk-fab { left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
   .tk-log-panel { left: 8px; right: 8px; }
@@ -1112,30 +1120,66 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
   .tk-log-panel-title { margin-right: auto; }
   .tk-log-panel .log-scroll { max-height: min(40vh, 280px); }
 }
+/* 폴드 460~559px는 상단 툴바가 가로 배치 → 열린 서랍 왼쪽 가시 폭에 맞춰 범례 팝오버를 배치 */
+@media (min-width: 460px) and (max-width: 559.98px) and (min-aspect-ratio: 3/5) {
+  body.tk-drawer-open .tk-v9 .legend { left: 8px; right: auto; max-width: calc(100vw - var(--tk-drawer-w) - 56px - 16px); }
+}
 @media (min-width: 900px) {
   :root { --tk-drawer-w: 380px; }
-  .tk-rail-btn { width: 52px; min-width: 52px; min-height: 62px; font-size: 0.72rem; }
+  .tk-rail { width: 58px; padding: 5px 4px 5px 5px; border-radius: 14px 0 0 14px; }
+  .tk-rail-btn { width: 52px; min-width: 52px; min-height: 62px; font-size: 0.72rem; gap: 2px; }
   .tk-rail-btn .rail-ic { font-size: 1.25rem; }
+  .tk-drawer-top { padding: 8px 8px 6px 12px; gap: 8px; }
+  .tk-drawer-lbl { font-size: 0.86rem; }
+  .tk-drawer-close { padding: 0 10px; font-size: 0.76rem; }
   .tk-log-toast .sit-title-text { font-size: 0.82rem; }
 }
 
-/* 폴드 500px대(460~599px) 우측 서랍 내부 컴팩트 — 300px 대신 ~280px 폭에서도 한 줄 유지 */
-@media (min-width: 460px) and (max-width: 599.98px) {
-  .tk-drawer .tk-tabs { gap: 3px; }
-  .tk-drawer .tk-tab { font-size: 0.67rem; letter-spacing: -0.04em; padding: 6px 1px; }
-  .tk-drawer .tk-subtabs.cols-3 { gap: 4px; }
+/* v9.6.3: 폴드 펼침~태블릿(460~899px) 우측 슬림 서랍 내부 컴팩트 — 184~300px 폭에서도 2열 버튼·요약줄이 깨지거나 넘치지 않게 */
+@media (min-width: 460px) and (max-width: 899.98px) {
+  .tk-drawer .tk-drawer-body { padding: 0 6px 10px; }
+  .tk-drawer .cmd-head { gap: 6px; margin-bottom: 5px; }
+  .tk-drawer .cmd-head #sel-name { font-size: 1.04rem; }
+  .tk-drawer .cmd-head .badge { font-size: 0.7rem; padding: 2px 7px; }
+  .tk-drawer .tk-pane-title { font-size: 0.84rem; margin-bottom: 3px; }
+  .tk-drawer .tk-subtabs.cols-3 { gap: 3px; }
+  .tk-drawer .tk-subtabs.cols-3 .tk-subtab { font-size: 0.72rem; letter-spacing: -0.03em; padding: 6px 1px; }
   .tk-drawer .tk-subtabs.cols-4 { gap: 3px; }
-  .tk-drawer .tk-subtabs.cols-3 .tk-subtab { font-size: 0.74rem; letter-spacing: -0.02em; padding: 7px 1px; }
-  .tk-drawer .tk-subtabs.cols-4 .tk-subtab { font-size: 0.64rem; letter-spacing: -0.04em; padding: 7px 0; }
-  .tk-drawer .sum-one { font-size: 0.72rem; gap: 3px 5px; padding: 0 7px; }
-  .tk-drawer .sum-one .sum-k { font-size: 0.65rem; }
-  .tk-drawer .sum-more { padding: 2px 5px; }
-  .tk-drawer .tk-action-grid .btn { font-size: 0.78rem; padding: 7px 4px; }
-  .tk-drawer .admin-col .btn, .tk-drawer .admin-single .btn { font-size: 0.78rem; padding: 7px 4px; }
-  .tk-drawer .proj-subtab, .tk-drawer .policy-subtab { font-size: 0.78rem; }
-  .tk-drawer .more-btn { font-size: 0.72rem; }
+  .tk-drawer .tk-subtabs.cols-4 .tk-subtab { font-size: 0.62rem; letter-spacing: -0.04em; padding: 6px 0; }
+  .tk-drawer .tk-subtabs.cols-2 .tk-subtab { font-size: 0.76rem; padding: 6px 2px; }
+  .tk-drawer .sum-one { font-size: 0.66rem; gap: 2px 4px; padding: 0 5px; min-height: 32px; }
+  .tk-drawer .sum-one .sum-k { font-size: 0.6rem; }
+  .tk-drawer .sum-sep { display: none; }
+  .tk-drawer .sum-more { font-size: 0.62rem; padding: 1px 4px; }
+  .tk-drawer .tk-action-grid { gap: 4px; }
+  .tk-drawer .tk-action-grid .btn { font-size: 0.74rem; padding: 6px 3px; min-height: 44px; line-height: 1.22; }
+  .tk-drawer .admin-col .btn, .tk-drawer .admin-single .btn { font-size: 0.74rem; padding: 6px 4px; min-height: 44px; }
+  .tk-drawer .proj-subtab, .tk-drawer .policy-subtab { font-size: 0.74rem; }
+  .tk-drawer .more-btn { font-size: 0.7rem; min-height: 44px; }
   .tk-drawer .more-btn .more-sub { display: none; }
-  .tk-drawer .tk-desc { font-size: 0.72rem; }
+  .tk-drawer .tk-desc { font-size: 0.68rem; }
+  .tk-drawer .gs-slot { font-size: 0.68rem; padding: 4px 5px; }
+  .tk-drawer .gs-role { font-size: 0.66rem; }
+  .tk-drawer .gs-combo { font-size: 0.66rem; }
+  .tk-drawer .diplo-row .btn { font-size: 0.7rem; }
+  .tk-drawer .info-card { padding: 6px 7px; }
+  /* 대업·정책·퀘스트 아코디언 행: 슬림 폭에서는 제목이 잘리지 않게 2단(제목 → 진행·상태)으로 줄바꿈 */
+  .tk-drawer .acc-row { flex-wrap: wrap; row-gap: 3px; padding: 6px 7px; gap: 3px 5px; min-height: 44px; }
+  .tk-drawer .acc-caret { width: 12px; font-size: 0.74rem; }
+  .tk-drawer .acc-main { flex: 1 1 calc(100% - 20px); min-width: 0; }
+  .tk-drawer .acc-title { white-space: normal; overflow: visible; text-overflow: clip; font-size: 0.74rem; line-height: 1.28; overflow-wrap: anywhere; }
+  .tk-drawer .acc-sub { font-size: 0.62rem; line-height: 1.32; }
+  .tk-drawer .acc-row .prog { display: none; }
+  .tk-drawer .prog-wrap { margin-left: 17px; }
+  .tk-drawer .prog-txt { font-size: 0.6rem; }
+  .tk-drawer .acc-right { font-size: 0.62rem; margin-left: auto; }
+  .tk-drawer .more-group .btn, .tk-drawer .form-btns .btn { font-size: 0.72rem; padding: 6px 3px; }
+}
+/* 폴드 460~559px: 서랍 폭이 184~224px로 더 좁아지는 구간 — 한 줄 요약(병력·세수·방어·▾상세)을 콤팩트하게 */
+@media (min-width: 460px) and (max-width: 559.98px) {
+  .tk-drawer .sum-one { font-size: 0.58rem; gap: 2px 3px; padding: 0 4px; }
+  .tk-drawer .sum-one .sum-k { font-size: 0.54rem; }
+  .tk-drawer .sum-more { font-size: 0.56rem; padding: 1px 3px; }
 }
 
 </style>
@@ -1237,7 +1281,6 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
     <div class="tk-drawer-top">
       <span class="tk-drawer-grip" aria-hidden="true"></span>
       <span class="tk-drawer-lbl">명령 서랍</span>
-      <span class="tk-drawer-hint">지도 빈 곳을 눌러도 닫혀요</span>
       <button type="button" class="tk-drawer-help" id="tk-desc-help" aria-label="규칙·효과 설명 보기" aria-expanded="false" title="규칙·효과 설명 보기">?</button>
       <button type="button" class="tk-drawer-close" id="tk-drawer-close" aria-label="명령 서랍 닫기">✕ 닫기</button>
     </div>
