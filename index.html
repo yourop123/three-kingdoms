@@ -590,6 +590,15 @@ body.map-focus-mode #btn-exit-focus { display: inline-block; background: #7f2920
 @media (max-width: 380px) { .atk-ratio-btn { font-size: 0.72rem; padding: 8px 2px; } }
 .setup-step-label { font-weight: 700; font-size: 0.88rem; }
 .setup-step-label .setup-step-sub { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+/* v9.6.6 (38차 패치): 전 시대 자유 선택(챌린지) 토글 — 2. 시나리오 선택 제목 줄 오른쪽 작은 필 버튼 */
+.setup-step-label-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.setup-challenge-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; min-height: 30px; border-radius: 999px; border: 1px solid #4a3c2b; background: #241e18; color: #b9aa93; font-family: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1.15; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+.setup-challenge-toggle::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #5b4f40; box-shadow: inset 0 0 0 1px #7a6a55; flex: 0 0 auto; }
+.setup-challenge-toggle.on { border-color: #e8c06a; background: #3a2f1d; color: #f0cc70; box-shadow: 0 0 0 1px rgba(232, 192, 106, 0.18); }
+.setup-challenge-toggle.on::before { background: #e8c06a; box-shadow: 0 0 5px rgba(232, 192, 106, 0.7); }
+.setup-challenge-toggle:active { transform: scale(0.98); }
+.choice-card .challenge-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(232, 192, 106, 0.45); background: rgba(232, 192, 106, 0.10); color: #f0cc70; font-size: 0.68rem; font-weight: 700; line-height: 1.35; vertical-align: middle; white-space: nowrap; }
+.choice-card.challenge-card { border-style: dashed; }
 .setup-guide { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; margin: 0 0 12px 0; }
 .setup-guide p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin: 0 0 5px 0; }
 .setup-guide p:last-child { margin-bottom: 0; }
@@ -1523,7 +1532,10 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
     </div>
     <div class="setup-step-label">1. 국가 선택</div>
     <div class="choice-list" id="faction-choices"></div>
-    <div class="setup-step-label">2. 시나리오 선택<span class="setup-step-sub" id="scenario-owner-label"></span></div>
+    <div class="setup-step-label setup-step-label-row">
+      <span>2. 시나리오 선택<span class="setup-step-sub" id="scenario-owner-label"></span></span>
+      <button type="button" class="setup-challenge-toggle" id="btn-challenge-toggle" aria-pressed="false" title="다른 국가의 시대 시나리오에도 도전합니다 (전 시대 4편)">🔓 전 시대 자유 선택 (챌린지)</button>
+    </div>
     <div class="choice-list" id="scenario-choices"></div>
     <div class="setup-step-label">3. 난이도 선택 (AI 행동력·수입 보너스 공개)</div>
     <div class="choice-list" id="difficulty-choices"></div>
@@ -2963,6 +2975,7 @@ let tkHangangAccOpen = false;   // v8.4: 한강·승리 조건 1줄 아코디언
 let selectedScenarioId = '5c_early';
 let selectedFactionId = 'goguryeo';
 let selectedDifficultyId = 'normal';
+let setupChallengeMode = false;   // v9.6.6 (38차 패치): 전 시대 자유 선택(챌린지) 토글 — 기본 OFF, 켜면 타국 시나리오 4편 모두 표시
 
 function saveState() {
   if (!state) return;
@@ -3191,6 +3204,10 @@ function startNewGame(scenId, facId) {
     }
   }
   if (hasHangang(facId)) addLog('한강(위례) 점령 중! 국가 보너스가 적용됩니다.', 'hangang');
+  // v9.6.6 (38차 패치): 챌린지 모드 — 자기 국가 전용 편이 아닌 시나리오에 도전할 때 로그 한 줄
+  if (scen.faction !== facId) {
+    addLog(`[🔓 챌린지 모드] ${pf.name}로 ${scen.name}에 도전합니다!`, 'hangang');
+  }
 
   saveState();
   document.getElementById('setup-overlay').classList.add('hidden');
@@ -3207,12 +3224,27 @@ const SETUP_FACTIONS = ['goguryeo', 'baekje', 'silla'];
 function scenariosForFaction(facId) {
   return SCENARIOS.filter(s => s.faction === facId);
 }
+// v9.6.6 (38차 패치): 시나리오에서 해당 국가가 시작할 때 보유하는 거점 수 (챌린지 배지 '도전 · N성'용)
+function scenarioStartNodeCount(scen, facId) {
+  if (!scen || !scen.owners) return 0;
+  return BASE_NODES.filter(n => scen.owners[n.id] === facId).length;
+}
 
 function renderSetup() {
   if (!SETUP_FACTIONS.includes(selectedFactionId)) selectedFactionId = SETUP_FACTIONS[0];
-  const scList = scenariosForFaction(selectedFactionId);
+  const ownScList = scenariosForFaction(selectedFactionId);
+  // v9.6.6: 기본은 기존과 동일하게 자기 국가 전용 편만 · 챌린지 모드 ON이면 전 시대 4편
+  const scList = setupChallengeMode ? SCENARIOS.slice() : ownScList;
   if (!scList.some(s => s.id === selectedScenarioId)) {
     selectedScenarioId = scList.length ? scList[0].id : null;
+  }
+
+  // v9.6.6: 챌린지 토글 버튼 상태 반영
+  const chBtn = document.getElementById('btn-challenge-toggle');
+  if (chBtn) {
+    chBtn.classList.toggle('on', !!setupChallengeMode);
+    chBtn.setAttribute('aria-pressed', setupChallengeMode ? 'true' : 'false');
+    chBtn.textContent = setupChallengeMode ? '🔓 전 시대 자유 선택 (챌린지) · 켜짐' : '🔓 전 시대 자유 선택 (챌린지)';
   }
 
   // 1) 국가 선택
@@ -3221,9 +3253,10 @@ function renderSetup() {
   SETUP_FACTIONS.forEach(fid => {
     const f = FACTIONS[fid];
     const count = scenariosForFaction(fid).length;
+    const countTxt = setupChallengeMode ? `전 시대 ${SCENARIOS.length}개` : `시나리오 ${count}개`;
     const btn = document.createElement('button');
     btn.className = 'choice-card' + (selectedFactionId === fid ? ' selected' : '');
-    btn.innerHTML = `<div class="ct" style="color:${f.color}">${f.name}<span class="setup-meta">시나리오 ${count}개</span></div><div class="cd">${f.trait}</div>`;
+    btn.innerHTML = `<div class="ct" style="color:${f.color}">${f.name}<span class="setup-meta">${countTxt}</span></div><div class="cd">${f.trait}</div>`;
     btn.onclick = () => {
       if (selectedFactionId !== fid) {
         selectedFactionId = fid;
@@ -3235,13 +3268,15 @@ function renderSetup() {
     faBox.appendChild(btn);
   });
 
-  // 2) 시나리오 선택 (선택한 국가 소유 편만)
+  // 2) 시나리오 선택 (기본: 선택한 국가 소유 편만 · 챌린지 모드: 전 시대 4편 + 타국 편 '도전 · N성' 배지)
   const scBox = document.getElementById('scenario-choices');
   scBox.innerHTML = '';
   scList.forEach(s => {
+    const isChallenge = setupChallengeMode && s.faction !== selectedFactionId;
     const btn = document.createElement('button');
-    btn.className = 'choice-card' + (selectedScenarioId === s.id ? ' selected' : '');
-    btn.innerHTML = `<div class="ct">${s.name}</div><div class="cd">${s.desc}</div>`;
+    btn.className = 'choice-card' + (selectedScenarioId === s.id ? ' selected' : '') + (isChallenge ? ' challenge-card' : '');
+    const badge = isChallenge ? `<span class="challenge-badge" title="다른 국가의 시나리오에 도전">🔓 도전 · ${scenarioStartNodeCount(s, selectedFactionId)}성</span>` : '';
+    btn.innerHTML = `<div class="ct">${s.name}${badge}</div><div class="cd">${s.desc}</div>`;
     btn.onclick = () => { selectedScenarioId = s.id; renderSetup(); };
     scBox.appendChild(btn);
   });
@@ -5888,7 +5923,13 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       addLog(`[북방 유목민 저항] ${target.name} 점령 후 ${target.nomadResistTurns}턴간 세수 0 · 매복 손실이 발생합니다!`, 'bad');
     }
     if (state.scenarioId === '5c' && target.id === 'gungnae' && state.civilWarStatus === 'active') {
-      resolveCivilWar(state.civilWarSiege ? 'siege' : 'force');
+      if (state.player === 'goguryeo') {
+        resolveCivilWar(state.civilWarSiege ? 'siege' : 'force');
+      } else {
+        // v9.6.6 (38차 패치): 고구려 내분은 고구려 전용 — 타국(백제·신라) 플레이어가 반란군 국내성을 함락하면 내전 보상·후속 분기 없이 내분만 종결한다
+        state.civilWarStatus = 'resolved_external';
+        addLog('[고구려 내분 종식] 국내성 반란군이 진압되며 고구려의 내분이 수습되었습니다.', '');
+      }
     }
   } else {
     target.troops = Math.max(10, Math.round(target.troops - atkPower * 0.35 * polDefLossMult(target.owner) * uniqueDefLossMult(target.owner) * generalTraitDefLossMult(target)));
@@ -6864,7 +6905,7 @@ function endTurn() {
     const aiCanBreakAny = (n) => getAdjacent(n.id).some(e => {
       const tg = state.nodes.find(x => x.id === e.id);
       if (!tg || tg.owner === ai) return false;
-      if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') return false;
+      if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return false;
       return aiAtkEst(n, tg, !!e.sea) >= aiDefEst(tg, n) * 0.88;
     });
     //   aiDefAfterFirstWave — 1타가 패배했을 때의 예상 잔여 방어력 (실제 패배 손실 공식과 동일하게 계산)
@@ -6952,6 +6993,11 @@ function endTurn() {
         markCaptured(t);   // 4차 패치: 점령 직후 1턴 방어 +20%
         addPolicyStat(ai, 'wins'); addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터
         syncCapitalOnCapture(t, prevOwnerT, ai);   // v8.15: 수도 상실/수복·적 수도 함락 보상(+100금 · 같은 수도 10턴 1회)
+        if (t.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') {
+          // v9.6.6 (38차 패치): 타국 플레이어의 5c 챌린지에서 AI가 반란군 국내성을 수복하면 내분 종결 처리(플레이어가 고구려일 때는 필터로 AI가 국내성을 치지 않는다)
+          state.civilWarStatus = 'resolved_external';
+          addLog(`[고구려 내분 종식] ${koParticle(aiName, '이', '가')} 국내성 반란군을 진압했습니다.`, '');
+        }
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
           addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
@@ -7195,7 +7241,7 @@ function endTurn() {
           aiFronts.forEach(n => getAdjacent(n.id).forEach(e => {
             const tg = state.nodes.find(x => x.id === e.id);
             if (!tg || tg.owner === ai || seenJointTargets.has(tg.id)) return;
-            if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') return;
+            if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return;
             if (hasTruce && tg.owner === state.player) return;
             if (aiCapLost && tg.id === aiCapId) return;   // v8.15: 잃은 수도는 합동 소모전(선빵) 대상 제외 — 예상 승산 1.02 이상일 때만 정면 수복
             if (captureProtectBonus(tg) > 0 || (aiStrikesByTarget[tg.id] || 0) >= aiStrikeCap) return;   // v8.14: 보호 중인 성·연타 상한 초과 목표 제외
@@ -7237,7 +7283,7 @@ function endTurn() {
             .filter(x => {
               const n = x.node;
               if (n.owner === ai) return false;
-              if (n.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') return false;
+              if (n.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return false;
               if ((aiStrikesByTarget[n.id] || 0) >= aiStrikeCap) return false;   // v8.14: 성 기준 연타 상한
               const ratio = aiAtkEst(strong, n, x.sea) / Math.max(1, aiDefEst(n, strong));
               if (aiCapLost && n.id === aiCapId) return ratio >= AI_CAPITAL_RECAPTURE_RATIO;   // v8.15: 잃은 수도 수복은 점령 직후 보호(+20%)를 포함한 예상 승산 ≥ 1.02일 때만 (미달이면 집결 후 재시도)
@@ -7356,7 +7402,7 @@ function endTurn() {
               if (e2.id === strong.id || hop1Ids.has(e2.id)) continue;   // strong 직접 인접은 1칸 공격 대상 — 제외
               const tg = state.nodes.find(n => n.id === e2.id);
               if (!tg || tg.owner === ai) continue;
-              if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') continue;   // 5c 내전 중 국내성 제외
+              if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') continue;   // 5c 내전 중 국내성 제외 (플레이어가 고구려일 때만)
               if (pactWith(ai)) continue;                                                 // 플레이어와 화친 중이면 공격하지 않는다
               if (hasTruce && tg.owner === state.player) continue;
               if (inCoalition && !(tg.owner === state.player || !AI_MARCH_FACTIONS.includes(tg.owner))) continue;
@@ -8687,6 +8733,7 @@ document.getElementById('btn-fullscreen').onclick = () => toggleMapFocusMode();
 document.getElementById('btn-exit-focus').onclick = () => toggleMapFocusMode(false);
 
 document.getElementById('btn-new-game').onclick = () => { if (typeof closeTkDrawer === 'function') closeTkDrawer(); if (typeof closeLogPanel === 'function') closeLogPanel(); if (typeof closeTkLegend === 'function') closeTkLegend(); renderSetup(); document.getElementById('setup-overlay').classList.remove('hidden'); };
+document.getElementById('btn-challenge-toggle').onclick = () => { setupChallengeMode = !setupChallengeMode; renderSetup(); };   // v9.6.6: 전 시대 자유 선택(챌린지) 토글
 document.getElementById('btn-start-game').onclick = () => { if (selectedScenarioId) startNewGame(selectedScenarioId, selectedFactionId); };
 document.getElementById('btn-restart').onclick = () => { if (typeof closeTkDrawer === 'function') closeTkDrawer(); if (typeof closeLogPanel === 'function') closeLogPanel(); if (typeof closeTkLegend === 'function') closeTkLegend(); renderSetup(); document.getElementById('end-overlay').classList.add('hidden'); document.getElementById('setup-overlay').classList.remove('hidden'); };
 
