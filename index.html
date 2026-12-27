@@ -3428,8 +3428,9 @@ function drawGeography(svg) {
     wtHalo.setAttribute('font-weight', '700');
     wtHalo.setAttribute('letter-spacing', fid === 'wa' ? '0.1em' : '0.14em');
     wtHalo.setAttribute('fill', 'none');
-    wtHalo.setAttribute('stroke', isZoomedOut ? 'rgba(246, 237, 218, 0.92)' : (fid === 'wa' ? 'rgba(246, 237, 218, 0.85)' : 'rgba(246, 237, 218, 0.55)'));
-    wtHalo.setAttribute('stroke-width', String((isZoomedOut ? 3.6 : 2.6) * _geoCap));
+    // v9.6.1: 모바일에서 국명이 너무 쨍하고 두껍게 보여 성 이름을 가리는 문제 — 국명 라벨을 은은한 반투명 워터마크 수준으로 낮춘다
+    wtHalo.setAttribute('stroke', isZoomedOut ? 'rgba(246, 237, 218, 0.42)' : 'rgba(246, 237, 218, 0.28)');
+    wtHalo.setAttribute('stroke-width', String((isZoomedOut ? 2.2 : 1.6) * _geoCap));
     wtHalo.setAttribute('stroke-linejoin', 'round');
     wtHalo.setAttribute('pointer-events', 'none');
     wtHalo.textContent = wtText;
@@ -3443,7 +3444,7 @@ function drawGeography(svg) {
     wt.setAttribute('font-weight', '700');
     wt.setAttribute('letter-spacing', fid === 'wa' ? '0.1em' : '0.14em');
     wt.setAttribute('fill', fid === 'wa' ? '#4b2d1b' : '#1c1209');
-    wt.setAttribute('fill-opacity', isZoomedOut ? '0.88' : (fid === 'wa' ? '0.42' : '0.36'));
+    wt.setAttribute('fill-opacity', isZoomedOut ? '0.45' : (fid === 'wa' ? '0.35' : '0.30'));   // v9.6.1: 은은한 반투명 워터마크
     wt.setAttribute('stroke', 'none');
     wt.setAttribute('pointer-events', 'none');
     wt.textContent = wtText;
