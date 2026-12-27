@@ -698,6 +698,22 @@ body.map-focus-mode #btn-exit-focus { display: inline-block; background: #7f2920
 .node-detail { margin-top: 5px; }
 .node-detail .info-kv { margin: 0 0 6px; gap: 6px; }
 .node-detail .city-pop-line { margin: 0; }
+/* ==== 32차 패치 (v9.6): 장수 2슬롯 — ⚔️ 주장(출격 담당) · 🛡️ 부장(성 잔류 수비) ==== */
+.general-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 0 0 6px; }
+.gs-slot { background: #211b16; border: 1px solid #3a3128; border-radius: 7px; padding: 5px 7px; min-width: 0; font-size: 0.74rem; line-height: 1.32; word-break: keep-all; overflow-wrap: anywhere; }
+.gs-slot.is-chief { border-left: 3px solid #e2b65a; }
+.gs-slot.is-deputy { border-left: 3px solid #7fb4d8; }
+.gs-slot.is-empty { border-style: dashed; }
+.gs-role { font-size: 0.72rem; font-weight: 800; color: #f0d28f; margin-bottom: 1px; }
+.gs-role .gs-role-sub { font-weight: 500; color: #a99c86; font-size: 0.66rem; }
+.gs-name { font-weight: 800; color: #f3ece1; }
+.gs-stat { color: #f0cc70; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gs-trait { display: block; color: #d9ccb9; font-size: 0.7rem; margin-top: 1px; }
+.gs-trait.gs-none { color: #8d8271; }
+.gs-note { display: block; color: #9fb6c9; font-size: 0.68rem; margin-top: 1px; }
+.gs-empty-txt { color: #8d8271; }
+.gs-combo { grid-column: 1 / -1; padding: 4px 7px; border-radius: 6px; background: #1c1712; border: 1px solid #352e25; color: #c9bda9; font-size: 0.7rem; line-height: 1.35; }
+@media (max-width: 360px) { .general-slots { gap: 4px; } .gs-slot { padding: 4px 5px; font-size: 0.7rem; } }
 /* ③ 더보기 접기 */
 .more-btn { display: flex; align-items: center; justify-content: center; gap: 5px; grid-column: 1 / -1; width: 100%; min-height: 40px; margin-top: 0;
   padding: 6px 8px; background: #241e18; border: 1px dashed #5a4a33; border-radius: 9px; color: #e6c785; font-size: 0.76rem; font-weight: 700; font-family: inherit; cursor: pointer; line-height: 1.25; }
@@ -1261,6 +1277,18 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
             <div class="city-pop-line" id="sel-popcap">인구 상한 -</div>
             <div class="city-pop-line" id="sel-elite-comp" style="display:none;"></div>
             <div class="city-pop-line general-trait-line" id="sel-general-trait" style="display:none;"></div>
+            <!-- v9.6: 장수 2슬롯 — ⚔️ 주장(출격) · 🛡️ 부장(수비·출격 시 성 잔류) -->
+            <div class="general-slots" id="general-slots" aria-live="polite">
+              <div class="gs-slot is-chief" id="general-slot-chief">
+                <div class="gs-role">⚔️ 주장 <span class="gs-role-sub">(출격)</span></div>
+                <div class="gs-body" id="general-slot-chief-body">-</div>
+              </div>
+              <div class="gs-slot is-deputy" id="general-slot-deputy">
+                <div class="gs-role">🛡️ 부장 <span class="gs-role-sub">(수비)</span></div>
+                <div class="gs-body" id="general-slot-deputy-body">-</div>
+              </div>
+              <div class="gs-combo" id="general-combo-line">-</div>
+            </div>
           </div>
 
           <!-- v8.1: 거점 관리 소탭 [⚔️ 군사 | 🏛️ 내정] — 버튼은 buildSubTabs()가 TK_SUBTAB_DEFS로 생성 (v8.3 라벨 짧게) -->
@@ -1293,6 +1321,7 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
               <button class="btn" id="act-develop">민호 확충 (금 40)</button>
               <button class="btn" id="act-fortify">방어 보강 +12% (금 30)</button>
               <button class="btn" id="act-general">장수 등용 (금 30)</button>
+              <button class="btn" id="act-swap-general">⇄ 주장·부장 교대</button>
               <button type="button" class="more-btn" id="more-btn-node-dev" aria-expanded="false" aria-controls="node-more-dev" data-label="더보기 · 내정" data-desc="▼ 더보기 — 공성 약화(적 성곽 방어 -20%·수비 병력 -10%) · 공성 병기 제작(🛡️ 충차 · 🪨 투석기)." onclick="toggleMoreGroup('dev')"><span class="more-caret" id="more-caret-dev">▾</span> 더보기 (2) <span class="more-sub">공성 약화 · 공성 병기</span></button>
               <div class="more-group hidden" id="node-more-dev">
                 <button class="btn" id="act-siege" style="border-color:#9e4a3d;color:#f3b5ab;">공성 약화 (금 40)</button>
@@ -2898,7 +2927,7 @@ function loadState() {
         if (!parsed.nodes.find(n => n.id === bn.id)) {
           const sc = SCENARIOS.find(s => s.id === parsed.scenarioId) || SCENARIOS[1];
           const ow = sc.owners[bn.id] || 'china';
-          parsed.nodes.push({ ...bn, owner: ow, troops: bn.baseTroops, elite: 10, special: 0, devCount: 0, unitType: 'archer', general: null, income: bn.baseIncome, defBonus: bn.def });
+          parsed.nodes.push({ ...bn, owner: ow, troops: bn.baseTroops, elite: 10, special: 0, devCount: 0, unitType: 'archer', general: null, deputy: null, income: bn.baseIncome, defBonus: bn.def });
         }
       });
       if (!parsed.aiGold || typeof parsed.aiGold !== 'object') parsed.aiGold = aiGoldStart(parsed.nodes, parsed.player);
@@ -2915,6 +2944,8 @@ function loadState() {
       parsed.nodes.forEach(n => {
         if (n.formation === undefined) n.formation = null;   // 구 세이브는 단일 병종(unitType) 그대로
         if (n.siegeGear === undefined) n.siegeGear = null;
+        if (n.general === undefined) n.general = null;
+        if (n.deputy === undefined) n.deputy = null;   // v9.6: 장수 2슬롯 — 부장 슬롯이 없는 구 세이브(tk_proto_save_v3)는 빈 슬롯(null)으로 초기화
       });
       ensureGreatProjects(parsed);
       ensurePactState(parsed);
@@ -3039,7 +3070,7 @@ function startNewGame(scenId, facId) {
     if (scenId === '5c' && n.id === 'gungnae') {
       troops = 115; elite = 15;
     }
-    return { ...n, owner, troops, elite, special: 0, devCount: 0, trainStack: 0, usedThisTurn: false, unitType: defaultUnit, formation: formationForUnitType(defaultUnit), siegeGear: null, general, income: n.baseIncome, defBonus: n.def };
+    return { ...n, owner, troops, elite, special: 0, devCount: 0, trainStack: 0, usedThisTurn: false, unitType: defaultUnit, formation: formationForUnitType(defaultUnit), siegeGear: null, general, deputy: null, income: n.baseIncome, defBonus: n.def };
   });
 
   const prefCap = facId === 'goguryeo' ? 'pyongyang' : (facId === 'baekje' ? 'sabi' : 'seorabeol');
@@ -3539,15 +3570,31 @@ function renderMap() {
     shape.setAttribute('stroke-width', String((isSel ? 2.8 : 1.8) * _hiCap));
     g.appendChild(shape);
 
-    if (n.general && !isZoomedOut) {
+    if ((n.general || n.deputy) && !isZoomedOut) {
+      // v9.6: 장수 2슬롯 — 주장 또는 부장이 있으면 노란 점, 둘 다 배치된 거점은 흰/금색 이중 링으로 구분
+      const dualSlots = !!(n.general && n.deputy);
       const gDot = document.createElementNS(ns, 'circle');
+      gDot.setAttribute('class', 'gen-dot' + (dualSlots ? ' gen-dot-dual' : ''));
+      gDot.setAttribute('data-general-slots', dualSlots ? '2' : '1');
       gDot.setAttribute('cx', n.x + rSz);
       gDot.setAttribute('cy', n.y - rSz + 1);
-      gDot.setAttribute('r', '4');
+      gDot.setAttribute('r', dualSlots ? '4.6' : '4');
       gDot.setAttribute('fill', '#f4d35e');
-      gDot.setAttribute('stroke', '#241a10');
-      gDot.setAttribute('stroke-width', '1.2');
+      gDot.setAttribute('stroke', dualSlots ? '#fff7d6' : '#241a10');
+      gDot.setAttribute('stroke-width', dualSlots ? '2.2' : '1.2');
       g.appendChild(gDot);
+      if (dualSlots) {
+        const gRing = document.createElementNS(ns, 'circle');
+        gRing.setAttribute('class', 'gen-dot-ring');
+        gRing.setAttribute('cx', n.x + rSz);
+        gRing.setAttribute('cy', n.y - rSz + 1);
+        gRing.setAttribute('r', '6.6');
+        gRing.setAttribute('fill', 'none');
+        gRing.setAttribute('stroke', '#f6e7a8');
+        gRing.setAttribute('stroke-width', '1.3');
+        gRing.setAttribute('pointer-events', 'none');
+        g.appendChild(gRing);
+      }
     }
 
     if (n.navalBase && !isZoomedOut) {
@@ -4465,7 +4512,10 @@ function render() {
     `<span class="troop-part">일반 ${fmtTroops(sel.troops)}</span><span class="troop-sep"> / </span><span class="troop-part">${ownerEliteName} ${fmtTroops(sel.elite)}</span>` +
     (spCnt > 0 ? `<span class="troop-part troop-special"> (+특수 ${fmtTroops(spCnt)})</span>` : '');
   const uType = UNIT_TYPES[sel.unitType || 'spear'];
-  document.getElementById('sel-general').textContent = `${sel.general ? `${sel.general.name} (+${sel.general.power}%)` : '장수 없음'} · ${uType.name}`;
+  // v9.6: 장수 2슬롯 요약 — ⚔️ 주장(출격) · 🛡️ 부장(성 잔류 수비)
+  const selGenTxt = sel.general ? `⚔️ ${sel.general.name} (+${sel.general.power}%)` : '⚔️ 주장 없음';
+  const selDepTxt = sel.deputy ? `🛡️ ${sel.deputy.name} (방어 +${deputyDefBonusPct(sel.deputy)}%)` : '🛡️ 부장 없음';
+  document.getElementById('sel-general').textContent = `${selGenTxt} · ${selDepTxt} · ${uType.name}`;
   // v8.9: 고유 유닛 편성(정예 60:40)·고유 효과 / 장수 고유 특성 줄
   const eliteCompEl = document.getElementById('sel-elite-comp');
   if (eliteCompEl) {
@@ -4480,6 +4530,29 @@ function render() {
     const gt = generalTraitText(sel.general);
     if (gt) { genTraitEl.style.display = ''; genTraitEl.innerHTML = `<span class="pop-part">⭐ 장수 특성: ${gt}</span>`; }
     else { genTraitEl.style.display = 'none'; genTraitEl.innerHTML = ''; }
+  }
+  // v9.6: 장수 2슬롯 카드 — ⚔️ 주장(출격) · 🛡️ 부장(수비 · 출격 시 성 잔류) + 합산 방어 보정 한 줄
+  const gsChiefEl = document.getElementById('general-slot-chief');
+  const gsChiefBodyEl = document.getElementById('general-slot-chief-body');
+  const gsDeputyEl = document.getElementById('general-slot-deputy');
+  const gsDeputyBodyEl = document.getElementById('general-slot-deputy-body');
+  const gsComboEl = document.getElementById('general-combo-line');
+  if (gsChiefEl && gsChiefBodyEl && gsDeputyEl && gsDeputyBodyEl) {
+    gsChiefEl.classList.toggle('is-empty', !sel.general);
+    gsDeputyEl.classList.toggle('is-empty', !sel.deputy);
+    if (sel.general) {
+      const gtChief = generalTraitText(sel.general);
+      gsChiefBodyEl.innerHTML = `<span class="gs-name">${sel.general.name}</span> <span class="gs-stat">무력 +${sel.general.power}%</span>` +
+        (gtChief ? `<span class="gs-trait">${gtChief}</span>` : '<span class="gs-trait gs-none">고유 특성 없음</span>');
+    } else {
+      gsChiefBodyEl.innerHTML = '<span class="gs-empty-txt">없음 — 장수 등용 시 주장으로 임명</span>';
+    }
+    if (sel.deputy) {
+      gsDeputyBodyEl.innerHTML = `<span class="gs-name">${sel.deputy.name}</span> <span class="gs-stat">무력 +${sel.deputy.power}% → 방어 +${deputyDefBonusPct(sel.deputy)}%</span><span class="gs-trait">방어 보너스 절반 · 고유 특성 제외</span><span class="gs-note">출격 시 성에 잔류</span>`;
+    } else {
+      gsDeputyBodyEl.innerHTML = sel.general ? '<span class="gs-empty-txt">없음 — 장수 등용으로 한 명 더 임명 가능</span>' : '<span class="gs-empty-txt">없음 — 주장이 있으면 부장으로 등용 가능</span>';
+    }
+    if (gsComboEl) gsComboEl.textContent = generalDefSummaryText(sel);
   }
   document.getElementById('sel-income').textContent = `+${sel.income}`;
   const totalSel = nodeGarrison(sel);
@@ -4585,8 +4658,16 @@ function render() {
   // 8차 핫픽스: 수송 최소 비용 금 10 — 국고가 10 미만이면 버튼 비활성화 (10차 패치: 역참 정비 시 최소 금 5)
   document.getElementById('act-transfer').disabled = !isMine || state.ap < 1 || myAdjCount === 0 || (sel.troops + sel.elite) < 20 || state.gold < pTransferMin;
 
-  document.getElementById('act-general').textContent = sel.general ? '장수 배치됨' : '장수 등용 (금 30)';
-  document.getElementById('act-general').disabled = !isMine || state.ap < 1 || state.gold < 30 || !!sel.general;
+  // v9.6: 장수 2슬롯 등용 — 주장이 비면 주장, 주장이 있고 부장이 비면 부장, 둘 다 차면 불가 · ⇄ 교대 버튼 (AP·금 0)
+  const genSlotFull = !!(sel.general && sel.deputy);
+  const genRecruitBtn = document.getElementById('act-general');
+  genRecruitBtn.textContent = genSlotFull ? '장수 배치됨 (2/2)' : (!sel.general ? '장수 등용 · 주장 (금 30)' : '장수 등용 · 부장 (금 30)');
+  genRecruitBtn.disabled = !isMine || state.ap < 1 || state.gold < 30 || genSlotFull;
+  const swapGenBtn = document.getElementById('act-swap-general');
+  if (swapGenBtn) {
+    swapGenBtn.textContent = '⇄ 주장·부장 교대';
+    swapGenBtn.disabled = !isMine || (!sel.general && !sel.deputy);
+  }
   const selDefCap = projDefCapFor(state.player, sel);   // v8.2: 대업 분기(방어 상한 +15%p) 반영
   document.getElementById('act-fortify').disabled = !isMine || state.ap < 1 || state.gold < pFortCost || sel.defBonus >= selDefCap;
   document.getElementById('act-fortify').textContent = sel.defBonus >= selDefCap ? `방어 보강 완료 (상한 ${selDefCap}%)` : `방어 보강 +${FORTIFY_GAIN}% (금 ${pFortCost})`;
@@ -5017,7 +5098,7 @@ function chooseAttackTarget(from) {
       const genTraitAtk = generalTraitAtkMult(from, sea);                                // v8.9 장수 고유 특성
       // v8.2: 병종 태그(일반·정예·특수) 가중 상성 + 대형(진형) 보정
       const counterMult = attackCounterMult(from, target, { eliteTraitBonus }, {});
-      const defGenMult = (target.general ? (1 + target.general.power / 100) : 1.0) * generalTraitDefMult(target);
+      const defGenMult = nodeDefGenMult(target);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 고유 특성만
       const projAtk = projAtkMult(from, target, sea);   // v8.2 대업 B안 규칙 효과
       const atkFormMult = formationAtkMult(from), defFormMult = formationDefMult(target);
       // 10차 패치: 정책 전투 보정(밀_1 공격/수성 · 밀_3 해로/성곽)을 미리보기에도 동일 적용
@@ -5039,12 +5120,13 @@ function chooseAttackTarget(from) {
       const najeNote = naje ? ` · 🤝나제동맹 원군 +${fmtTroops(naje.reinforce)}·방어 +${Math.round((naje.defMult - 1) * 100)}%` : '';
       const capNote = capProt > 0 ? ` · 🛡️신규 점령 방어 +${capProt}%` : '';
       const capDefNote = defBio.capital > 0 ? ` · 👑수도 방어 +${CAPITAL_DEF_BONUS}%` : '';
+      const defDepNote = target.deputy ? ` · 🛡️부장 ${target.deputy.name} 방어 +${deputyDefBonusPct(target.deputy)}%` : '';   // v9.6: 적 부장 방어 보정 절반
       const capLossNote = capAtkMultNow < 1 ? ` · 👑수도 상실 공격 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%` : '';
       const formNote = ` · 진형 ${atkFormTxt} → ${formationBadge(target)}`;
       const gearNote = gearFx.label ? ` · ${gearFx.label}` : '';
       return {
         label: `${target.name} (${FACTIONS[target.owner].name}) · ${verdict} · ${tag}`,
-        desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} · ${route} · 적 방어 +${target.defBonus}%${capNote}${capDefNote}${formNote}${gearNote}${seaNote}${najeNote}${capLossNote}`,
+        desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} · ${route} · 적 방어 +${target.defBonus}%${defDepNote}${capNote}${capDefNote}${formNote}${gearNote}${seaNote}${najeNote}${capLossNote}`,
         apply: () => launchAttackFromTo(from, target, sea, hop, apCost, marchMult)
       };
     }),
@@ -5109,7 +5191,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   const genTraitAtk = generalTraitAtkMult(from, sea);                                // v8.9 장수 고유 특성
   const counterMult = attackCounterMult(from, target, { eliteTraitBonus }, {});   // v8.2: 병종 태그 가중 상성 + 대형 보정
   const genMult = from.general ? (1 + from.general.power / 100) : 1.0;
-  const defGenMult = (target.general ? (1 + target.general.power / 100) : 1.0) * generalTraitDefMult(target);
+  const defGenMult = nodeDefGenMult(target);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 고유 특성만
   const projAtk = projAtkMult(from, target, sea);   // v8.2 대업 B안 규칙 효과
   const atkFormMult = formationAtkMult(from), defFormMult = formationDefMult(target);
   const ssn = getSeason(state.turn);
@@ -5130,6 +5212,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   const najeLabel = naje ? ` · 🤝나제동맹 원군 +${fmtTroops(naje.reinforce)}·방어 +${Math.round((naje.defMult - 1) * 100)}%` : '';
   const capLabel = capProt > 0 ? ` · 🛡️신규 점령 방어 +${capProt}%` : '';
   const capDefLabel = defBio.capital > 0 ? ` · 👑수도 방어 +${CAPITAL_DEF_BONUS}%` : '';
+  const defDepLabel = target.deputy ? ` · 🛡️부장 ${target.deputy.name} 방어 +${deputyDefBonusPct(target.deputy)}%` : '';   // v9.6: 적 부장 방어 보정 절반
   const capLossLabel = capAtkMultNow < 1 ? ` · 👑수도 상실 공격 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%` : '';
   const formLabel = ` · 진형 ${formationBadge(from)} → ${formationBadge(target)} (${FORMATION_LINE})`;
   const gearLabel = gearFx.label ? ` · ${gearFx.label}` : '';
@@ -5147,7 +5230,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
     const sendTxt = `출진 병력: 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''}`;
     const remainTxt = `출발 성 잔류: 일반 ${fmtTroops(plan.remainNormal)} · 정예 ${fmtTroops(plan.remainElite)}${plan.remainSpec ? ` · 특수 ${fmtTroops(plan.remainSpec)}` : ''}${plan.capApplied ? ` (최소 수비 ${fmtTroops(MIN_GARRISON_REMAIN)}명 유지)` : ''}`;
     showPoliticalEvent(`${from.name} → ${target.name} 출진 전술 선택`,
-      `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}] ${sendTxt} · ${remainTxt} · 예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdict}${cNote}${capLabel}${capDefLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}`, [
+      `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}] ${sendTxt} · ${remainTxt} · 예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdict}${cNote}${capLabel}${capDefLabel}${defDepLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}`, [
       { label: '정면 돌격 (공격력 +15% · 피해 ↑)', desc: '기마·주력 부대로 적 성문을 정면 돌파합니다.', apply: () => executeBattle(from, target, sea, 1.15, 0.65, '정면 돌격', apCost, marchMult, plan.ratioKey) },
       { label: '방진 압박 (공격력 기본 · 아군 피해 ↓)', desc: '창병·방진으로 안정적으로 포위 압박합니다.', apply: () => executeBattle(from, target, sea, 1.0, 0.85, '방진 압박', apCost, marchMult, plan.ratioKey) },
       { label: '우회 기습 (변수 ↑ · 성공 시 대승)', desc: `정예·${playerElite}로 배후를 찌릅니다.`, apply: () => executeBattle(from, target, sea, ambushMult, 0.75, '우회 기습', apCost, marchMult, plan.ratioKey) },
@@ -5432,6 +5515,45 @@ const GENERAL_TRAITS = {
   '계백': { id: 'hwangSan', name: '황산벌 결사', icon: '🛡️', desc: '방어력 +12% · 방어 시 아군 손실 -12%', defPct: 12, defLossMult: 0.88 },
   '근초고왕': { id: 'prosper', name: '백제 전성기', icon: '⚔️', desc: '공격력 +8% · 점령 시 금 +20', atkPct: 8, captureGold: 20 }
 };
+// ==== 32차 패치 (v9.6): 장수 2슬롯 — ⚔️ 주장(n.general, 출격 담당) + 🛡️ 부장(n.deputy, 성 잔류 수비) ====
+// · 주장: 공격·방어 모두 무력 100% + 고유 특성 전부 (기존과 동일). 승전 시 점령지로 이동, 패배 시 포로 판정.
+// · 부장: 방어에만 무력의 절반(50%) 반영 · 고유 특성 제외 · 출격하지 않고 성에 잔류.
+// · 주장+부장 합산 방어 배율 상한 1.35 (기존 단일 장수 최고 +35%와 동일 — 데스볼 방지).
+const DEPUTY_DEF_MULT = 0.5;          // 부장 무력 보너스 반영 비율 (방어 전력에만 적용)
+const GENERAL_DEF_COMBO_CAP = 1.35;   // 주장+부장 합산 방어 배율 상한 (+35%)
+function nodeDefGenMult(node) {
+  if (!node) return 1.0;
+  const gPow = (node.general && node.general.power) ? Number(node.general.power) || 0 : 0;
+  const dPow = (node.deputy && node.deputy.power) ? Number(node.deputy.power) || 0 : 0;
+  const powerMult = Math.min(GENERAL_DEF_COMBO_CAP, 1 + gPow / 100 + (dPow * DEPUTY_DEF_MULT) / 100);
+  return powerMult * generalTraitDefMult(node);   // 고유 방어 특성은 주장 것만 (부장 특성 제외)
+}
+// 부장이 방어에 더하는 % (무력의 절반 — 17 → 8.5)
+function deputyDefBonusPct(g) {
+  if (!g || !g.power) return 0;
+  return Math.round(Number(g.power) * DEPUTY_DEF_MULT * 10) / 10;
+}
+// 성 함락 시 성 안에 있던 장수 처리 — 주장·부장 각 슬롯을 독립적으로 비운다 (기존 단일 장수와 같은 함락 처리: 소실)
+function clearGeneralsOnNodeFall(node) {
+  if (!node) return { general: null, deputy: null };
+  const lost = { general: node.general || null, deputy: node.deputy || null };
+  node.general = null;
+  node.deputy = null;
+  return lost;
+}
+// 2슬롯 방어 보정 한 줄 요약 (거점 상세 #general-combo-line)
+function generalDefSummaryText(n) {
+  const g = n && n.general, d = n && n.deputy;
+  if (!g && !d) return '🛡️ 장수 방어 보정 없음';
+  const gPct = g ? (Number(g.power) || 0) : 0;
+  const dPct = d ? deputyDefBonusPct(d) : 0;
+  const raw = 1 + gPct / 100 + dPct / 100;
+  const capped = raw > GENERAL_DEF_COMBO_CAP + 1e-9;
+  const mult = Math.min(GENERAL_DEF_COMBO_CAP, raw);
+  const tr = g ? generalTraitOf(g) : null;
+  const trTxt = (tr && tr.defPct) ? ` · 주장 특성 방어 +${tr.defPct}%` : '';
+  return `🛡️ 장수 방어 ×${mult.toFixed(2)} (주장 +${gPct}%${d ? ` · 부장 +${dPct}%(절반)` : ''}${capped ? ' · 합산 상한 +35% 적용' : ''})${trTxt}`;
+}
 function generalTraitOf(g) { return (g && GENERAL_TRAITS[g.name]) ? GENERAL_TRAITS[g.name] : null; }
 function generalTraitAtkMult(node, sea) {
   const tr = node ? generalTraitOf(node.general) : null;
@@ -5486,7 +5608,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
 
   const ef = FACTIONS[target.owner];
   const genMult = from.general ? (1 + from.general.power / 100) : 1.0;
-  const defGenMult = (target.general ? (1 + target.general.power / 100) : 1.0) * generalTraitDefMult(target);
+  const defGenMult = nodeDefGenMult(target);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 고유 특성만 (부장 특성 제외)
   const genTraitAtk = generalTraitAtkMult(from, sea);   // v8.9 장수 고유 특성 (공격)
 
   const atkU = UNIT_TYPES[from.unitType || 'spear'];
@@ -5573,8 +5695,15 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       state.gold += capTrait.captureGold;
       addLog(`[${capTrait.icon} ${capTrait.name}] 장수 특성 — 점령 보상 금 +${capTrait.captureGold}`, 'good');
     }
+    // v9.6: 성 함락 — 성 안에 있던 적 주장·부장은 각각 독립적으로 기존 함락 처리(소실), 출격한 아군 주장만 점령지로 이동하고 부장(from.deputy)은 출발 성에 잔류한다
+    const fallenDef = clearGeneralsOnNodeFall(target);
+    if (fallenDef.general || fallenDef.deputy) {
+      const fallenTxt = [fallenDef.general ? `⚔️ 주장 ${fallenDef.general.name}` : null, fallenDef.deputy ? `🛡️ 부장 ${fallenDef.deputy.name}` : null].filter(Boolean).join(' · ');
+      addLog(`[성 함락] ${target.name}의 ${fallenTxt}이(가) 함락과 함께 소실되었습니다.`, '');
+    }
     target.general = from.general;
     from.general = null;
+    if (from.deputy) addLog(`[🛡️ 부장 잔류] ${from.deputy.name}은(는) ${from.name}에 남아 본진을 지킵니다.`, '');
     if (target.general && target.general.power < 35) {
       target.general.power = Math.min(35, target.general.power + 2);
       addLog(`[⭐ 장수 성장] ${target.general.name} 승전으로 무력 +${target.general.power}% 상승!`, 'good');
@@ -6200,7 +6329,7 @@ function endTurn() {
       n.troops = Math.max(15, n.troops - 12);
       addLog(`[유목민 매복] ${n.name} 잔여 저항 ${n.nomadResistTurns}턴 (병력 -${fmtTroops(12)} · 세수 0)`, 'bad');
     }
-    if ((n.general || hasInst) && n.troops > 25 && n.elite < Math.floor(n.troops * 0.65)) {
+    if ((n.general || n.deputy || hasInst) && n.troops > 25 && n.elite < Math.floor(n.troops * 0.65)) {   // v9.6: 부장만 남은 성도 장수 주둔으로 훈련 승격
       n.troops -= 3;
       n.elite += 3;
     }
@@ -6560,7 +6689,7 @@ function endTurn() {
       const gfx = strong ? siegeGearEffect(strong, n) : { defCut: 0, troopCut: 0 };
       const effDefB = Math.max(0, (n.defBonus || 0) - gfx.defCut);
       const effT = Math.max(0, n.troops - gfx.troopCut);
-      const defGen = (n.general ? (1 + n.general.power / 100) : 1.0) * generalTraitDefMult(n);
+      const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
       return (effT + (najeF ? najeF.reinforce : 0) + n.elite * uniqueDefEliteMult(n.owner) * AI_DEF_ELITE_SCALE + (n.special || 0) * 1.6) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
     };
@@ -6649,13 +6778,18 @@ function endTurn() {
         t.troops = Math.max(20, Math.round(sendN * 0.72));
         t.elite = Math.max(5, Math.round(sendE * 0.75));
         t.special = 0;   // 22차 패치(v8.12): AI는 특수병을 쓰지 않는다 — 함락된 거점에 남던 수비측 특수병을 정리(이전에는 그대로 남아 AI 방어 1.6배에 쓰임)
+        // v9.6: 성 함락 — 성 안에 있던 주장·부장을 각각 따로 기존 함락 처리(소실)
+        const fallenMine = { general: t.general || null, deputy: t.deputy || null };
+        const fallenMineTxt = [fallenMine.general ? `⚔️ 주장 ${fallenMine.general.name}` : null, fallenMine.deputy ? `🛡️ 부장 ${fallenMine.deputy.name}` : null].filter(Boolean).join(' · ');
         t.general = null;
+        t.deputy = null;
         markCaptured(t);   // 4차 패치: 점령 직후 1턴 방어 +20%
         addPolicyStat(ai, 'wins'); addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터
         syncCapitalOnCapture(t, prevOwnerT, ai);   // v8.15: 수도 상실/수복·적 수도 함락 보상(+100금 · 같은 수도 10턴 1회)
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
           addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
+          if (fallenMineTxt) addLog(`[성 함락] ${t.name}의 ${fallenMineTxt}이(가) 함락과 함께 소실되었습니다.`, 'bad');
         }
       } else {
         const fortCut = t.fortified ? FORTIFY_REPEL_CUT : 1.0;
@@ -7198,7 +7332,7 @@ function endTurn() {
                 state.gold -= rebelCrushCost; n.troops = Math.max(5, n.troops - 25);
                 addLog(`[반란 진압] ${n.name} 금 ${rebelCrushCost}·병력 ${fmtTroops(25)} 소모로 겨우 진압`, 'hangang');
               } else {
-                n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; n.general = null;   // v8.12: 반란군은 특수병 없음(플레이어 특수병은 이탈과 함께 소실)
+                n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음(플레이어 특수병은 이탈과 함께 소실) · v9.6: 주장·부장 독립 소실
                 syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
                 state.maxAp = calcMaxAp();
                 addLog(`[거점 이탈!] ${n.name} 진압 실패로 반란군에 점령당했습니다!`, 'bad');
@@ -7213,7 +7347,7 @@ function endTurn() {
                 state.gold -= rebelBribeCost; n.income = Math.max(8, n.income - 6);
                 addLog(`[반란 회유] ${n.name} 금 ${rebelBribeCost}·세수 6 감소로 무마`, '');
               } else {
-                n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; n.general = null;   // v8.12: 반란군은 특수병 없음
+                n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실
                 syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
                 state.maxAp = calcMaxAp();
                 addLog(`[거점 이탈!] 국고 부족으로 ${n.name}이 반란군으로 이탈했습니다!`, 'bad');
@@ -7224,7 +7358,7 @@ function endTurn() {
             label: '진압 포기 (거점 이탈 + 인접 성 동요)',
             desc: `성이 반란군에 넘어가고 인접 아군 성도 병력 -${fmtTroops(15)} 손실을 입습니다.`,
             apply: () => {
-              n.owner = 'rebel'; n.troops = 70; n.elite = 10; n.special = 0; n.general = null;   // v8.12: 반란군은 특수병 없음
+              n.owner = 'rebel'; n.troops = 70; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실
               syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
               getAdjacent(n.id).forEach(e => {
                 const nb = state.nodes.find(x => x.id === e.id);
@@ -7250,7 +7384,7 @@ function endTurn() {
           `옛 ${rfName} 유민과 잔존 세력이 ${n.name}에서 거병했습니다. 섣불리 넘기면 주변 성까지 흔들립니다!`, [
             { label: '금 55로 민심 회유 (세수 -4)', desc: '큰 비용과 감세로 부흥군을 해산합니다.', apply: () => {
               if (state.gold >= 55) { state.gold -= 55; n.income = Math.max(10, n.income - 4); addLog(`[부흥운동 회유] ${n.name} 금 55·세수 4 감소로 진정`, 'good'); }
-              else { n.owner = n.revivalFaction; n.troops = 75; n.special = 0; n.general = null; syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp(); addLog(`[부흥 성공!] 국고 부족으로 ${n.name}을 ${rfName}에 도로 뺏겼습니다!`, 'bad'); }   // v8.12: 부흥군은 특수병 없음
+              else { n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp(); addLog(`[부흥 성공!] 국고 부족으로 ${n.name}을 ${rfName}에 도로 뺏겼습니다!`, 'bad'); }   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
             }},
             { label: `무력 진압 (병력 -${fmtTroops(30)} · 남은 기간 -2턴)`, desc: '병력 부족 시 거점을 도로 내줍니다.', apply: () => {
               if (n.troops + n.elite >= 35) {
@@ -7258,7 +7392,7 @@ function endTurn() {
                 n.revivalTurns = Math.max(0, n.revivalTurns - 2);
                 addLog(`[부흥운동 진압] ${n.name} 병력 -${fmtTroops(30)}, 남은 기간 ${n.revivalTurns}턴`, 'hangang');
               } else {
-                n.owner = n.revivalFaction; n.troops = 75; n.special = 0; n.general = null; syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp();   // v8.12: 부흥군은 특수병 없음
+                n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp();   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
                 addLog(`[부흥 성공!] 수비 병력 부족으로 ${n.name}이 ${rfName}으로 복귀했습니다!`, 'bad');
               }
             }}
@@ -7423,13 +7557,37 @@ document.getElementById('act-unittype').onclick = () => {
 
 document.getElementById('act-general').onclick = () => {
   const n = state.nodes.find(x => x.id === state.selectedNodeId);
-  if (!n || n.owner !== state.player || state.ap < 1 || state.gold < 30 || n.general) return;
+  if (!n || n.owner !== state.player || state.ap < 1 || state.gold < 30) return;
+  if (n.deputy === undefined) n.deputy = null;   // v9.6: 구 세이브 호환
+  // v9.6: 장수 2슬롯 — 주장이 비어 있으면 주장, 주장이 있고 부장이 비면 부장, 둘 다 차면 등용 불가
+  const slot = !n.general ? 'general' : (!n.deputy ? 'deputy' : null);
+  if (!slot) return;
   state.gold -= 30; state.ap -= 1;
   const g = makeVirtualGeneral(state.player);
-  n.general = g;
-  addLog(`${g.name} 장수를 등용해 ${n.name}에 임명! (공방 +${g.power}%)`, 'good');
+  if (slot === 'general') {
+    n.general = g;
+    addLog(`${g.name} 장수를 등용해 ${n.name}의 ⚔️ 주장으로 임명! (공방 +${g.power}% · 출격 담당)`, 'good');
+  } else {
+    n.deputy = g;
+    addLog(`${g.name} 장수를 등용해 ${n.name}의 🛡️ 부장으로 임명! (방어 +${deputyDefBonusPct(g)}% — 무력의 절반 · 고유 특성 제외 · 출격 시 성 잔류)`, 'good');
+  }
   saveState(); render();
 };
+
+// v9.6: ⇄ 주장·부장 교대 — AP·금 소모 0, 1회 클릭으로 n.general ↔ n.deputy 자리 맞바꿈
+(function bindSwapGeneralButton() {
+  const el = document.getElementById('act-swap-general');
+  if (!el) return;
+  el.onclick = () => {
+    const n = state.nodes.find(x => x.id === state.selectedNodeId);
+    if (!n || n.owner !== state.player) return;
+    const g = n.general || null, d = n.deputy || null;
+    if (!g && !d) return;
+    n.general = d; n.deputy = g;
+    addLog(`[⇄ 주장·부장 교대] ${n.name} — ⚔️ 주장 ${n.general ? `${n.general.name} (+${n.general.power}%)` : '없음'} · 🛡️ 부장 ${n.deputy ? `${n.deputy.name} (방어 +${deputyDefBonusPct(n.deputy)}%)` : '없음'}`, '');
+    saveState(); render();
+  };
+})();
 
 document.getElementById('act-fortify').onclick = () => {
   const n = state.nodes.find(x => x.id === state.selectedNodeId);
@@ -9090,7 +9248,8 @@ const TK_BTN_DESC = {
   'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}). 특수병은 일반병 공격 1.8배·방어 1.6배. 해금 전에는 복속이 필요하고, 성 인구 상한 이상이면 편성할 수 없습니다.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 40→30.' : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
   'act-transfer': () => `연결된 아군 지역 어디든 거리별로 감쇠해 수송합니다 (AP 1). 근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20. 인접 아군 지역이 있고 병력 ${fmtTroops(20)}명 이상·금 10 이상일 때 가능, 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험. 수송은 인구 상한을 넘겨 주둔할 수 있으며, 초과분에는 추가 유지비(초과 내부치 20당 금 2)가 붙습니다.` + (hasPolicy(state && state.player, 'eco_2', 'B') ? ' 📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
-  'act-general': `랜덤 장수를 등용해 이 지역에 임명합니다 (AP 1 · 금 30). 장수는 이 지역의 공격·방어 전력 +10~17%(등용 시 무작위), 승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격, 공격 실패 시 35% 확률로 포로(금 55로 석방).`,
+  'act-general': `랜덤 장수를 등용해 이 지역의 장수 2슬롯에 임명합니다 (AP 1 · 금 30). ⚔️ 주장(출격 담당)이 비어 있으면 주장으로, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비어 있으면 부장으로 등용하며 둘 다 차면 등용할 수 없습니다. 주장은 공격·방어 전력 +10~17%와 고유 특성을 그대로 받고 출격해 이기면 점령지로 이동하며, 실패 시 35% 확률로 포로(금 55로 석방). 부장은 방어 전력에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외되며, 주장이 출격해도 성에 잔류합니다. 주장+부장 합산 방어 상한 +35%. 승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
+  'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 한 번에 맞바꿉니다 (AP·금 소모 0). 누가 출격하고 누가 성을 지킬지 고를 때 씁니다. 주장·부장 중 한 명만 있어도 자리를 옮길 수 있습니다.`,
   'act-fortify': '이 지역 성곽 방어 +12%를 보강합니다 (플레이어 상한 35% · AI 성 상한 30% · AP 1 · 금 30). 보강된 지역이 적의 공격을 격퇴하면 아군 병력 피해가 30% 줄어듭니다. 📜 정책 축성 절감 채택 시 금 24로 할인됩니다.',
   'act-militia': () => `긴급 의용군 +${fmtTroops(25)}명과 봉수 방어 +10%(플레이어 상한 35%)를 즉시 확보 (AP 1 · 금 ${polMilitiaCost(state && state.player)}). 인구 상한 이상이면 사용 불가, 상한까지 부분 충원됩니다.` + (hasPolicy(state && state.player, 'eco_1', 'B') ? ' 📜 축성 절감 적용: 금 45→36.' : ''),
   'act-siege': `인접한 적 지역의 성곽 방어 -20%와 수비 병력 -10%(최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40). 방어 보너스가 있는 적 지역이고, 병력 ${fmtTroops(20)}명 초과인 아군 인접 지역이 있을 때만 가능. 📜 정책 공성 전술 채택 시 금 30 · 성곽 방어 15% 이상 상대 거점에 공격력 +5%.`,
