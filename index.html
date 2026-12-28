@@ -1258,6 +1258,61 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
   .tk-drawer .sum-more { font-size: 0.56rem; padding: 1px 3px; }
 }
 
+/* ==== 48차 패치 (v9.7b): 30초 4단계 스포트라이트 튜토리얼 · 글 다이어트 ==== */
+.tk-tut { position: fixed; inset: 0; z-index: 320; display: none; pointer-events: auto;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif; color-scheme: dark; forced-color-adjust: none; }
+.tk-tut.is-open { display: block; }
+.tk-tut-spot { position: absolute; box-sizing: border-box; border: 2px solid #f4d35e; border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(8,6,4,.62), 0 0 22px rgba(244,211,94,.65); pointer-events: none;
+  transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
+.tk-tut-spot::after { content: ''; position: absolute; inset: -7px; border-radius: 19px; border: 2px solid rgba(244,211,94,.55);
+  pointer-events: none; animation: tkTutSpotPulse 1.5s ease-out infinite; }
+@keyframes tkTutSpotPulse { 0% { transform: scale(.985); opacity: .95; } 100% { transform: scale(1.07); opacity: 0; } }
+.tk-tut-card { position: absolute; box-sizing: border-box; width: min(368px, calc(100vw - 16px)); max-height: calc(100dvh - 16px);
+  overflow-y: auto; padding: 12px 13px 11px; border-radius: 14px; background: #1d1711; color: #f3ece1;
+  border: 1px solid #c79a3d; box-shadow: 0 14px 36px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,235,200,.08); pointer-events: auto; }
+.tk-tut-head { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+.tk-tut-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: #d6a449; color: #1a130b; font-size: 0.70rem; font-weight: 800; letter-spacing: .02em; }
+.tk-tut-tag { flex: 1 1 auto; min-width: 0; font-size: 0.72rem; font-weight: 700; color: #f0cc70; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-tut-skip { flex: none; min-height: 36px; padding: 4px 10px; border-radius: 9px; border: 1px solid #6a573d; background: #2b231a; color: #d9ccb9; font: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+.tk-tut-title { margin: 0 0 5px; font-family: Hahmlet, Pretendard, serif; font-size: 1.04rem; line-height: 1.3; color: #ffe3a3; word-break: keep-all; }
+.tk-tut-text { font-size: 0.84rem; line-height: 1.52; color: #efe6d6; word-break: keep-all; overflow-wrap: anywhere; }
+.tk-tut-text b { color: #ffe08a; font-weight: 800; }
+.tk-tut-em { color: #ffb86b; font-weight: 700; }
+.tk-tut-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 7px; font-size: 0.72rem; color: #cfc3b0; }
+.tk-tut-legend:empty { display: none; }
+.tk-tut-leg { display: inline-flex; align-items: center; gap: 5px; }
+.tk-tut-leg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.tk-tut-foot { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+.tk-tut-dots { display: inline-flex; gap: 5px; flex: 1 1 auto; }
+.tk-tut-dots i { width: 7px; height: 7px; border-radius: 50%; background: #4a3d2e; display: inline-block; }
+.tk-tut-dots i.is-on { background: #f4d35e; width: 16px; border-radius: 4px; }
+.tk-tut-actions { display: inline-flex; gap: 6px; flex: none; }
+.tk-tut-btn { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #6a573d; background: #2b231a; color: #f0e6d2; font: inherit; font-size: 0.80rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.tk-tut-btn:disabled { opacity: .4; cursor: default; }
+.tk-tut-btn-primary { background: linear-gradient(180deg, #e2b65a, #c9943a); border-color: #e8c06a; color: #1a130b; font-weight: 800; }
+.tk-tut-btn:active { transform: scale(.97); }
+svg.tk-tut-map-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; overflow: visible;
+  display: none; color-scheme: dark; forced-color-adjust: none; }
+svg.tk-tut-map-layer.is-on { display: block; }
+.tk-tut-ring-base { fill: none; stroke-width: 2.8; stroke-dasharray: 5 4; opacity: .95; }
+.tk-tut-ring-pulse { fill: none; stroke-width: 3.2; transform-box: fill-box; transform-origin: center; animation: tkTutNodePulse 1.4s ease-out infinite; }
+@keyframes tkTutNodePulse { 0% { transform: scale(.65); opacity: .95; } 70% { transform: scale(1.9); opacity: .15; } 100% { transform: scale(2.15); opacity: 0; } }
+/* 정보 탭 튜토리얼 다시 보기 */
+.tut-replay-row { margin-top: 8px; }
+.tut-replay-btn { width: 100%; min-height: 44px; font-size: 0.80rem; }
+/* HUD 🎬 연출 OFF 상태 표시 (v9.7b): 끄면 버튼에 OFF 배지 — 왜 연출이 안 보이는지 오해 방지 */
+.hud-ic#btn-fx-toggle { position: relative; }
+.hud-ic#btn-fx-toggle[aria-pressed="false"]::after {
+  content: 'OFF'; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+  padding: 1px 4px; border-radius: 5px; background: #c0392b; color: #fff; font-size: 8px; font-weight: 800; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; pointer-events: none;
+}
+/* 글 다이어트(v9.7b): 시작 안내·대업 카드·모달 설명을 짧은 줄·배지 위주로 */
+.setup-guide p { font-size: 0.80rem; line-height: 1.42; margin-bottom: 4px; }
+.proj-desc { display: flex; flex-wrap: wrap; gap: 4px; }
+.proj-chip { display: inline-block; padding: 2px 7px; border-radius: 7px; background: #2a231b; border: 1px solid #453a2c; font-size: 0.74rem; line-height: 1.35; color: #e8dfd1; word-break: keep-all; }
+#ev-desc { white-space: pre-line; }
+.choice-card .cd { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -1275,6 +1330,8 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
       <canvas id="map-node-label" width="3000" height="1686" aria-hidden="true" style="z-index:4;"></canvas>
       <!-- v9.7a (47차 패치): 지도 위 군사 이동·타격·점령 연출 레이어 — pointer-events:none 경량 SVG (viewBox 1000×562 · z5) -->
       <svg class="tk-fx-layer" id="tk-fx-layer" viewBox="0 0 1000 562" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;"></svg>
+      <!-- v9.7b (48차 패치): 튜토리얼 1단계 — 지도 목표 거점 반짝임 하이라이트 레이어 (pointer-events:none · z6) -->
+      <svg class="tk-tut-map-layer" id="tk-tut-map-layer" viewBox="0 0 1000 562" aria-hidden="true"></svg>
     </div>
     <div class="map-shade" aria-hidden="true"></div>
   </div>
@@ -1475,6 +1532,10 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
             <div id="hangang-bonus-box" class="info-card hk-acc" aria-live="polite"></div>
             <div id="era-quest-list-box" class="info-card" style="border-left-color:#d6a449;"></div>
           </div>
+          <!-- v9.7b (48차 패치): 30초 튜토리얼 다시 보기 -->
+          <div class="tut-replay-row">
+            <button type="button" class="btn tut-replay-btn" id="btn-tut-replay" title="첫 판 30초 4단계 튜토리얼을 다시 봅니다">🎓 튜토리얼 다시 보기</button>
+          </div>
         </div>
 
         <!-- 탭3: 국가 행정·외교 (v8.1 3소탭 [행정·조세 | 외교 | 패권·조공] → v8.4 4소탭 [행정 | 대외 외교 | 화친·복속 | 패권·조공]) -->
@@ -1549,7 +1610,7 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
             </div>
             <div id="policy-tree-eco" class="policy-tree" role="tabpanel" aria-labelledby="policy-sub-eco"></div>
             <div id="policy-tree-mil" class="policy-tree hidden" role="tabpanel" aria-labelledby="policy-sub-mil"></div>
-            <div class="policy-note">조건(유레카) 충족 시 소액 금(35/55/80)만 내고 AP 0으로 채택 · 한 번 선택하면 변경 불가 · 효과는 +3~5%·소액 할인 수준</div>
+            <div class="policy-note">조건 충족 시 금 35/55/80 · AP 0 · 한 번 선택하면 변경 불가 · 효과 +3~5%·소액 할인</div>
           </div>
         </div>
       </div>
@@ -1575,9 +1636,9 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
   <div class="modal">
     <h2>삼국 패권전 시작</h2>
     <div class="setup-guide" id="setup-guide">
-      <p>🎯 <b>승리 목표</b> — 한반도·요동 24개 성을 모두 장악(삼국 통일)하거나, <b>동북아 제패</b>: 평양성 또는 한강 중 1곳을 확보하고 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)을 점령하세요.</p>
-      <p>🏯 <b>거점을 누르면</b> 명령 서랍에서 징병·내정·수송을 하고, 화면 아래 <b>출진</b>·<b>턴 종료</b>로 공격과 턴 넘기기를 합니다.</p>
-      <p>🗺️ <b>지도</b>는 두 손가락으로 확대·축소, 한 손가락으로 드래그, 빈 곳을 탭하면 열린 창이 닫힙니다.</p>
+      <p>🎯 <b>승리</b> 삼국 통일 = 한반도·요동 24성 · <b>동북아 제패</b> = 평양성·한강 중 1곳 + 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)</p>
+      <p>🏯 <b>거점을 누르면</b> 서랍에서 <b>징병·내정·수송</b> · 하단 <b>출진</b>·<b>턴 종료</b>로 공격·턴 넘기기</p>
+      <p>🗺️ <b>지도</b> 두 손가락으로 확대·축소 · 한 손가락 드래그 · 빈 곳을 탭하면 열린 창이 닫힙니다</p>
     </div>
     <div class="setup-step-label">1. 국가 선택</div>
     <div class="choice-list" id="faction-choices"></div>
@@ -1613,6 +1674,28 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
     <!-- v9.6.12 (45차 패치): 클리어/게임 종료 후에도 지도와 전황 로그를 자유롭게 둘러볼 수 있다 -->
     <button class="btn" id="btn-end-tour" type="button" style="width:100%;margin-top:12px;">🗺️ 지도·로그 둘러보기</button>
     <button class="btn btn-primary" id="btn-restart" style="width:100%;margin-top:8px;">새 시나리오 시작</button>
+  </div>
+</div>
+
+<!-- v9.7b (48차 패치): 첫 판 30초 4단계 스포트라이트 튜토리얼 (localStorage tk_tut_seen_v1 없을 때 1회 자동 · 정보 탭에서 다시 보기) -->
+<div class="tk-tut" id="tk-tut" aria-hidden="true">
+  <div class="tk-tut-spot" id="tk-tut-spot" aria-hidden="true"></div>
+  <div class="tk-tut-card" id="tk-tut-card" role="dialog" aria-modal="true" aria-labelledby="tk-tut-title" aria-describedby="tk-tut-text">
+    <div class="tk-tut-head">
+      <span class="tk-tut-badge" id="tk-tut-badge">1 / 4</span>
+      <span class="tk-tut-tag" id="tk-tut-tag">동북아 제패 목표</span>
+      <button type="button" class="tk-tut-skip" id="tk-tut-skip" title="튜토리얼 건너뛰기 (다시 보기는 정보 탭)">건너뛰기</button>
+    </div>
+    <h3 class="tk-tut-title" id="tk-tut-title">동북아 제패 목표</h3>
+    <div class="tk-tut-text" id="tk-tut-text"></div>
+    <div class="tk-tut-legend" id="tk-tut-legend"></div>
+    <div class="tk-tut-foot">
+      <div class="tk-tut-dots" id="tk-tut-dots" aria-hidden="true"></div>
+      <div class="tk-tut-actions">
+        <button type="button" class="tk-tut-btn" id="tk-tut-prev">← 이전</button>
+        <button type="button" class="tk-tut-btn tk-tut-btn-primary" id="tk-tut-next">다음 →</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -2395,7 +2478,7 @@ const FACTIONS = {
   goguryeo: {
     name: '고구려', color: '#d1493b', eliteName: '개마무사·조의선인',
     vassalLabel: '거란·말갈 복속 (금 35)',
-    trait: '기마병 육군 +20% · 고유 정예 개마무사/조의선인 · 내분 선택지',
+    trait: '기마 공격 +20% · 정예 개마무사/조의선인',
     attackBonus: 1.20, navalBonus: 1.0, navalUpkeep: 20, defBonus: 1.0, incomeMult: 1.0,
     surnames: ['고', '창', '명림'],
     names: ['모두루', '사유', '달', '조리', '안', '구부', '이련'],
@@ -2416,7 +2499,7 @@ const FACTIONS = {
   baekje: {
     name: '백제', color: '#d89e36', eliteName: '싸울아비·정예수군',
     vassalLabel: '가야 영향력 (금 35)',
-    trait: '수군 +25%(유지비 50%↓) · 세수 +25% · 고유 정예 싸울아비/정예수군 · 호족 선택지',
+    trait: '수군 +25%·해로비 50%↓ · 세수 +25% · 싸울아비/정예수군',
     attackBonus: 1.0, navalBonus: 1.25, navalUpkeep: 10, defBonus: 1.0, incomeMult: 1.25,
     surnames: ['부여', '진', '해', '사', '목', '연'],
     names: ['비유', '경사', '모도', '삼근', '모대', '사마'],
@@ -2436,7 +2519,7 @@ const FACTIONS = {
   silla: {
     name: '신라', color: '#2a9d8f', eliteName: '화랑·서당',
     vassalLabel: '가야·나제동맹 (금 35)',
-    trait: '방어 +25% · 화랑/서당 정예 +20% · 외교 유리 · 초반 성장 느림',
+    trait: '방어 +25% · 화랑/서당 정예 +20% · 외교 유리',
     attackBonus: 1.0, navalBonus: 1.0, navalUpkeep: 20, defBonus: 1.25, incomeMult: 0.95,
     surnames: ['김', '박', '석', '이', '설'],
     names: ['눌지', '자비', '소지', '제상', '지대로', '복호'],
@@ -2770,7 +2853,7 @@ function siegeGearEffect(from, target) {
 const SCENARIOS = [
   {
     id: '4c', faction: 'baekje', name: '4세기 근초고왕 (백제 전성기)', chinaName: '전연(연)', southChinaName: '동진', startYear: 371,
-    desc: '백제가 한강과 서남해를 장악하고 북진하는 시대 (화북 전연 · 강남 동진)',
+    desc: '백제 한강·서남해 장악 후 북진 (화북 전연 · 강남 동진)',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
@@ -2782,7 +2865,7 @@ const SCENARIOS = [
   },
   {
     id: '5c_early', faction: 'goguryeo', name: '5세기 초 광개토대왕 (영락의 정벌)', chinaName: '후연', southChinaName: '동진', startYear: 396,
-    desc: '7성 소국에서 출발해 거란·요동·동부여·백제·왜와 맞붙는 개척 편 (초반 압박이 매우 강함)',
+    desc: '7성 소국에서 출발해 거란·요동·동부여·백제·왜와 격돌 (초반 압박 강함)',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       liaodong:'china', ansi:'china', geonan:'china', bisa:'china',
@@ -2795,7 +2878,7 @@ const SCENARIOS = [
   },
   {
     id: '5c', faction: 'goguryeo', name: '5세기 중 장수왕 (평양 천도와 내전 · 가상역사)', chinaName: '북위', southChinaName: '유송', startYear: 427,
-    desc: '[가상 역사 설정] 427년 평양 천도 직후·433년 나제동맹을 사료 공백 사이로 당겨 본 편. 평양 천도 직후 국내성 귀족 반란과 6턴 내전·나제동맹 분기',
+    desc: '[가상 역사 설정] 427년 평양 천도 직후 — 국내성 귀족 반란(6턴 내전) · 나제동맹 분기',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
@@ -2808,7 +2891,7 @@ const SCENARIOS = [
   },
   {
     id: '6c', faction: 'silla', name: '6세기 진흥왕 (신라 전성기)', chinaName: '북제·북주', southChinaName: '진(남조)', startYear: 551,
-    desc: '신라가 한강·가야를 장악한 시대 (화북 북제·북주 vs 강남 진 대치)',
+    desc: '신라 한강·가야 장악 (화북 북제·북주 vs 강남 진)',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
@@ -2981,9 +3064,9 @@ const SCENARIO_AI = {
 
 // 7차 패치: 난이도 명칭을 클로드 안(삼한 / 한강은 제 겁니다 / 자고 나니 남의 성)으로 변경, 좁은 배지용 short 추가
 const DIFFICULTIES = [
-  { id: 'normal', name: '삼한 (보통)', short: '삼한', desc: '기본 AI 성향 · AI 행동력 3 · 자원 기반 전선 징병/방어 보강/공격 · 성당 충원 3 · 중립 세력 수비', incomeMult: 1.0, atkBoost: 0, neutralAggro: false, gapTarget: 0 },
-  { id: 'hard', name: '한강은 제 겁니다 (어려움)', short: '한강 쟁탈', desc: '주요국 호전성·역습↑ · 빈틈 자주 노림 · AI 행동력 4 · AI 수입 +8% · 성당 충원 4', incomeMult: 1.08, atkBoost: 0.20, neutralAggro: false, gapTarget: 1 },
-  { id: 'very_hard', name: '자고 나니 남의 성 (매우 어려움)', short: '남의 성', desc: '주요국+중립 호전적 · 빈 성 최우선 타격 · AI 행동력 4(중립 1~2) · AI 수입 +15% · 성당 충원 4', incomeMult: 1.15, atkBoost: 0.34, neutralAggro: true, gapTarget: 2 }
+  { id: 'normal', name: '삼한 (보통)', short: '삼한', desc: 'AI 행동력 3 · 수입 ×1.00 · 성당 충원 3 · 중립 수비', incomeMult: 1.0, atkBoost: 0, neutralAggro: false, gapTarget: 0 },
+  { id: 'hard', name: '한강은 제 겁니다 (어려움)', short: '한강 쟁탈', desc: 'AI 행동력 4 · AI 수입 +8% · 성당 충원 4 · 호전↑ · 빈틈 노림', incomeMult: 1.08, atkBoost: 0.20, neutralAggro: false, gapTarget: 1 },
+  { id: 'very_hard', name: '자고 나니 남의 성 (매우 어려움)', short: '남의 성', desc: 'AI 행동력 4(중립 2) · AI 수입 +15% · 성당 충원 4 · 빈 성 최우선', incomeMult: 1.15, atkBoost: 0.34, neutralAggro: true, gapTarget: 2 }
 ];
 
 // ==== 13차 패치 (v8.2): 대업 B안 — 분기형 대체역사 대업 (국가당 2갈래 중 한 판에 택1) ====
@@ -4010,7 +4093,9 @@ function tkFxSyncToggle() {
   if (!btn) return;
   btn.textContent = tkFxEnabled ? '🎬' : '⛔';
   btn.setAttribute('aria-pressed', tkFxEnabled ? 'true' : 'false');
-  btn.setAttribute('title', tkFxEnabled ? '지도 이동·타격·점령 연출 끄기 (지금: ON)' : '지도 이동·타격·점령 연출 켜기 (지금: OFF)');
+  if (btn.classList) btn.classList.toggle('is-off', !tkFxEnabled);   // v9.7b: OFF 배지(CSS ::after 'OFF') 표시
+  btn.setAttribute('aria-label', tkFxEnabled ? '지도 연출 ON — 누르면 끄기' : '지도 연출 OFF — 누르면 켜기');
+  btn.setAttribute('title', tkFxEnabled ? '지도 연출 ON (지금: ON) — 이동·타격·점령 연출이 보입니다. 누르면 끄기' : '지도 연출 OFF (지금: OFF) — 이동·타격 연출이 꺼져 있습니다. 누르면 켜기');
 }
 function tkFxSetEnabled(on) {
   tkFxEnabled = !!on;
@@ -4644,7 +4729,7 @@ function renderEraQuestList() {
     }
   }
   box.innerHTML = headHtml + bodyHtml
-    + `<div class="eq-note">5턴 전부터 안내 · 기본 ${ERA_QUEST_PREVIEW_COUNT}개 접힘(전체 퀘스트 보기로 펼침) · 표시된 턴이 시작될 때(이전 턴 종료 시) 판정 · D-N은 남은 턴 · 조건을 이미 충족한 퀘스트는 달성 조건 스킵</div>`;
+    + `<div class="eq-note">5턴 전부터 표시 · 기본 ${ERA_QUEST_PREVIEW_COUNT}개 접힘 · 해당 턴 시작 시 판정 · D-N 남은 턴 · 이미 충족 시 스킵</div>`;
 }
 
 function renderFactionPowerBox() {
@@ -4680,7 +4765,7 @@ function renderFactionPowerBox() {
   }).join('');
   box.innerHTML = `<div class="power-head"><span class="power-head-title">📊 국가별 파워 랭킹</span><span class="power-head-sub">${headSub}</span></div>`
     + `<div class="power-list">${rowsHtml}</div>`
-    + `<div class="power-note">종합 = 군사력 + 경제력 · 군사력: (병력 + 정예×1.6 + 특수×1.8) × 장수·방어 보강, 병력은 ×5 표시 명수 기준 · 경제력: 세수×10 + 거점×25 + 국고 (한강 +40금) · ▲▼ 직전 턴 대비 순위</div>`;
+    + `<div class="power-note">종합 = 군사력 + 경제력 · 군사 (병력+정예×1.6+특수×1.8)×장수·보강 · 경제 세수×10+거점×25+국고(한강 +40) · 병력 ×5 표시 · ▲▼ 직전 턴 대비 순위</div>`;
 }
 
 // v8.9 UI 정리: 정보·퀘스트 [📊 파워] 소탭 맨 아래 '🏛️ 대업·내정 현황' 요약 줄은 상단 바·대업 탭과 완전 중복이라 화면에서 삭제
@@ -5125,9 +5210,9 @@ function render() {
     const comp = (state.completedProjects || []).length;
     const bcomp = Array.isArray(state.completedBuilds) ? state.completedBuilds.length : 0;
     if (state.activeProject) {
-      pBox.innerHTML = `<strong>🏛️ 대업 진행 중</strong>${state.activeProject.name} (남은 ${state.activeProject.left}턴 · 분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개)`;
+      pBox.innerHTML = `<strong>🏛️ 대업 진행 중</strong>${state.activeProject.name} · 남은 ${state.activeProject.left}턴 · 분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개`;
     } else {
-      pBox.innerHTML = `<strong>🏛️ 국가 대업</strong>분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개 <span class="info-sub">분기 2갈래 중 한 판에 1개(택1) · 건설 대업은 분기와 별개로 최대 ${BUILD_PROJECT_MAX}개 모두 완공 가능</span>`;
+      pBox.innerHTML = `<strong>🏛️ 국가 대업</strong>분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개 <span class="info-sub">분기 2갈래 중 택1 · 건설은 별도 최대 ${BUILD_PROJECT_MAX}개</span>`;
     }
   }
   document.getElementById('ui-hangang').textContent = getFactionDisplay(hgOwner);
@@ -5141,7 +5226,7 @@ function render() {
   // v8.4: 한강 보너스·승리 조건 — 📜 퀘스트 소탭 안 1줄 아코디언(기본 접힘). 평소엔 요약 헤더만, 탭하면 상세가 펼쳐진다
   const bonusBox = document.getElementById('hangang-bonus-box');
   const koreaGoalCount = state.nodes.filter(n => n.region === 'korea').length;
-  const winNote = `<span class="info-sub" style="margin-top:4px;">승리 조건 — 삼국 통일: 한반도·요동 ${koreaGoalCount}개 성 전부 장악 · 동북아 제패: 평양성 또는 한강 중 1곳 확보 + 대륙 핵심 4거점(${eastAsiaCoreNote(state.scenarioId)}) 중 3곳 이상 점령(낙양 또는 장안 중 1곳 필수)</span>`;
+  const winNote = `<span class="info-sub" style="margin-top:4px;">승리 조건 — 삼국 통일: 한반도·요동 ${koreaGoalCount}개 성 전부 ·<br>동북아 제패: 평양성 또는 한강 중 1곳 확보 + 대륙 핵심 4거점(${eastAsiaCoreNote(state.scenarioId)}) 중 3곳 이상 점령(낙양 또는 장안 중 1곳 필수)</span>`;
   let hgDetail = '';
   if (playerHasHg) {
     const extra = state.player === 'goguryeo' ? '내분 확률 대폭 감소' :
@@ -5175,10 +5260,10 @@ function render() {
   }
 
   const vassalBox = document.getElementById('vassal-status-box');
-  const najeTxt = state.najeAllianceActive ? `<br><strong>🤝 나제동맹 발효 중</strong>백제·신라 성이 고구려·제3국의 공격을 받으면 동맹국 원군 +${fmtTroops(NAJE_REINFORCE_FAR)}~${fmtTroops(NAJE_REINFORCE_CLOSE)}명 · 동맹 방어 +12% (매 전투)` : '';
+  const najeTxt = state.najeAllianceActive ? `<br><strong>🤝 나제동맹 발효 중</strong>동맹국 피격 시 원군 +${fmtTroops(NAJE_REINFORCE_FAR)}~${fmtTroops(NAJE_REINFORCE_CLOSE)}명 · 방어 +12% (매 전투)` : '';
   vassalBox.innerHTML = (state.vassals.length
     ? `<strong>영향력·복속</strong>${state.vassals.join(', ')} (턴당 금 +25)`
-    : `<strong>주변 세력</strong>외교로 주변 세력을 복속해 조공·정예 지원을 받으세요.`) + najeTxt;
+    : `<strong>주변 세력</strong>외교 → 복속 (AP 1 · 금 35) · 조공·정예 지원`) + najeTxt;
 
   renderFactionPowerBox();
   renderHegemonPanel();
@@ -6209,7 +6294,7 @@ function chooseAttackTarget(from) {
   const atkFormTxt = formationBadge(from);
 
   showPoliticalEvent(`${from.name} → 공격할 성 선택`,
-    `${from.name}의 출진 병력(일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''})으로 공격할 적 거점을 고르세요. 진형: ${atkFormTxt} (${FORMATION_LINE}).`,
+    `${from.name} 출진 병력 — 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''} · 진형 ${atkFormTxt}\n공격할 적 거점을 고르세요 (${FORMATION_LINE})`,
     [...targets.slice(0, 8).map(({ node: target, sea, hop, apCost, marchMult }) => {
       const eliteTraitBonus = uniqueAtkEliteMult(state.player, sea, from.formation);   // v8.9 고유 정예 개편 (개마무사·싸울아비·화랑)
       const seaFlatMult = uniqueAtkFlatMult(state.player, sea);                          // v8.9 백제 정예수군 해로 공격 +12%
@@ -6246,7 +6331,7 @@ function chooseAttackTarget(from) {
       const gearNote = gearFx.label ? ` · ${gearFx.label}` : '';
       return {
         label: `${target.name} (${FACTIONS[target.owner].name}) · ${verdictOdds} · ${tag}`,
-        desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} · ${route} · 적 방어 +${target.defBonus}%${defDepNote}${capNote}${capDefNote}${formNote}${gearNote}${raidCdNote}${seaNote}${najeNote}${capLossNote}`,
+        desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)}\n${route} · 적 방어 +${target.defBonus}%${defDepNote}${capNote}${capDefNote}${formNote}${gearNote}${raidCdNote}${seaNote}${najeNote}${capLossNote}`,
         apply: () => launchAttackFromTo(from, target, sea, hop, apCost, marchMult)
       };
     }),
@@ -6359,8 +6444,9 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
       ? ` · [🩸 타격 후 회군] 승리해도 성을 점령하지 않고 본진 복귀 — 점령 보상 없음 · 회군 시 잔존 병력 ${raidReturnPct}% 이탈 · 적 수비 병력 감소 · AP 소모 동일${raidCd > 0 ? ` · ⚠️ 이 거점은 소모 공격 면역 (남은 ${raidCd}턴)` : ` · 타격 성공 시 ${target.name} 소모 공격 면역 ${RAID_COOLDOWN_TURNS}턴`}`
       : (raidCd > 0 ? ` · 🩸 ${target.name} 소모 공격 면역 (남은 ${raidCd}턴) — 타격 후 회군 선택 불가` : ' · 🩸 공격 목적: 점령 공격(기본) / 타격 후 회군 선택 가능');
     const tacticPrefix = raidMode ? '🩸 타격 후 회군 · ' : '';
-    showPoliticalEvent(`${from.name} → ${target.name} 출진 전술 선택`,
-      `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}] ${sendTxt} · ${remainTxt} · 예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdictOdds}${cNote}${capLabel}${capDefLabel}${defDepLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}${raidNote}`, [
+    // v9.7b (48차 패치) 글 다이어트: 한 줄 줄글 → 짧은 5줄(구분 기호·수치는 그대로)
+    const tacticDesc = `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}]\n${sendTxt}\n${remainTxt}\n예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdictOdds}${cNote}${capLabel}${capDefLabel}${defDepLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}${raidNote.replace(/^ · /, '\n')}`;
+    showPoliticalEvent(`${from.name} → ${target.name} 출진 전술 선택`, tacticDesc, [
       { label: `${tacticPrefix}정면 돌격 (공격력 +15% · 피해 ↑)`, desc: raidMode ? '타격 후 회군 — 정면 돌격 뒤 성을 점령하지 않고 본진으로 돌아옵니다.' : '기마·주력 부대로 적 성문을 정면 돌파합니다.', apply: () => executeBattle(from, target, sea, 1.15, 0.65, '정면 돌격', apCost, marchMult, plan.ratioKey, raidMode) },
       { label: `${tacticPrefix}방진 압박 (공격력 기본 · 아군 피해 ↓)`, desc: raidMode ? '타격 후 회군 — 방진 압박 뒤 성을 점령하지 않고 본진으로 돌아옵니다.' : '창병·방진으로 안정적으로 포위 압박합니다.', apply: () => executeBattle(from, target, sea, 1.0, 0.85, '방진 압박', apCost, marchMult, plan.ratioKey, raidMode) },
       { label: `${tacticPrefix}우회 기습 (변수 ↑ · 성공 시 대승)`, desc: raidMode ? `타격 후 회군 — 정예·${playerElite}로 배후를 찌른 뒤 본진으로 돌아옵니다.` : `정예·${playerElite}로 배후를 찌릅니다.`, apply: () => executeBattle(from, target, sea, ambushMult, 0.75, '우회 기습', apCost, marchMult, plan.ratioKey, raidMode) },
@@ -9219,7 +9305,7 @@ function showSiegeGearModal() {
   ];
   if (cur) opts.push({ label: `🔧 ${cur.name} 해제 (AP·금 소모 없음)`, desc: '장착한 공성 병기를 내려놓습니다 (강행군 가능해짐).', apply: () => { n.siegeGear = null; addLog(`[공성 병기 해제] ${n.name}의 ${cur.name}을(를) 내려놓았습니다.`, ''); } });
   opts.push({ label: '❌ 취소', desc: '제작하지 않고 닫습니다 (AP·금 소모 없음).', apply: () => {} });
-  showPoliticalEvent(`${n.name} 공성 병기 제작 (충차·투석기)`, `성에서 공성 병기를 만들어 출진 부대에 장착합니다 — 출진 시 적 성곽 방어 보너스를 상쇄하는 대신 강행군(2칸) 불가 · 공격 패배 시 소실. ${cur ? `현재 장착: ${cur.icon} ${cur.name}` : '현재 장착 없음'}`, opts);
+  showPoliticalEvent(`${n.name} 공성 병기 제작 (충차·투석기)`, `출진 부대에 장착 — 적 성곽 방어 상쇄 (AP 1)\n🛡️ 충차 금 45: 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 −8%p + 수비 8%↓\n강행군(2칸) 불가 · 공격 패배 시 소실 · ${cur ? `현재 장착: ${cur.icon} ${cur.name}` : '현재 장착 없음'}`, opts);
 }
 function buildSiegeGear(n, gid) {
   const g = SIEGE_GEARS[gid];
@@ -9254,7 +9340,7 @@ function startGreatProject(pid) {
   const note = isBuild
     ? `\n[건설 대업] 분기 선택과 별개로 나라당 최대 ${BUILD_PROJECT_MAX}개까지 지을 수 있습니다 (진행은 한 번에 1개).`
     : `\n[분기 ${p.branch}] 한 판에 한 갈래만(택1) — 완료되면 다른 분기는 잠깁니다.`;
-  showPoliticalEvent(`🏛️ 국가 대업 추진 — ${p.name}`, `${p.desc}${note}`, [{
+  showPoliticalEvent(`🏛️ 국가 대업 추진 — ${p.name}`, `${p.desc.split(' · ').join('\n')}${note}`, [{
     label: `추진 확정 (금 ${p.cost} · ${p.turns}턴)`,
     desc: '완료 시 위 효과가 영구 적용됩니다. 한 번에 1개만 진행할 수 있습니다.',
     apply: () => {
@@ -9300,6 +9386,11 @@ function toggleProjAcc(pid, force) {
 function resetProjAccKey(pid) { delete tkProjAccOverride[pid]; }
 function resetProjAcc() { Object.keys(tkProjAccOverride).forEach(k => delete tkProjAccOverride[k]); }
 
+// v9.7b (48차 패치) 글 다이어트: 대업 설명 ' · ' 구분을 짧은 배지(칩)로 나눠 읽기 쉽게
+function projDescHtml(desc) {
+  return String(desc || '').split(' · ').map(s => `<span class="proj-chip">${s}</span>`).join('');
+}
+
 function renderProjectList() {
   const box = document.getElementById('project-list');
   if (!box || !state) return;
@@ -9315,7 +9406,7 @@ function renderProjectList() {
     const locked = !!active || isDone || otherDone || comp >= GREAT_PROJECT_MAX;
     const affordable = state.gold >= p.cost;
     const status = isDone ? '✓ 완료' : (isActive ? `진행 중 · ${active.left}턴 남음` : (otherDone ? '다른 분기 선택됨 (잠김)' : (active ? '대기 (다른 대업 진행 중)' : '추진 가능')));
-    const desc = `'${p.name}' [분기 ${p.branch || '-'}] 대업: 금 ${p.cost}을 투입하면 ${p.turns}턴 뒤 완료되어 '${p.desc.replace(/'/g, '')}' 규칙 효과가 영구 적용됩니다. 한 판에 2갈래 중 1개만(택1) 추진할 수 있습니다.`;
+    const desc = `'${p.name}' — 금 ${p.cost} · ${p.turns}턴 뒤 규칙 효과 영구 적용 (2갈래 중 택1)`;
     const shortGold = (!isDone && !locked && !affordable) ? ` · <span style="color:var(--danger);">금 부족 (현재 금 ${state.gold})</span>` : '';
     // v8.3 ⑨: 아코디언 행(제목 + 진행바) + 숨길 수 있는 카드 상세
     const accOpen = projAccIsOpen(p.id);
@@ -9336,7 +9427,7 @@ function renderProjectList() {
       <div class="acc-body${accOpen ? '' : ' hidden'}" id="proj-acc-body-${p.id}">
         <div class="proj-card${isDone ? ' is-done' : ''}${isActive ? ' is-active' : ''}">
           <div class="proj-head"><span class="proj-name">${p.branch ? `분기 ${p.branch} · ` : ''}${p.name}</span><span class="proj-status">${status}</span></div>
-          <div class="proj-desc">${p.desc}</div>
+          <div class="proj-desc">${projDescHtml(p.desc)}</div>
           <div class="proj-meta">금 ${p.cost} · ${p.turns}턴 · 규칙 효과${shortGold}</div>
           <button type="button" class="btn btn-gold proj-go" data-pid="${p.id}" data-label="${p.name} 대업" data-desc="${desc.replace(/"/g, '&quot;')}" ${locked ? 'disabled' : ''}>${isDone ? '완료됨' : (isActive ? '진행 중' : (otherDone || comp >= GREAT_PROJECT_MAX ? '다른 분기 선택됨 (택1)' : '🏛️ 추진'))}</button>
         </div>
@@ -9367,7 +9458,7 @@ function renderBuildProjectList() {
     const locked = !!active || isDone || maxed;
     const affordable = state.gold >= p.cost;
     const status = isDone ? '✓ 완료' : (isActive ? `진행 중 · ${active.left}턴 남음` : (maxed ? '완공 한도 도달 (2/2)' : (active ? '대기 (다른 대업 진행 중)' : '건설 가능')));
-    const desc = `'${p.name}' [건설 대업]: 금 ${p.cost}을 투입하면 ${p.turns}턴 뒤 완공되어 '${p.desc.replace(/'/g, '')}' 효과가 영구 적용됩니다. 분기 대업과 별개로 나라당 최대 ${BUILD_PROJECT_MAX}개까지 지을 수 있습니다.`;
+    const desc = `'${p.name}' 건설 대업 — 금 ${p.cost} · ${p.turns}턴 뒤 효과 영구 적용 (최대 ${BUILD_PROJECT_MAX}개)`;
     const shortGold = (!isDone && !locked && !affordable) ? ` · <span style="color:var(--danger);">금 부족 (현재 금 ${state.gold})</span>` : '';
     const accOpen = projAccIsOpen(p.id);
     const doneTurns = isDone ? p.turns : (isActive ? Math.max(0, p.turns - active.left) : 0);
@@ -9387,7 +9478,7 @@ function renderBuildProjectList() {
       <div class="acc-body${accOpen ? '' : ' hidden'}" id="proj-acc-body-${p.id}">
         <div class="proj-card${isDone ? ' is-done' : ''}${isActive ? ' is-active' : ''}">
           <div class="proj-head"><span class="proj-name">🏗️ ${p.name}</span><span class="proj-status">${status}</span></div>
-          <div class="proj-desc">${p.desc}</div>
+          <div class="proj-desc">${projDescHtml(p.desc)}</div>
           <div class="proj-meta">금 ${p.cost} · ${p.turns}턴 · 건설 효과${shortGold}</div>
           <button type="button" class="btn btn-gold proj-go" data-pid="${p.id}" data-label="${p.name} 건설 대업" data-desc="${desc.replace(/"/g, '&quot;')}" ${locked ? 'disabled' : ''}>${isDone ? '완료됨' : (isActive ? '진행 중' : (maxed ? '건설 한도 도달 (2/2)' : '🏗️ 건설'))}</button>
         </div>
@@ -9736,7 +9827,7 @@ document.getElementById('act-transfer').onclick = () => {
   });
   const trPolNote = hasPolicy(state.player, 'eco_2', 'B') ? ' · 📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p' : '';
   showPoliticalEvent(`${from.name} 원거리 병력 수송 (1 AP)`,
-    `아군 연결 영토 어디든 한 번에 보급합니다! 거리별 감쇠 — 근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20. (${fmtTroops(35)}명 미만 시 반란 위험)${trPolNote}`,
+    `아군 연결 영토로 병력 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20\n(${fmtTroops(35)}명 미만 시 반란 위험)${trPolNote}`,
     [
       ...targets.map(({ node: t, dist }) => {
         const tier = getTransferTier(dist, state.player);
@@ -9796,7 +9887,7 @@ document.getElementById('act-retreat').onclick = () => {
   const moveTxt = `일반 +${fmtTroops(moveN)}${moveE > 0 ? ` · 정예 +${fmtTroops(moveE)}` : ''}${moveS > 0 ? ` · 특수 +${fmtTroops(moveS)}` : ''}`;
   const keepGens = [from.general, from.deputy].filter(Boolean).map(g => g.name).join(' · ');
   showPoliticalEvent(`🏃 ${from.name} 거점 철수 — 도착 성 선택 (AP ${RETREAT_AP_COST})`,
-    `${from.name}을(를) 포기하고 인접 아군 성으로 남은 병력의 일부만 옮깁니다. 이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (이동${moveTxt} · 이탈 손실 ${lostTxt}). ${from.name}은(는) 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다. AP ${RETREAT_AP_COST} 소모 · 철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가${keepGens ? ` · 장수(${keepGens})는 도착 성 빈 슬롯으로 합류(자리 없으면 다른 아군 성·예비 장수로 보존)` : ''}.`,
+    `${from.name} 포기 → 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST})\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (이동${moveTxt} · 이탈 손실 ${lostTxt})\n${from.name}은(는) 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명) — 점령 보상·점령 직후 보호가 없습니다\nAP ${RETREAT_AP_COST} 소모 · 철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가${keepGens ? ` · 장수(${keepGens})는 도착 성 빈 슬롯으로 합류(자리 없으면 다른 아군 성·예비 장수로 보존)` : ''}.`,
     [
       ...dests.map(({ node: d, sea }) => {
         const destHasSlot = !d.general || !d.deputy;
@@ -10140,7 +10231,7 @@ document.getElementById('btn-exit-focus').onclick = () => toggleMapFocusMode(fal
 
 document.getElementById('btn-new-game').onclick = openSetupForNewGame;
 document.getElementById('btn-challenge-toggle').onclick = () => { setupChallengeMode = !setupChallengeMode; renderSetup(); };   // v9.6.6: 전 시대 자유 선택(챌린지) 토글
-document.getElementById('btn-start-game').onclick = () => { if (selectedScenarioId) startNewGame(selectedScenarioId, selectedFactionId); };
+document.getElementById('btn-start-game').onclick = () => { if (selectedScenarioId) { startNewGame(selectedScenarioId, selectedFactionId); if (typeof tkTutMaybeAutoStart === 'function') tkTutMaybeAutoStart(); } };   // v9.7b: 첫 판(tk_tut_seen_v1 없음)이면 30초 튜토리얼 자동 실행
 document.getElementById('btn-restart').onclick = openSetupForNewGame;
 document.getElementById('btn-end-tour').onclick = enterEndTour;   // v9.6.12: 종료 모달 → 지도·로그 둘러보기
 document.getElementById('btn-gameover-restart').onclick = openSetupForNewGame;   // v9.6.12: 둘러보기 중 새 시나리오 시작
@@ -10172,7 +10263,8 @@ function tkBackModalOpen() {
 }
 function tkBackAnyOverlayOpen() {
   const focusOn = !!(document.body && document.body.classList && document.body.classList.contains('map-focus-mode'));
-  return tkBackModalOpen() || tkLogPanelOpen || tkLegendOpen || tkDrawerOpen || focusOn;
+  const tutOn = (typeof tkTutIsOpen === 'function') && tkTutIsOpen();   // v9.7b: 튜토리얼도 뒤로 가기 한 단계로 닫는다
+  return tkBackModalOpen() || tutOn || tkLogPanelOpen || tkLegendOpen || tkDrawerOpen || focusOn;
 }
 function tkBackGuardAtTop() {
   try { return !!(history.state && history.state.tkOverlay === true && history.state.tkBackId === TK_BACK_ID); } catch (e) { return false; }
@@ -10220,7 +10312,8 @@ function onTkBackPopState() {
   if (!tkBackAnyOverlayOpen()) return;   // 기본 지도 화면 — 웹뷰 기본 동작(나가기)을 막지 않는다
   tkBackHandling = true;
   try {
-    if (tkBackModalOpen()) closeTkEventModalByBack();
+    if (typeof tkTutIsOpen === 'function' && tkTutIsOpen()) tkTutSkip();   // v9.7b: 뒤로 가기 → 튜토리얼 닫기(건너뛰기)
+    else if (tkBackModalOpen()) closeTkEventModalByBack();
     else if (tkLogPanelOpen) setTkLogPanel(false);
     else if (tkLegendOpen) setTkLegendOpen(false);
     else if (tkDrawerOpen) closeTkDrawer();
@@ -10984,33 +11077,33 @@ const TK_BTN_DESC = {
     const noHgSilla = !!(state && state.player === 'silla' && !hasHangang(state.player));
     const base = noHgSilla ? 50 : 40;
     const cost = (state && (state.completedProjects || []).includes('yullyeong')) ? Math.max(20, base - 10) : base;
-    return `인구(세수·병력 상한) 확대\n선택한 아군 지역의 세수 +${CITY_DEV_INCOME}, 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}). 한 지역당 최대 ${CITY_DEV_MAX}회까지 민호 확충할 수 있습니다.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
+    return `인구(세수·병력 상한) 확대\n세수 +${CITY_DEV_INCOME} · 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}) · 성당 최대 ${CITY_DEV_MAX}회.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
   },
-  'act-recruit': () => `일반 병력 +${fmtTroops(40)}을 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}). 인구 상한 이상이면 징병 불가, 상한까지는 부분 충원됩니다.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? ' 📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? ` 🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
-  'act-elite': () => `이 지역에 국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}). 정예는 일반병보다 강합니다(공격 약 1.6배 · 방어 1.5배). 인구 상한 이상이면 불가, 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? ` 🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
-  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}). 특수병은 일반병 공격 1.8배·방어 1.6배. 해금 전에는 복속이 필요하고, 성 인구 상한 이상이면 편성할 수 없습니다.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
+  'act-recruit': () => `일반 병력 +${fmtTroops(40)}을 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-elite': () => `국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
-  'act-transfer': () => `연결된 아군 지역 어디든 거리별로 감쇠해 수송합니다 (AP 1). 근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20. 인접 아군 지역이 있고 병력 ${fmtTroops(20)}명 이상·금 10 이상일 때 가능, 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험. 수송은 인구 상한을 넘겨 주둔할 수 있으며, 초과분에는 추가 유지비(초과 내부치 20당 금 2)가 붙습니다.` + (hasPolicy(state && state.player, 'eco_2', 'B') ? ' 📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
-  'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 선택한 아군 거점을 포기하고 인접 아군 성으로 남은 병력의 일부만 옮깁니다 (AP ${RETREAT_AP_COST}). 이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 30~40%는 이탈 손실). 장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존됩니다. 철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다. 사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임. 불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · 후방 성(인접 적 거점 없음 — 전선 성만 철수 가능) · AP 부족. AI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT}배 · 전선 성만)일 때만 씁니다.`,
-  'act-general': `랜덤 장수를 등용해 이 지역의 장수 2슬롯에 임명합니다 (AP 1 · 금 30). ⚔️ 주장(출격 담당)이 비어 있으면 주장으로, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비어 있으면 부장으로 등용하며 둘 다 차면 등용할 수 없습니다. 같은 세력이 이미 보유한 장수(배치된 주장·부장·예비 장수)와 같은 이름은 다시 뽑히지 않으며, 이름 조합이 모두 소진되면 등용할 수 없습니다. 주장은 공격·방어 전력 +10~17%와 고유 특성을 그대로 받고 출격해 이기면 점령지로 이동하며, 실패 시 35% 확률로 포로(금 55로 석방). 부장은 방어 전력에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외되며, 주장이 출격해도 성에 잔류합니다. 주장+부장 합산 방어 상한 +35%. 승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
-  'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 한 번에 맞바꿉니다 (AP·금 소모 0). 누가 출격하고 누가 성을 지킬지 고를 때 씁니다. 주장·부장 중 한 명만 있어도 자리를 옮길 수 있습니다.`,
-  'act-fortify': '이 지역 성곽 방어 +12%를 보강합니다 (플레이어 상한 35% · AI 성 상한 30% · AP 1 · 금 30). 보강된 지역이 적의 공격을 격퇴하면 아군 병력 피해가 30% 줄어듭니다. 📜 정책 축성 절감 채택 시 금 24로 할인됩니다.',
-  'act-militia': () => `긴급 의용군 +${fmtTroops(25)}명과 봉수 방어 +10%(플레이어 상한 35%)를 즉시 확보 (AP 1 · 금 ${polMilitiaCost(state && state.player)}). 인구 상한 이상이면 사용 불가, 상한까지 부분 충원됩니다.` + (hasPolicy(state && state.player, 'eco_1', 'B') ? ' 📜 축성 절감 적용: 금 45→36.' : ''),
-  'act-siege': `인접한 적 지역의 성곽 방어 -20%와 수비 병력 -10%(최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40). 방어 보너스가 있는 적 지역이고, 병력 ${fmtTroops(20)}명 초과인 아군 인접 지역이 있을 때만 가능. 📜 정책 공성 전술 채택 시 금 30 · 성곽 방어 15% 이상 상대 거점에 공격력 +5%.`,
-  'act-siegegear': `공성 병기 제작 — 아군 거점에서 🛡️ 충차(금 45·AP 1) 또는 🪨 투석기(금 55·AP 1)를 만들어 출진 부대에 장착합니다. 충차: 적 성곽 방어 보너스 50% 상쇄. 투석기: 성곽 방어 -8%p 상쇄 + 수비 병력 8% 감소(최소 ${fmtTroops(20)}명 유지). 별도 병종이 아닌 장비 · 장착한 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
+  'act-transfer': () => `연결된 아군 영토로 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20.\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.\n인구 상한 초과 주둔 가능 · 초과분 추가 유지비(20당 금 2).` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
+  'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 거점을 포기하고 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST}).\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 30~40%는 이탈 손실).\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다.\n사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임.\n불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · 후방 성(인접 적 거점 없음 — 전선 성만 철수 가능) · AP 부족.\nAI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT}배 · 전선 성만)일 때만 씁니다.`,
+  'act-general': `랜덤 장수를 등용해 장수 2슬롯에 임명합니다 (AP 1 · 금 30).\n⚔️ 주장(출격 담당)이 비면 주장, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비면 부장 — 둘 다 차면 등용 불가.\n같은 세력이 이미 보유한 장수(배치된 주장·부장·예비 장수)와 같은 이름은 다시 뽑히지 않으며, 이름 조합이 모두 소진되면 등용할 수 없습니다.\n⚔️ 주장: 공·방 +10~17% + 고유 특성 · 승전 시 점령지 이동 · 패배 시 35% 포로(금 55로 석방).\n🛡️ 부장: 방어에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외 · 주장이 출격해도 성에 잔류 · 합산 방어 상한 +35%.\n승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
+  'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 맞바꿉니다 (AP·금 소모 0).\n누가 출격하고 누가 성을 지킬지 고를 때 · 주장·부장 중 한 명만 있어도 가능.`,
+  'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 채택 시 금 24.',
+  'act-militia': () => `긴급 의용군 +${fmtTroops(25)}명 + 봉수 방어 +10%(상한 35%) 즉시 확보 (AP 1 · 금 ${polMilitiaCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'eco_1', 'B') ? '\n📜 축성 절감 적용: 금 45→36.' : ''),
+  'act-siege': `인접 적 지역 성곽 방어 -20% · 수비 병력 -10% (최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40).\n조건: 방어 보너스 있는 적 성 · 인접 아군 병력 ${fmtTroops(20)}명 초과.\n📜 공성 전술 채택 시 금 30 · 성곽 15% 이상 상대에 공격력 +5%.`,
+  'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 -8%p + 수비 8%↓(최소 ${fmtTroops(20)}명).\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-volley': `🏹 사격진 (창3 : 궁6 : 기1) — 창병 상대 강점: 궁병의 창병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-charge': `🐎 돌격진 (창2 : 궁2 : 기6) — 공격·궁병 상대 강점: 공격 +5% · 기병의 궁병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
-  'act-attack': `선택한 지역에서 인접 적 지역으로 출진합니다 (AP 1, 2칸 강행군은 AP 2·공격력 -18%). 아군 지역은 병력 ${fmtTroops(21)}명 이상 필요. 출진 전술 창 위쪽의 3단 버튼으로 출진 병력 비율을 고릅니다 — 50% 절반(일반·정예·특수 50%) / 75% 표준(기본: 일반 75%·정예 80%·특수 85%) / 90% 총공격(일반·정예·특수 90%). 출발 성을 비우지 않도록 일반병 최소 수비 ${fmtTroops(MIN_GARRISON_REMAIN)}명은 남깁니다. 해로 출진 시 수군 보정(백제 +25% · 유송/왜 +15% · 탐라 +10%)이 공격력에 적용되고 유지비(기본 금 20 · 백제 금 10)가 들며, ⚓수군 기지에서 출진하면 유지비가 50% 줄어듭니다. 📜 정책: 공격 교리 +4% · 수성 교리(방어 +3%·손실 -8%) · 해로 기동(해로 유지비 -30%·해로 공격 +5%) · 공성 전술(공성 약화 금 40→30·성곽 15%↑ 상대 +5%). 주요 5개국 AI도 같은 규칙(AP 2 · 공격력 -18% · 공성 병기 장착 성 불가)으로 2칸 강행군을 씁니다.`,
+  'act-attack': `선택한 지역에서 인접 적 지역으로 출진 (AP 1 · 2칸 강행군은 AP 2·공격력 -18%).\n아군 지역은 병력 ${fmtTroops(21)}명 이상 필요.\n비율 3단: 50% 절반(일반·정예·특수 50%) / 75% 표준(기본: 일반 75%·정예 80%·특수 85%) / 90% 총공격(일반·정예·특수 90%).\n출발 성 최소 수비 일반 ${fmtTroops(MIN_GARRISON_REMAIN)}명 잔류.\n해로: 수군 보정(백제 +25% · 유송/왜 +15% · 탐라 +10%) · 유지비(기본 금 20 · 백제 금 10) · ⚓수군 기지 출진 시 유지비 50%↓.\n📜 정책: 공격 교리 +4% · 수성 교리(방어 +3%·손실 -8%) · 해로 기동(해로 유지비 -30%·해로 공격 +5%) · 공성 전술(공성 약화 금 40→30·성곽 15%↑ 상대 +5%).\n주요 5개국 AI도 같은 규칙(AP 2 · 공격력 -18% · 공성 병기 장착 성 불가)으로 2칸 강행군을 씁니다.`,
   // v9.4: AI 강행군 안내 문구 추가
-  'act-mass-recruit': () => `적과 접한 전선 지역 최대 3곳에 일반 병력 +${fmtTroops(35)}씩 징병 (지역당 금 ${polMassRecruitCost(state && state.player)} · AP 1). 인구 상한에 닿은 지역은 건너뛰고, 상한까지 부분 충원됩니다.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? ' 📜 모병 개혁 적용: 금 30→25.' : '') + (taehakActive(state && state.player) ? ` 🏛️ 태학 설립 적용: 금 30→25${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polMassRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : ''),
+  'act-mass-recruit': () => `전선 최대 3곳에 일반 병력 +${fmtTroops(35)}씩 징병 (지역당 금 ${polMassRecruitCost(state && state.player)} · AP 1).\n인구 상한에 닿은 지역은 건너뛰고 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 30→25.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 30→25${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polMassRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : ''),
   'act-mercenary': `선택한 아군 지역에 정예 용병 +${fmtTroops(25)}를 즉시 배치 (AP 0 · 금 150 · 턴당 1회). 인구 상한 이상이면 고용할 수 없고, 상한까지 부분 배치됩니다.`,
-  'act-warchest': `전선 최대 4곳에 정예 +${fmtTroops(12)} · 방어 +8%(플레이어 상한 35%)를 일괄 보급 (AP 0 · 금 280 · 2턴 쿨타임). 인구 상한에 닿은 전선은 제외되며 상한까지 부분 보급됩니다.`,
+  'act-warchest': `전선 최대 4곳에 정예 +${fmtTroops(12)} · 방어 +8% 일괄 보급 (AP 0 · 금 280 · 2턴 쿨타임).\n인구 상한에 닿은 전선은 제외 · 상한까지 부분 보급.`,
   'act-extra-ap': '금 65로 이번 턴 행동력(AP) +1을 추가 확보 (턴당 1회).',
-  'act-tax-heavy': `💸 징세 강화 — ${ADMIN_TAX_TURNS}턴간 세수 +${Math.round((ADMIN_TAX_HEAVY_MULT - 1) * 100)}%, 대신 반란·귀족 내분 위험 ×${ADMIN_TAX_HEAVY_RISK} (AP 1 · 금 0 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴).`,
-  'act-tax-light': `🕊️ 감세·민심 — ${ADMIN_TAX_TURNS}턴간 세수 -${Math.round((1 - ADMIN_TAX_LIGHT_MULT) * 100)}%, 대신 반란·귀족 내분 위험 ×${ADMIN_TAX_LIGHT_RISK} (AP 1 · 금 0 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴).`,
-  'act-security': `🛡️ 치안 순찰 — ${ADMIN_TAX_TURNS}턴간 병력 300명 미만 거점의 반란 위험 ×${ADMIN_SECURITY_RISK} (AP 1 · 금 ${ADMIN_SECURITY_COST}).`,
-  'act-noble': `🤝 내분 수습·귀족 회유 — ${ADMIN_TAX_TURNS}턴간 귀족 내분 발생 완전 억제 · 반란 위험 ×${ADMIN_NOBLE_RISK} (AP 1 · 금 ${ADMIN_NOBLE_COST}).`,
+  'act-tax-heavy': `💸 징세 강화 — ${ADMIN_TAX_TURNS}턴간 세수 +${Math.round((ADMIN_TAX_HEAVY_MULT - 1) * 100)}%\n반란·귀족 내분 위험 ×${ADMIN_TAX_HEAVY_RISK} · AP 1 · 금 0 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴.`,
+  'act-tax-light': `🕊️ 감세·민심 — ${ADMIN_TAX_TURNS}턴간 세수 -${Math.round((1 - ADMIN_TAX_LIGHT_MULT) * 100)}%\n반란·귀족 내분 위험 ×${ADMIN_TAX_LIGHT_RISK} · AP 1 · 금 0 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴.`,
+  'act-security': `🛡️ 치안 순찰 — ${ADMIN_TAX_TURNS}턴간 병력 300명 미만 거점의 반란 위험 ×${ADMIN_SECURITY_RISK}\nAP 1 · 금 ${ADMIN_SECURITY_COST}.`,
+  'act-noble': `🤝 내분 수습·귀족 회유 — ${ADMIN_TAX_TURNS}턴간 귀족 내분 발생 완전 억제 · 반란 위험 ×${ADMIN_NOBLE_RISK}\nAP 1 · 금 ${ADMIN_NOBLE_COST}.`,
   'act-diplomacy': () => {
     const cn = (state && state.chinaName) || '중국';
     return `화북 정권(${cn})과 교역해 금 +30(신라 +20, 한강 보유 시 +20 더)을 얻습니다 (AP 1 · 3턴 쿨타임). 요구 성수(신라 12~13성, 그 외 13~14성) 이상이고 중국이 2성 이하이면 항복을 받아내 남은 중국 거점을 넘겨받습니다. 단, 동북아 제패는 평양성 또는 한강 중 1곳과 대륙 핵심 4거점 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 달성됩니다. 📜 교역·조공 진흥 채택 시 외교 금 수입 +15%.`;
@@ -11338,6 +11431,7 @@ function initV90Ui() {
   });
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (typeof tkTutIsOpen === 'function' && tkTutIsOpen()) { tkTutSkip(); return; }   // v9.7b: ESC → 튜토리얼 닫기
     if (tkLogPanelOpen) { setTkLogPanel(false); return; }
     if (tkLegendOpen) { setTkLegendOpen(false); return; }
     if (tkDrawerOpen) closeTkDrawer();
@@ -11349,10 +11443,270 @@ function initV90Ui() {
   if (typeof initTkBackGuard === 'function') initTkBackGuard();   // v9.1: 뒤로 가기(popstate) 가드 초기화·등록
 }
 
+// ==== 48차 패치 (v9.7b): 첫 판 30초 4단계 스포트라이트 튜토리얼 ====
+//  · localStorage 'tk_tut_seen_v1' 이 없을 때 '출정하기'로 첫 판을 시작하면 1회 자동 실행(건너뛰기·완료 후엔 다시 뜨지 않음).
+//  · 정보 탭의 '🎓 튜토리얼 다시 보기'(#btn-tut-replay)로 언제든 재실행. 1→2→3→4단계 · 이전/다음(완료)/건너뛰기.
+//  · 1단계는 지도 위 목표 거점(평양성·한강 + 대륙 핵심 4거점)을 #tk-tut-map-layer 에서 반짝임 링으로 강조하고,
+//    그 거점들이 화면에 다 들어오도록 지도를 맞춘다(튜토리얼 종료 시 원래 시점 복원).
+//  · 카드/스포트라이트는 뷰포트 안으로 clamp — 모바일 390px·폴드·데스크탑에서 잘리거나 버튼이 가려지지 않는다.
+const TK_TUT_STORAGE_KEY = 'tk_tut_seen_v1';
+const TK_TUT_STEP_COUNT = 4;
+const TK_TUT_KOREA_IDS = ['pyongyang', 'hangang'];   // 평양성 또는 한강 중 1곳
+const TK_TUT_COLOR_KOREA = '#f4d35e';
+const TK_TUT_COLOR_CORE = '#35d0e0';
+let tkTutOpen = false;
+let tkTutStep = 0;
+let tkTutSavedView = null;
+let tkTutAutoShown = false;
+
+function tkTutSeen() {
+  try { return typeof localStorage !== 'undefined' && !!localStorage && localStorage.getItem(TK_TUT_STORAGE_KEY) === '1'; } catch (e) { return false; }
+}
+function tkTutMarkSeen() {
+  try { if (typeof localStorage !== 'undefined' && localStorage) localStorage.setItem(TK_TUT_STORAGE_KEY, '1'); } catch (e) {}
+}
+function tkTutResetSeen() {
+  try { if (typeof localStorage !== 'undefined' && localStorage) localStorage.removeItem(TK_TUT_STORAGE_KEY); } catch (e) {}
+}
+function tkTutIsOpen() { return tkTutOpen; }
+function tkTutStepIndex() { return tkTutStep; }
+function tkTutGoalNodeIds() {
+  const scenId = (state && state.scenarioId) || '5c_early';
+  return TK_TUT_KOREA_IDS.concat(eastAsiaCoreIds(scenId));
+}
+function tkTutSteps() {
+  const scenId = (state && state.scenarioId) || '5c_early';
+  const coreNote = eastAsiaCoreNote(scenId);
+  return [
+    {
+      tag: '목표', title: '동북아 제패 목표', target: 'map-goal',
+      text: `평양성 또는 한강 중 <b>1곳</b> + 대륙 핵심 4거점(${coreNote}) 중 <b>3곳 이상</b> 점령!<br><span class="tk-tut-em">낙양·장안 중 1곳 필수</span> · 지도에서 반짝이는 거점이 목표입니다.`,
+      legend: [{ c: TK_TUT_COLOR_KOREA, t: '평양성·한강 중 1곳' }, { c: TK_TUT_COLOR_CORE, t: `대륙 핵심 4거점 3곳 (${coreNote})` }]
+    },
+    {
+      tag: '출진', title: '출진 · 소모 공격 · 수송', target: 'act-attack',
+      text: `<b>공격 대상 고르기</b> 버튼(또는 아군 성 선택) → 적 성 <b>점령</b> 또는 <b>타격 후 회군</b>(소모 공격).<br>아군 성을 눌러 <b>병력 수송</b> · 모두 <b>AP 1</b> 소모(2칸 강행군 AP 2).`,
+      legend: []
+    },
+    {
+      tag: '내정', title: '세수 · 징병 · 행정', target: 'tk-rail',
+      text: `<b>거점</b> 탭 → 징병(+200)·장수 등용(금 30) · <b>행정</b> 탭 → 징세·감세·치안·내분 수습.<br><b>대업</b> 탭 → 정책·대업으로 금과 병력을 키웁니다.`,
+      legend: []
+    },
+    {
+      tag: '턴', title: '턴 종료 & 대업', target: 'act-end-turn',
+      text: `<b>턴 종료</b>로 세수 정산·AI 턴을 넘기고, <b>대업</b> 탭에서 분기 대업(금 360~420 · 4~5턴)을 완성해 국가 목표 보너스를 받으세요.`,
+      legend: []
+    }
+  ];
+}
+function tkTutSafeArea() {
+  const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+  return { left: 8, top: 8, right: vw - 8, bottom: vh - 8, width: vw - 16, height: vh - 16 };
+}
+function tkTutFitGoalMap() {
+  const box = document.getElementById('map-box');
+  if (!box || !box.clientWidth || !box.clientHeight || !state || !state.nodes) return;
+  const nodes = tkTutGoalNodeIds().map(id => state.nodes.find(n => n.id === id)).filter(Boolean);
+  if (!nodes.length) return;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  nodes.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
+  x0 -= 44; x1 += 44; y0 -= 38; y1 += 38;
+  const bw = box.clientWidth, bh = box.clientHeight;
+  let safe = (typeof getKoreaSafeRect === 'function') ? getKoreaSafeRect() : null;
+  if (!safe || !isFinite(safe.left) || !isFinite(safe.top) || !isFinite(safe.right) || !isFinite(safe.bottom) || !(safe.width > 0) || !(safe.height > 0)) safe = tkTutSafeArea();
+  // 카드가 아래에 들어갈 자리를 남기기 위해 지도 맞춤 영역을 위쪽 2/3 안으로 제한
+  const fitBottom = Math.max(safe.top + 140, Math.min(safe.bottom, safe.bottom - 150));
+  const fitH = Math.max(120, fitBottom - safe.top);
+  let unit = Math.min(safe.width / (x1 - x0), fitH / (y1 - y0));
+  if (!(unit > 0)) unit = 1;
+  const cover = coverScaleOf(box);
+  let scale = (unit * 1000) / bw;
+  scale = Math.min(cover * 3.0, Math.max(1.0, scale));
+  mapScale = scale;
+  const u = (bw / 1000) * scale;
+  mapTx = (safe.left + safe.right) / 2 - ((x0 + x1) / 2) * u;
+  mapTy = safe.top + fitH / 2 - ((y0 + y1) / 2) * u;
+  lastUserMapInteract = 0;
+  applyMapTransform();
+}
+function tkTutRestoreView() {
+  if (!tkTutSavedView) return;
+  const v = tkTutSavedView;
+  tkTutSavedView = null;
+  if (typeof applyMapTransform === 'function') {
+    mapScale = v.mapScale; mapTx = v.mapTx; mapTy = v.mapTy;
+    applyMapTransform();
+  }
+}
+function tkTutRenderMapHighlights() {
+  const layer = document.getElementById('tk-tut-map-layer');
+  if (!layer) return;
+  if (!tkTutOpen || tkTutStep !== 0 || !state || !state.nodes) {
+    layer.innerHTML = '';
+    if (layer.classList) layer.classList.remove('is-on');
+    return;
+  }
+  const cores = eastAsiaCoreIds(state.scenarioId);
+  const ringHtml = (n, color, cls, delay) =>
+    `<g class="tk-tut-node ${cls}" data-node="${n.id}">` +
+    `<circle class="tk-tut-ring-base" cx="${n.x}" cy="${n.y}" r="17" style="stroke:${color};"></circle>` +
+    `<circle class="tk-tut-ring-pulse" cx="${n.x}" cy="${n.y}" r="15" style="stroke:${color};animation-delay:${delay}ms;"></circle>` +
+    `</g>`;
+  const parts = [];
+  TK_TUT_KOREA_IDS.forEach((id, i) => { const n = state.nodes.find(x => x.id === id); if (n) parts.push(ringHtml(n, TK_TUT_COLOR_KOREA, 'is-korea', i * 180)); });
+  cores.forEach((id, i) => { const n = state.nodes.find(x => x.id === id); if (n) parts.push(ringHtml(n, TK_TUT_COLOR_CORE, 'is-core', i * 180 + 90)); });
+  layer.innerHTML = parts.join('');
+  if (layer.classList) layer.classList.add('is-on');
+}
+function tkTutNodeScreenPoints() {
+  const box = document.getElementById('map-box');
+  if (!box || !state || !state.nodes) return [];
+  const bw = box.clientWidth || window.innerWidth || 390;
+  const rect = box.getBoundingClientRect ? box.getBoundingClientRect() : { left: 0, top: 0 };
+  const u = (bw / 1000) * mapScale;
+  return tkTutGoalNodeIds().map(id => state.nodes.find(n => n.id === id)).filter(Boolean)
+    .map(n => ({ x: (rect.left || 0) + mapTx + n.x * u, y: (rect.top || 0) + mapTy + n.y * u }));
+}
+function tkTutSpotRect() {
+  const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+  const stepObj = tkTutSteps()[tkTutStep] || {};
+  if (stepObj.target === 'map-goal') {
+    const pts = tkTutNodeScreenPoints();
+    if (pts.length) {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      pts.forEach(pt => { x0 = Math.min(x0, pt.x); x1 = Math.max(x1, pt.x); y0 = Math.min(y0, pt.y); y1 = Math.max(y1, pt.y); });
+      const padX = 26, padY = 24;
+      const left = Math.max(4, x0 - padX), top = Math.max(4, y0 - padY);
+      const right = Math.min(vw - 4, x1 + padX), bottom = Math.min(vh - 4, y1 + padY);
+      return { left, top, width: Math.max(44, right - left), height: Math.max(44, bottom - top) };
+    }
+    return { left: 12, top: 120, width: vw - 24, height: Math.max(44, Math.round(vh * 0.3)) };
+  }
+  const el = stepObj.target ? document.getElementById(stepObj.target) : null;
+  if (!el || !el.getBoundingClientRect) return { left: vw / 2 - 22, top: vh / 2 - 22, width: 44, height: 44 };
+  const r = el.getBoundingClientRect();
+  if (!r || !isFinite(r.left) || !isFinite(r.top) || (!r.width && !r.height && !r.left && !r.top)) return { left: vw / 2 - 22, top: vh / 2 - 22, width: 44, height: 44 };
+  const pad = 5;
+  let left = Math.max(4, r.left - pad), top = Math.max(4, r.top - pad);
+  let right = Math.min(vw - 4, r.right + pad), bottom = Math.min(vh - 4, r.bottom + pad);
+  if (right - left < 44) { const c = (left + right) / 2; left = Math.max(4, Math.min(vw - 48, c - 22)); right = left + 44; }
+  if (bottom - top < 44) { const c = (top + bottom) / 2; top = Math.max(4, Math.min(vh - 48, c - 22)); bottom = top + 44; }
+  return { left, top, width: Math.max(44, right - left), height: Math.max(44, bottom - top) };
+}
+function tkTutPosition() {
+  const spot = document.getElementById('tk-tut-spot');
+  const card = document.getElementById('tk-tut-card');
+  if (!spot || !card) return;
+  const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+  const sr = tkTutSpotRect();
+  if (spot.style) { spot.style.left = sr.left + 'px'; spot.style.top = sr.top + 'px'; spot.style.width = sr.width + 'px'; spot.style.height = sr.height + 'px'; }
+  const gap = 10, margin = 8;
+  const cw = card.offsetWidth || Math.min(368, vw - 16);
+  const ch = card.offsetHeight || 220;
+  let left = sr.left + sr.width / 2 - cw / 2;
+  left = Math.max(margin, Math.min(vw - cw - margin, left));
+  let top;
+  if (sr.top + sr.height + gap + ch <= vh - margin) top = sr.top + sr.height + gap;
+  else if (sr.top - gap - ch >= margin) top = sr.top - gap - ch;
+  else top = vh - ch - margin;
+  top = Math.max(margin, Math.min(vh - ch - margin, top));
+  if (card.style) { card.style.left = Math.round(left) + 'px'; card.style.top = Math.round(top) + 'px'; }
+}
+function tkTutApplyStep() {
+  if (!tkTutOpen) return;
+  const steps = tkTutSteps();
+  tkTutStep = Math.max(0, Math.min(steps.length - 1, Number(tkTutStep) || 0));
+  const st = steps[tkTutStep];
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const setHtml = (id, v) => { const el = document.getElementById(id); if (el) el.innerHTML = v; };
+  setTxt('tk-tut-badge', `${tkTutStep + 1} / ${steps.length}`);
+  setTxt('tk-tut-tag', st.tag);
+  setTxt('tk-tut-title', st.title);
+  setHtml('tk-tut-text', st.text);
+  setHtml('tk-tut-legend', (st.legend || []).map(x => `<span class="tk-tut-leg"><i style="background:${x.c};"></i>${x.t}</span>`).join(''));
+  setHtml('tk-tut-dots', steps.map((_, i) => `<i class="${i === tkTutStep ? 'is-on' : ''}"></i>`).join(''));
+  const prev = document.getElementById('tk-tut-prev');
+  if (prev) prev.disabled = tkTutStep === 0;
+  const next = document.getElementById('tk-tut-next');
+  if (next) next.textContent = tkTutStep === steps.length - 1 ? '완료 ✓' : '다음 →';
+  if (st.target === 'map-goal') {
+    if (!tkTutSavedView) tkTutSavedView = { mapScale, mapTx, mapTy };
+    tkTutFitGoalMap();
+  } else {
+    tkTutRestoreView();
+  }
+  tkTutRenderMapHighlights();
+  tkTutPosition();
+}
+function tkTutStart(stepIdx, opts) {
+  if (!state) return false;
+  tkTutOpen = true;
+  tkTutStep = Math.max(0, Math.min(TK_TUT_STEP_COUNT - 1, Number(stepIdx) || 0));
+  tkTutSavedView = { mapScale, mapTx, mapTy };
+  const ov = document.getElementById('tk-tut');
+  if (ov) { if (ov.classList) ov.classList.add('is-open'); ov.setAttribute('aria-hidden', 'false'); }
+  if (typeof closeTkDrawer === 'function') closeTkDrawer();
+  if (typeof closeLogPanel === 'function') closeLogPanel();
+  if (typeof closeTkLegend === 'function') closeTkLegend();
+  tkTutApplyStep();
+  if (typeof syncTkBackGuard === 'function') syncTkBackGuard();
+  return true;
+}
+function tkTutGo(idx) { if (!tkTutOpen) return; tkTutStep = idx; tkTutApplyStep(); }
+function tkTutNext() {
+  if (!tkTutOpen) return false;
+  const steps = tkTutSteps();
+  if (tkTutStep >= steps.length - 1) return tkTutComplete();
+  tkTutStep += 1;
+  tkTutApplyStep();
+  return true;
+}
+function tkTutPrev() {
+  if (!tkTutOpen) return false;
+  if (tkTutStep > 0) { tkTutStep -= 1; tkTutApplyStep(); }
+  return true;
+}
+function tkTutClose(markSeen) {
+  if (markSeen) tkTutMarkSeen();
+  tkTutOpen = false;
+  const ov = document.getElementById('tk-tut');
+  if (ov) { if (ov.classList) ov.classList.remove('is-open'); ov.setAttribute('aria-hidden', 'true'); }
+  tkTutRestoreView();
+  tkTutRenderMapHighlights();
+  if (typeof syncTkBackGuard === 'function') syncTkBackGuard();
+}
+function tkTutComplete() { tkTutClose(true); return true; }
+function tkTutSkip() { tkTutClose(true); return true; }
+function tkTutMaybeAutoStart() {
+  if (tkTutSeen()) return false;
+  if (!state) return false;
+  tkTutAutoShown = true;
+  return tkTutStart(0);
+}
+function tkTutOnResize() {
+  if (!tkTutOpen) return;
+  if (tkTutStep === 0) tkTutFitGoalMap();
+  tkTutPosition();
+}
+function initTutorial() {
+  const prev = document.getElementById('tk-tut-prev');
+  if (prev) prev.onclick = () => tkTutPrev();
+  const next = document.getElementById('tk-tut-next');
+  if (next) next.onclick = () => tkTutNext();
+  const skip = document.getElementById('tk-tut-skip');
+  if (skip) skip.onclick = () => tkTutSkip();
+  const replay = document.getElementById('btn-tut-replay');
+  if (replay) replay.onclick = () => tkTutStart(0);
+  window.addEventListener('resize', tkTutOnResize);
+  if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', tkTutOnResize);
+}
+
 initNodeDetail();
 initSubTabs();
 initCommandPanel();
 initV90Ui();
+initTutorial();
 initProjectSubTabs();
 initPolicySubTabs();
 ensurePactState();
