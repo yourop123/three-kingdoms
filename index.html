@@ -305,6 +305,10 @@ canvas#map-node-label { z-index: 4; }
 .city-pop-line .pop-part { display: inline-block; white-space: nowrap; }
 /* v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율을 버튼 안 둘째 줄로 표시(작고 정돈 · 단어 중간 깨짐·넘침 없음) */
 .tk-action-grid .btn[data-sub]::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 0.6rem; font-weight: 700; line-height: 1.05; color: #d6a449; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* v9.6.9 (41차 패치): 거점 철수 버튼 — 군사 소탭 2열 그리드 전체 폭 · 붉은 강조 · 불가 사유(부제)는 읽히게 · 비활성도 사유가 보이도록 opacity 완화 */
+.tk-action-grid .btn.btn-retreat { grid-column: 1 / -1; border-color: #9e4a3d; color: #f3b5ab; }
+.tk-action-grid .btn.btn-retreat[data-sub]::after { color: #ffd0c5; white-space: normal; line-height: 1.18; }
+.tk-action-grid .btn.btn-retreat:disabled { opacity: 0.72; cursor: not-allowed; }
 
 .info-card {
   background: #29221c; border: 1px solid #3d332a; border-left: 3px solid #d6a449;
@@ -1045,6 +1049,8 @@ body.tk-drawer-open .tk-drawer {
   transform: translateY(0); opacity: 1; visibility: visible; pointer-events: auto;
   transition: transform .22s ease, opacity .18s ease, visibility 0s;
 }
+/* v9.6.9: 좁은 폰 하단 시트 — 범례 팝오버가 열려 있으면 서랍 최대 높이를 범례 아래로 제한(사유 버튼으로 높아진 서랍이 범례를 가리지 않게) */
+.tk-v9 #tk-legend.is-open ~ .tk-drawer { max-height: min(40vh, calc(100dvh - var(--tk-top-cut) - 433px)); }
 .tk-drawer-top { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 16px 8px 6px 12px; }
 .tk-drawer-grip { position: absolute; display: block; left: 50%; top: 6px; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: #6b5a42; }
 .tk-drawer-lbl { flex: none; font-family: 'Hahmlet', serif; font-weight: 800; font-size: 0.86rem; color: #e6c785; letter-spacing: .02em; white-space: nowrap; }
@@ -1151,6 +1157,7 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
     box-shadow: -16px 0 36px rgba(0,0,0,.55); transform: translateX(104%);
   }
   body.tk-drawer-open .tk-drawer { transform: translateX(0); }
+  .tk-v9 #tk-legend.is-open ~ .tk-drawer { max-height: calc(100dvh - var(--tk-top-cut) - 78px); }   /* v9.6.9: 우측 서랍은 범례와 좌우 분리 — 높이 제한 없음 */
   .tk-drawer-top { padding: 6px 6px 4px 10px; gap: 4px; }
   .tk-drawer-grip { display: none; }
   .tk-drawer-lbl { font-size: 0.8rem; }
@@ -1391,6 +1398,8 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
               <button class="btn" id="act-elite">정예 모집 +100 (금 55)</button>
               <button class="btn" id="act-special">특수병종 (금 40)</button>
               <button class="btn" id="act-transfer">병력 이동 (수송)</button>
+              <!-- v9.6.9 (41차 패치): 거점 철수 — 불가 사유는 버튼 부제로 표시 · 가능 시 인접 아군 성 선택 모달 -->
+              <button class="btn btn-retreat" id="act-retreat" type="button">🏃 거점 철수 (AP 1)</button>
               <button type="button" class="more-btn" id="more-btn-node-mil" aria-expanded="false" aria-controls="node-more-mil" data-label="더보기 · 군사" data-desc="▼ 더보기 — 진형(대형) 프리셋 3종(🛡️ 방진 · 🏹 사격진 · 🐎 돌격진), 병종 편제 전환, 긴급 의용군·봉수, 일괄 징병, 용병." onclick="toggleMoreGroup('mil')"><span class="more-caret" id="more-caret-mil">▾</span> 더보기 (7) <span class="more-sub">진형 3종 · 편제 전환 · 의용군 · 일괄 징병 · 용병</span></button>
               <div class="more-group hidden" id="node-more-mil">
                 <button class="btn" id="act-unittype">병종 편제 전환 (금 10)</button>
@@ -1765,7 +1774,7 @@ const HEGEMON_BREAK_FAVOR = 10;          // 조공 후 우호도가 이 이하�
 const HEGEMON_LOYAL_MIN = 40;            // 이 우호도 이상이면 '충성 책봉국' — 반패권 연합 가담·유지 억제
 const HEGEMON_TRIBUTE_GOLD_BASE = 30, HEGEMON_TRIBUTE_GOLD_PER_NODE = 12, HEGEMON_TRIBUTE_GOLD_CAP = 120;
 const HEGEMON_TRIBUTE_ELITE_BASE = 4, HEGEMON_TRIBUTE_ELITE_PER_NODE = 2, HEGEMON_TRIBUTE_ELITE_CAP = 20;
-const HEGEMON_EXCLUDED_FACTIONS = new Set(['rebel']);   // 내부 반란군은 조공·책봉 대상에서 제외
+const HEGEMON_EXCLUDED_FACTIONS = new Set(['rebel', 'neutral']);   // 내부 반란군·철수 무주지(중립)는 조공·책봉 대상에서 제외 (v9.6.9)
 
 // ==== 21차 패치 (v8.11): 2차 반패권 연합 조건 개편 ====
 // v8.9 플레이 제보: 종합 파워 2위(11,368)인 8턴 고구려에게 1위 후연(20,947)이 낀 반패권 연합이 발동(기존: startNodeCount+4성만 체크)
@@ -2378,6 +2387,12 @@ const FACTIONS = {
     trait: '만주 동북방 숙신·말갈 세력 · 정벌 시 산악돌격대 해금',
     attackBonus: 1.0, navalBonus: 1.0, navalUpkeep: 15, defBonus: 1.1, incomeMult: 1.0,
     surnames: ['물길', '말갈'], names: ['아라', '사비', '돌']
+  },
+  neutral: {
+    name: '중립', color: '#7d7468', eliteName: '중립 민병', vassalLabel: '-',
+    trait: '철수로 버려진 무주지 · 최소 수비만 남음 · 점령 보상·점령 직후 보호 없음',
+    attackBonus: 0.85, navalBonus: 1.0, navalUpkeep: 15, defBonus: 1.0, incomeMult: 0.8,
+    surnames: ['-'], names: ['-']
   },
   rebel: {
     name: '반란군', color: '#8a2be2', eliteName: '호족 반란군', vassalLabel: '-',
@@ -3082,6 +3097,7 @@ function loadState() {
         if (n.siegeGear === undefined) n.siegeGear = null;
         if (n.general === undefined) n.general = null;
         if (n.deputy === undefined) n.deputy = null;   // v9.6: 장수 2슬롯 — 부장 슬롯이 없는 구 세이브(tk_proto_save_v3)는 빈 슬롯(null)으로 초기화
+        if (n.abandoned === undefined) n.abandoned = false;   // v9.6.9: 거점 철수 무주지(abandoned) 표시 없는 구 세이브 호환
       });
       ensureGreatProjects(parsed);
       ensurePactState(parsed);
@@ -3089,6 +3105,8 @@ function loadState() {
       ensureAntiHegemonState(parsed);   // v8.11: 반패권 연합 2턴 연속 카운터(antiHegemonStreak) 호환
       ensureCapitalState(parsed);   // v8.15: 수도 상실 페널티(capitalLoss)·수도 함락 보상 쿨타임(capitalRewardAt) 호환
       ensureRaidState(parsed);      // v9.6.8: 소모 공격(타격 후 회군) 면역(raidCooldown) 없는 구 세이브 호환
+      ensureRetreatState(parsed);   // v9.6.9: 거점 철수 쿨타임(retreatCooldown) 없는 구 세이브 호환
+      ensureGeneralReserveState(parsed);   // v9.6.9: 예비 장수(generalReserve) 없는 구 세이브 호환
       // 22차 패치(v8.12): 특수병은 플레이어 전용 현지 병종 — 비플레이어 거점에 남은 특수병은 0으로 정리(구 세이브에서 AI 함락·반란·부흥으로 넘어간 거점에 특수병이 남던 것 청소), 플레이어 거점은 숫자만 보정
       parsed.nodes.forEach(n => {
         n.special = (n.owner === parsed.player) ? Math.max(0, Number(n.special) || 0) : 0;
@@ -3224,7 +3242,7 @@ function startNewGame(scenId, facId) {
     marriageSteps: { rite: false, marriageWait: -1, marriageDone: false, byoldo: false },
     kingApBonus: 0, northBoost: false, southDebuffTurns: 0,
     gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, mercUsedThisTurn: false, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
-    nobleUnrestCooldown: 0, taxMode: null, taxModeTurns: 0, taxCooldown: 0, securityTurns: 0, noblePacifyTurns: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {},
+    nobleUnrestCooldown: 0, taxMode: null, taxModeTurns: 0, taxCooldown: 0, securityTurns: 0, noblePacifyTurns: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {},
     vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id,
     aiModes: { goguryeo: null, baekje: null, silla: null, china: null, yusong: null, gaya: null },
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
@@ -3241,6 +3259,8 @@ function startNewGame(scenId, facId) {
   ensureAntiHegemonState(state);
   ensureCapitalState(state);
   ensureRaidState(state);   // v9.6.8: 소모 공격(타격 후 회군) 3턴 면역 — state.raidCooldown 기본값 {}
+  ensureRetreatState(state);   // v9.6.9: 거점 철수 3턴 쿨타임 — state.retreatCooldown 기본값 {}
+  ensureGeneralReserveState(state);   // v9.6.9: 철수 장수 예비 보존 — state.generalReserve 기본값 {}
   state.maxAp = calcMaxAp();
   state.ap = state.maxAp;
   if (typeof resetPolicyAcc === 'function') resetPolicyAcc();   // v8.3: 새 게임 — 아코디언 수동 상태 초기화
@@ -3989,7 +4009,7 @@ function computeFactionPowers(opts) {
   const excludeTreasury = !!(opts && opts.excludeTreasury);
   const byFaction = {};
   state.nodes.forEach(n => {
-    if (!n || !FACTIONS[n.owner]) return;
+    if (!n || !FACTIONS[n.owner] || n.owner === 'neutral') return;   // v9.6.9: 철수로 버려진 무주지(중립)는 파워 랭킹·패권 판정에서 제외
     let b = byFaction[n.owner];
     if (!b) { b = byFaction[n.owner] = { nodes: [], count: 0, income: 0, hangang: false }; }
     b.nodes.push(n); b.count += 1;
@@ -4922,6 +4942,13 @@ function render() {
   const myAdjCount = getAdjacent(sel.id).filter(e => state.nodes.find(x => x.id === e.id).owner === state.player).length;
   // 8차 핫픽스: 수송 최소 비용 금 10 — 국고가 10 미만이면 버튼 비활성화 (10차 패치: 역참 정비 시 최소 금 5)
   document.getElementById('act-transfer').disabled = !isMine || state.ap < 1 || myAdjCount === 0 || (sel.troops + sel.elite) < 20 || state.gold < pTransferMin;
+  // v9.6.9 (41차 패치): 거점 철수 버튼 — 불가 사유를 부제(data-sub)로 명확히 표시 (가능 시 이동 비율 안내)
+  const retreatBtn = document.getElementById('act-retreat');
+  if (retreatBtn) {
+    const retreatReason = retreatBlockReason(sel, state.player);
+    retreatBtn.disabled = !!retreatReason;
+    retreatBtn.setAttribute('data-sub', retreatReason || `가능 · 인접 아군 성으로 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예·특수 ${Math.round(RETREAT_RETURN_ELITE * 100)}%`);
+  }
 
   // v9.6: 장수 2슬롯 등용 — 주장이 비면 주장, 주장이 있고 부장이 비면 부장, 둘 다 차면 불가 · ⇄ 교대 버튼 (AP·금 0)
   const genSlotFull = !!(sel.general && sel.deputy);
@@ -5185,11 +5212,16 @@ const ATTACK_RATIO_PRESETS = {
 //  · 패배: 기존 패전 귀환율 그대로(플레이어 일반 45% · 정예/특수 35% · AI 40%)
 const RAID_RETURN_MULT = 0.88;          // 회군 시 잔존 병력 복귀율 (약 12% 이탈)
 const RAID_COOLDOWN_TURNS = 3;          // 같은 거점 소모 공격 면역 3턴
-const RAID_AI_MIN_RATIO = 0.78;         // AI 소모 공격 검토 최소 승산
+const RAID_AI_MIN_RATIO = 0.85;         // AI 소모 공격 검토 최소 승산 (v9.6.9 스티어링: 0.78 → 0.85 — 낮은 승산의 헛수고 자멸 방지)
 const RAID_AI_MAX_RATIO = 0.90;         // AI 소모 공격 검토 상한(이 이상은 정면 점령 공격 경로)
 const AI_RAID_ENABLED = true;           // AI 소모 공격(타격 후 회군) 사용 — v9.6.8
-const AI_RAID_CHANCE = 0.22;            // AI가 그 턴에 소모 공격을 검토할 확률 (1~2회/판 수준으로 빈도 제한 — 남발 시 전선 교착)
-const AI_RAID_MAX_PER_TURN = 1;         // AI 한 나라가 한 턴에 하는 소모 공격 최대 횟수
+// v9.6.9 (41차 패치 · 2차 스티어링): 난이도별 AI 소모 공격 발동 빈도·턴당 상한 — normal 0.30·1 / hard 0.70·2 / very_hard 1.00·무제한
+const AI_RAID_BY_DIFF = {
+  normal:    { chance: 0.30, maxPerTurn: 1 },
+  hard:      { chance: 0.70, maxPerTurn: 2 },
+  very_hard: { chance: 1.00, maxPerTurn: Infinity }
+};
+function aiRaidCfgFor(diffId) { return AI_RAID_BY_DIFF[diffId] || AI_RAID_BY_DIFF.normal; }
 const AI_RAID_MIN_TARGET = 90;          // 소모 공격 대상 최소 주둔 병력(내부 90 = 표시 450명) — "수비가 두꺼운 거점"만 깎는다
 const AI_RAID_MIN_FRONT = 100;          // 소모 공격을 보내는 전선 성 최소 병력(내부 100 = 표시 500명)
 function ensureRaidState(st) {
@@ -5212,6 +5244,168 @@ function setRaidCooldown(nodeOrId, st) {
   ensureRaidState(s);
   const id = typeof nodeOrId === 'string' ? nodeOrId : (nodeOrId && nodeOrId.id);
   if (id) s.raidCooldown[id] = s.turn + RAID_COOLDOWN_TURNS;
+}
+// ==== 41차 패치 (v9.6.9): 거점 철수(전략적 후퇴) — 플레이어·AI 완전 동일 규칙 ====
+//  · 이동: 남은 병력 일부만 인접 아군 성으로 — 일반 70% · 정예 60% · 특수 60% (30~40% 이탈 손실 — 공짜 수송 악용 방지)
+//  · 철수한 성: 중립(neutral · 무주지) 처리 + 최소 수비(일반 10 = 표시 50명)만 남김. abandoned 표시 — 이후 점령해도 점령 보상·점령 직후 보호 없음
+//  · 사용 조건: 수도 불가 · 페널티 기간 불가(수도 상실 · 화친 파기 · 철수 재사용 쿨타임 3턴 · 점령 직후 보호 · 직전 턴 피격 혼란) · 인접 아군 성 있음 · AP 1
+//  · 장수: 도착 성 빈 슬롯 → 다른 아군 성 빈 슬롯 → 예비 장수(state.generalReserve[fid]) 순으로 안전 보존
+const RETREAT_RETURN_NORMAL = 0.70;     // 일반병 이동 비율
+const RETREAT_RETURN_ELITE = 0.60;      // 정예 이동 비율
+const RETREAT_RETURN_SPECIAL = 0.60;    // 특수병 이동 비율
+const RETREAT_COOLDOWN_TURNS = 3;       // 철수 1회 사용 후 3턴간 추가 철수 불가
+const RETREAT_AP_COST = 1;              // 실행 시 AP 1 소모
+const RETREAT_MIN_GARRISON = 10;        // 철수한 성에 남는 최소 수비 (내부 10 = 표시 50명)
+const RETREAT_AI_ENABLED = true;        // AI 거점 철수 사용 — v9.6.9
+const RETREAT_AI_MIN_NODES = 4;         // AI는 보유 거점 4곳 이상일 때만 철수
+const RETREAT_AI_THREAT_MULT = 1.6;     // 인접 적 최대 예상 공격력 ≥ 이 성 예상 방어력 × 1.6 일 때만 (수성 불가능)
+const RETREAT_AI_MIN_TROOPS = 30;       // AI 안전장치: 남길 병력(일반+정예)이 이보다 적으면 버릴 가치도 적다
+const RETREAT_AI_MAX_PER_TURN = 1;      // AI 세력당 턴당 거점 철수 최대 1회
+function ensureRetreatState(st) {
+  const s = st || state;
+  if (!s) return;
+  if (!s.retreatCooldown || typeof s.retreatCooldown !== 'object' || Array.isArray(s.retreatCooldown)) s.retreatCooldown = {};
+}
+function ensureGeneralReserveState(st) {
+  const s = st || state;
+  if (!s) return;
+  if (!s.generalReserve || typeof s.generalReserve !== 'object' || Array.isArray(s.generalReserve)) s.generalReserve = {};
+}
+// 이 세력의 남은 철수 쿨타임 턴 (0이면 철수 가능)
+function retreatCooldownLeft(factionId, st) {
+  const s = st || state;
+  if (!s || !s.retreatCooldown || !factionId) return 0;
+  const until = Number(s.retreatCooldown[factionId]);
+  if (!isFinite(until) || until <= 0) return 0;
+  return Math.max(0, until - s.turn);
+}
+function setRetreatCooldown(factionId, st) {
+  const s = st || state;
+  if (!s || !factionId) return;
+  ensureRetreatState(s);
+  s.retreatCooldown[factionId] = s.turn + RETREAT_COOLDOWN_TURNS;
+}
+// 직전 턴 피격 거점(혼란 상태) — 플레이어는 이번 턴 AI 공격을 받은 거점(lastAttackedIds), AI는 직전 플레이어 턴에 피격(lastAttackedTurn)
+function wasNodeHitLastTurn(node, factionId) {
+  if (!state || !node) return false;
+  const fid = factionId || state.player;
+  if (fid === state.player) return (state.lastAttackedIds || []).indexOf(node.id) >= 0;
+  return Number(node.lastAttackedTurn) === state.turn - 1;
+}
+// 철수 도착 후보 — 인접 아군 거점 (육로·해로 연결 모두)
+function retreatDestinations(node, factionId) {
+  const fid = factionId || state.player;
+  if (!state || !node) return [];
+  return getAdjacent(node.id)
+    .map(e => ({ node: state.nodes.find(n => n.id === e.id), sea: !!e.sea }))
+    .filter(x => x.node && x.node.owner === fid);
+}
+// 철수 가능 판정 — 빈 문자열이면 가능, 아니면 사유 (플레이어 버튼·실행 가드·AI 위기 판정 공용)
+function retreatBlockReason(node, factionId) {
+  if (!state || !node) return '거점 없음';
+  const fid = factionId || state.player;
+  if (node.owner !== fid) return '아군 거점 아님';
+  const capId = getFormalCapitalId(state.scenarioId, fid);
+  if (capId && capId === node.id) return '수도 철수 불가';
+  if (getCapitalLoss(fid)) return '페널티 기간 불가';
+  if (fid === state.player && (state.diploPenaltyTurns || 0) > 0) return '페널티 기간 불가';
+  const cd = retreatCooldownLeft(fid);
+  if (cd > 0) return `철수 쿨타임 ${cd}턴`;
+  if (captureProtectBonus(node) > 0) return '점령 직후 보호 중';
+  if (wasNodeHitLastTurn(node, fid)) return '직전 턴 피격 혼란';
+  if (!retreatDestinations(node, fid).length) return '인접 아군 성 없음';
+  if (fid === state.player && (state.ap || 0) < RETREAT_AP_COST) return '행동력(AP) 부족';
+  return '';
+}
+// 장수 슬롯 배치 — 빈 슬롯이 있으면 ⚔️ 주장 → 🛡️ 부장 순으로 합류
+function placeGeneralInNode(node, g) {
+  if (!node || !g) return false;
+  if (!node.general) { node.general = g; return true; }
+  if (!node.deputy) { node.deputy = g; return true; }
+  return false;
+}
+// 예비 장수(철수 시 슬롯 부족으로 보존) 자동 배치 — 빈 슬롯이 생기면 복귀
+function deployReservedGenerals(fid) {
+  if (!state || !fid) return 0;
+  ensureGeneralReserveState(state);
+  const list = state.generalReserve[fid];
+  if (!Array.isArray(list) || !list.length) return 0;
+  const owned = state.nodes.filter(n => n.owner === fid);
+  let moved = 0;
+  for (let i = 0; i < list.length; ) {
+    const g = list[i];
+    let placed = false;
+    for (const n of owned) { if (placeGeneralInNode(n, g)) { placed = true; break; } }
+    if (placed) { list.splice(i, 1); moved += 1; } else i += 1;
+  }
+  if (moved > 0) addLog(`[🛡️ 예비 장수 복귀] ${FACTIONS[fid] ? FACTIONS[fid].name : fid} 예비 장수 ${moved}명이 빈 슬롯에 배치되었습니다.`, fid === state.player ? 'good' : '');
+  if (!list.length) delete state.generalReserve[fid];
+  return moved;
+}
+// 거점 철수 실행 — 플레이어·AI 공용 (상태만 바꾸고 로그를 남긴다 · 렌더·저장은 호출부에서). 실패 시 null
+function performRetreat(node, dest, factionId) {
+  if (!state || !node || !dest) return null;
+  const fid = factionId || state.player;
+  const isPlayer = fid === state.player;
+  if (retreatBlockReason(node, fid)) return null;
+  if (!retreatDestinations(node, fid).some(x => x.node.id === dest.id)) return null;
+  const totalN = Math.max(0, Math.floor(Number(node.troops) || 0));
+  const totalE = Math.max(0, Math.floor(Number(node.elite) || 0));
+  const totalS = Math.max(0, Math.floor(Number(node.special) || 0));
+  const moveN = Math.floor(totalN * RETREAT_RETURN_NORMAL);
+  const moveE = Math.floor(totalE * RETREAT_RETURN_ELITE);
+  const moveS = Math.floor(totalS * RETREAT_RETURN_SPECIAL);
+  const lostN = totalN - moveN, lostE = totalE - moveE, lostS = totalS - moveS;
+  const fromName = node.name, destName = dest.name;
+  const seaEdge = getAdjacent(node.id).some(e => e.id === dest.id && e.sea);
+  // ① 병력 이동 — 이탈 30~40%는 소실 (공짜 수송 악용 방지)
+  dest.troops = (Number(dest.troops) || 0) + moveN;
+  dest.elite = (Number(dest.elite) || 0) + moveE;
+  dest.special = (Number(dest.special) || 0) + moveS;
+  if (isPlayer) state.ap -= RETREAT_AP_COST;
+  // ② 장수 보존 — 도착 성 빈 슬롯 → 다른 아군 성 빈 슬롯 → 예비 장수(generalReserve)
+  const genNotes = [];
+  const keepGenerals = [node.general, node.deputy].filter(Boolean);
+  node.general = null; node.deputy = null;
+  ensureGeneralReserveState(state);
+  keepGenerals.forEach(g => {
+    if (placeGeneralInNode(dest, g)) { genNotes.push(`${g.name} → ${destName} ${dest.general === g ? '⚔️ 주장' : '🛡️ 부장'}`); return; }
+    const alt = state.nodes.find(x => x !== node && x !== dest && x.owner === fid && (!x.general || !x.deputy));
+    if (alt && placeGeneralInNode(alt, g)) { genNotes.push(`${g.name} → ${alt.name} ${alt.general === g ? '⚔️ 주장' : '🛡️ 부장'}`); return; }
+    if (!Array.isArray(state.generalReserve[fid])) state.generalReserve[fid] = [];
+    state.generalReserve[fid].push(g);
+    genNotes.push(`${g.name} → 예비 장수 보존(빈 슬롯 생기면 자동 배치)`);
+  });
+  // ③ 철수한 성 — 중립(무주지) 처리 + 최소 수비만 남김. 개발·보강·병기·점령 보호 등은 초기화
+  const base = BASE_NODES.find(b => b.id === node.id) || {};
+  node.owner = 'neutral';
+  node.troops = RETREAT_MIN_GARRISON;
+  node.elite = 0;
+  node.special = 0;
+  node.siegeGear = null;
+  node.formation = null;
+  node.trainStack = 0;
+  node.fortified = false;
+  node.devCount = 0;
+  node.income = (typeof base.baseIncome === 'number') ? base.baseIncome : node.income;
+  node.defBonus = (typeof base.def === 'number') ? base.def : 0;
+  node.unitType = 'spear';
+  node.usedThisTurn = false;
+  node.capturedTurn = undefined;
+  node.lastAttackedTurn = undefined;
+  node.revivalTurns = 0;
+  node.revivalFaction = null;
+  node.abandoned = true;        // v9.6.9: 철수로 버려진 무주지 — 이후 점령해도 점령 보상·점령 직후 보호 없음
+  node.abandonedTurn = state.turn;
+  if (state.cityPopCap && typeof state.cityPopCap === 'object') state.cityPopCap[node.id] = cityBaseCapFor(node);
+  setRetreatCooldown(fid);
+  if (isPlayer) { state.maxAp = calcMaxAp(); state.selectedNodeId = dest.id; }
+  const moveTxt = `일반 +${fmtTroops(moveN)}${moveE > 0 ? ` · 정예 +${fmtTroops(moveE)}` : ''}${moveS > 0 ? ` · 특수 +${fmtTroops(moveS)}` : ''}`;
+  const lostTxt = `일반 -${fmtTroops(lostN)}${lostE > 0 ? ` · 정예 -${fmtTroops(lostE)}` : ''}${lostS > 0 ? ` · 특수 -${fmtTroops(lostS)}` : ''}`;
+  const genTxt = genNotes.length ? ` · 장수: ${genNotes.join(' / ')}` : '';
+  const who = isPlayer ? '' : `${FACTIONS[fid] ? FACTIONS[fid].name : fid} `;
+  addLog(`[🏃 거점 철수] ${who}${fromName}→${destName}${seaEdge ? '(해로)' : ''} 전략적 후퇴 — ${moveTxt} (이탈 ${lostTxt}) · ${fromName} 중립(무주지) 처리(최소 수비 ${fmtTroops(RETREAT_MIN_GARRISON)}명) · AP ${RETREAT_AP_COST} · 철수 쿨타임 ${RETREAT_COOLDOWN_TURNS}턴${genTxt}`, isPlayer ? 'good' : '');
+  return { from: node.id, to: dest.id, sea: seaEdge, moveN, moveE, moveS, lostN, lostE, lostS, generals: genNotes.length, abandoned: true };
 }
 function getAttackRatioPreset(ratioKey) {
   return ATTACK_RATIO_PRESETS[ratioKey] || ATTACK_RATIO_PRESETS[DEFAULT_ATTACK_RATIO];
@@ -5975,6 +6169,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   from.elite -= sendElite;
   if (from.special) from.special -= sendSpec;
   state.ap -= apCost;
+  target.lastAttackedTurn = state.turn;   // v9.6.9: 직전 턴 피격(혼란) 판정용 — 다음 플레이어 턴까지 AI 철수 불가
   addLog(`[출진 비율] ${sendPlan.ratioLabel} — 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''} 출진 (${from.name} 잔류: 일반 ${fmtTroops(from.troops)} · 정예 ${fmtTroops(from.elite)}${(from.special || 0) ? ` · 특수 ${fmtTroops(from.special)}` : ''})`, '');
 
   const ef = FACTIONS[target.owner];
@@ -6056,34 +6251,40 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     }
     const prevOwnerId = target.owner;
     const prevOwner = prevOwnerId === 'china' ? state.chinaName : (prevOwnerId === 'yusong' ? (state.southChinaName || '유송') : ef.name);
+    // v9.6.9 (41차 패치): 철수로 버려진 무주지(abandoned)를 점령하면 점령 보상·점령 직후 보호를 주지 않는다 (빈 성 약탈 방지)
+    const wasAbandoned = !!target.abandoned;
     target.owner = state.player;
-    markCaptured(target);   // 4차 패치: 점령 직후 1턴 방어 +20%
-    addPolicyStat(state.player, 'wins'); addPolicyStat(state.player, 'captures');   // 10차 패치: 전투 승리·점령 카운터
+    target.abandoned = false; delete target.abandonedTurn;
+    if (!wasAbandoned) markCaptured(target);   // 4차 패치: 점령 직후 1턴 방어 +20% (v9.6.9: 무주지 점령은 보호 없음)
+    addPolicyStat(state.player, 'wins'); if (!wasAbandoned) addPolicyStat(state.player, 'captures');   // 10차 패치: 전투 승리·점령 카운터 (v9.6.9: 무주지 점령은 captures 제외)
     const finalSurv = Math.min(0.95, surviveMult + trSurviveBoost);
     target.troops = Math.max(15, Math.round(sendNormal * finalSurv));
     target.elite = Math.max(5, Math.round(sendElite * 0.85));
     // 22차 패치(v8.12): 특수병 승전 생존 — 출진 sendSpec의 85%가 점령지로 이동(0명 출정이면 0명 유지 · 점령 전 적의 특수병은 사라짐). 정예와 같은 고정 85%라 전술 surviveMult·trSurviveBoost는 적용하지 않는다.
     target.special = Math.round(sendSpec * 0.85);
-    // Combat promotion: part of surviving normal troops promote to elite
-    const promo = Math.min(10, Math.floor(target.troops * 0.08));
-    if (promo > 0 && target.troops > 20) {
-      target.troops -= promo;
-      target.elite += promo;
-    }
-    const projEliteGain = projCaptureEliteBonus(target);   // v8.2 대업: 신라 독자 북진 +12 · 고구려 북방 기마 패권(북방) +15
-    if (projEliteGain > 0) {
-      target.elite += projEliteGain;
-      addLog(`[🏛️ 대업 효과] 점령 보너스로 ${target.name} 정예 +${fmtTroops(projEliteGain)}`, 'hangang');
-    }
-    // v8.9: 장수 고유 특성 — 점령 시 정예·금 보너스 (담덕·김무력 / 근구수·근초고왕)
-    const capTrait = generalTraitOf(from.general);
-    if (capTrait && capTrait.captureElite) {
-      target.elite += capTrait.captureElite;
-      addLog(`[${capTrait.icon} ${capTrait.name}] 장수 특성 — 점령지 정예 +${fmtTroops(capTrait.captureElite)}`, 'good');
-    }
-    if (capTrait && capTrait.captureGold) {
-      state.gold += capTrait.captureGold;
-      addLog(`[${capTrait.icon} ${capTrait.name}] 장수 특성 — 점령 보상 금 +${capTrait.captureGold}`, 'good');
+    if (wasAbandoned) addLog(`[🏃 무주지 점령] ${target.name}은(는) 철수로 버려진 무주지 — 점령 보상(승격·정예·금·대업·장수 특성)과 점령 직후 보호 없음`, '');
+    // Combat promotion: part of surviving normal troops promote to elite (v9.6.9: 무주지 점령은 승격·점령 보너스 없음)
+    if (!wasAbandoned) {
+      const promo = Math.min(10, Math.floor(target.troops * 0.08));
+      if (promo > 0 && target.troops > 20) {
+        target.troops -= promo;
+        target.elite += promo;
+      }
+      const projEliteGain = projCaptureEliteBonus(target);   // v8.2 대업: 신라 독자 북진 +12 · 고구려 북방 기마 패권(북방) +15
+      if (projEliteGain > 0) {
+        target.elite += projEliteGain;
+        addLog(`[🏛️ 대업 효과] 점령 보너스로 ${target.name} 정예 +${fmtTroops(projEliteGain)}`, 'hangang');
+      }
+      // v8.9: 장수 고유 특성 — 점령 시 정예·금 보너스 (담덕·김무력 / 근구수·근초고왕)
+      const capTrait = generalTraitOf(from.general);
+      if (capTrait && capTrait.captureElite) {
+        target.elite += capTrait.captureElite;
+        addLog(`[${capTrait.icon} ${capTrait.name}] 장수 특성 — 점령지 정예 +${fmtTroops(capTrait.captureElite)}`, 'good');
+      }
+      if (capTrait && capTrait.captureGold) {
+        state.gold += capTrait.captureGold;
+        addLog(`[${capTrait.icon} ${capTrait.name}] 장수 특성 — 점령 보상 금 +${capTrait.captureGold}`, 'good');
+      }
     }
     // v9.6: 성 함락 — 성 안에 있던 적 주장·부장은 각각 독립적으로 기존 함락 처리(소실), 출격한 아군 주장만 점령지로 이동하고 부장(from.deputy)은 출발 성에 잔류한다
     const fallenDef = clearGeneralsOnNodeFall(target);
@@ -6356,7 +6557,7 @@ const AI_MARCH_MIN_TROOPS = 160;            // 출발 거점 최소 병력(내�
 const AI_MARCH_RATIO = 0.90;                // 강행군 승산 기준: (aiAtkEst×0.82) ÷ aiDefEst ≥ 0.90 (AP 2를 쓰므로 1칸 0.88보다 살짝 신중)
 const AI_MARCH_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'yusong'];   // 주요 5개국 한정 (중립 세력 제외)
 // v8.14 진단용 누적 카운터 (세이브에 저장하지 않음 — 테스트·시뮬레이션 계측용 · v9.4 강행군 counters 포함)
-const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null, raids: 0, raidSuccess: 0, raidFails: 0, raidApSpent: 0, lastRaid: null };   // v9.6.8: AI 소모 공격(타격 후 회군) 계측 추가
+const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null, raids: 0, raidSuccess: 0, raidFails: 0, raidApSpent: 0, lastRaid: null, retreats: 0, retreatTroops: 0, lastRetreat: null };   // v9.6.8: AI 소모 공격(타격 후 회군) 계측 추가 / v9.6.9: AI 거점 철수 계측 추가
 const AI_GEAR_MIN_DEF = 10;          // 이 이상 성곽 방어를 두른 성을 칠 전선 성에 공성 병기(충차·투석기)를 만들어 둔다
 const AI_GEAR_GOLD_RESERVE = 40;     // 병기 제작 뒤 국고 여유
 const AI_GEAR_COOLDOWN = 3;          // AI 한 나라는 3턴에 1개만 공성 병기를 만든다 (국고·AP 소모 억제)
@@ -6422,6 +6623,11 @@ function endTurn() {
   // v9.6.8: 만료된 소모 공격 면역 정리 (raidCooldownLeft 로도 판정하지만 세이브를 깔끔하게 유지)
   ensureRaidState(state);
   Object.keys(state.raidCooldown).forEach(nid => { if (!(Number(state.raidCooldown[nid]) > state.turn)) delete state.raidCooldown[nid]; });
+  // v9.6.9: 만료된 거점 철수 쿨타임 정리 + 예비 장수(철수 시 슬롯 부족으로 보존) 자동 배치
+  ensureRetreatState(state);
+  Object.keys(state.retreatCooldown).forEach(fid => { if (!(Number(state.retreatCooldown[fid]) > state.turn)) delete state.retreatCooldown[fid]; });
+  ensureGeneralReserveState(state);
+  Object.keys(state.generalReserve).forEach(fid => { deployReservedGenerals(fid); });
   // v8.9: 행정(세제·치안·내분 수습) — 이번 턴 계산에 쓸 배율을 먼저 잡고 지속 턴을 감소시킨다(3턴 세수에 정확히 3회 적용)
   ensureAdminState();
   const admTaxModeNow = (state.taxModeTurns > 0) ? state.taxMode : null;
@@ -7021,6 +7227,7 @@ function endTurn() {
     let aiDeveloped = false;         // v8.0: AI 민호 확충 턴당 1회
     let aiGearBuilt = false;         // v8.9: AI 공성 병기 제작 턴당 1회
     let aiRaidedCount = 0;           // v9.6.8: AI 소모 공격(타격 후 회군) 턴당 횟수
+    let aiRetreatedCount = 0;        // v9.6.9: AI 거점 철수 턴당 횟수
     const aiFocusMax = AI_FOCUS_MAX_BY_DIFF[diff.id] || 2;   // v8.9: 집중 협공 난이도별 연타 상한
     let aiFocusTarget = null;        // v8.9: 1차 공격이 망정한 목표 { id, count, attackerId }
 
@@ -7177,6 +7384,7 @@ function endTurn() {
       const defP = aiDefEst(t, strong);
       const wasMine = t.owner === state.player;
       if (wasMine) state.lastAttackedIds.push(t.id);
+      t.lastAttackedTurn = state.turn;   // v9.6.9: 직전 턴 피격(혼란) 판정용 — 다음 턴 AI 철수 불가
       let captured = false;
       const aiWinNow = atkP * (0.9 + Math.random() * 0.25) > defP;
       if (aiWinNow && isRaid) {
@@ -7204,7 +7412,9 @@ function endTurn() {
       if (aiWinNow) {
         captured = true;
         const prevOwnerT = t.owner;   // v8.15: 수도 상실·수복·함락 보상 판정용
+        const wasAbandonedT = !!t.abandoned;   // v9.6.9: 철수로 버려진 무주지 — 점령 보호·점령 카운터 없음
         t.owner = ai;
+        t.abandoned = false; delete t.abandonedTurn;
         t.troops = Math.max(20, Math.round(sendN * 0.72));
         t.elite = Math.max(5, Math.round(sendE * 0.75));
         t.special = 0;   // 22차 패치(v8.12): AI는 특수병을 쓰지 않는다 — 함락된 거점에 남던 수비측 특수병을 정리(이전에는 그대로 남아 AI 방어 1.6배에 쓰임)
@@ -7213,8 +7423,9 @@ function endTurn() {
         const fallenMineTxt = [fallenMine.general ? `⚔️ 주장 ${fallenMine.general.name}` : null, fallenMine.deputy ? `🛡️ 부장 ${fallenMine.deputy.name}` : null].filter(Boolean).join(' · ');
         t.general = null;
         t.deputy = null;
-        markCaptured(t);   // 4차 패치: 점령 직후 1턴 방어 +20%
-        addPolicyStat(ai, 'wins'); addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터
+        if (!wasAbandonedT) markCaptured(t);   // 4차 패치: 점령 직후 1턴 방어 +20% (v9.6.9: 무주지 점령은 보호 없음)
+        addPolicyStat(ai, 'wins'); if (!wasAbandonedT) addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터 (v9.6.9: 무주지 점령은 captures 제외)
+        if (wasAbandonedT) addLog(`[🏃 무주지 점령] ${aiName}이(가) 철수로 버려진 ${t.name}을(를) 무주지에서 점령 — 점령 보상·점령 직후 보호 없음`, wasMine ? 'bad' : '');
         syncCapitalOnCapture(t, prevOwnerT, ai);   // v8.15: 수도 상실/수복·적 수도 함락 보상(+100금 · 같은 수도 10턴 1회)
         if (t.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') {
           // v9.6.6 (38차 패치): 타국 플레이어의 5c 챌린지에서 AI가 반란군 국내성을 수복하면 내분 종결 처리(플레이어가 고구려일 때는 필터로 AI가 국내성을 치지 않는다)
@@ -7654,11 +7865,13 @@ function endTurn() {
       }
 
       // (2-r) v9.6.8 (40차 패치): AI 소모 공격(타격 후 회군) — 플레이어와 같은 규칙(AP 1 · 회군 손실 12% · 같은 성 3턴 면역 · 점령 보상 없음).
-      //   · 우선순위: (2) 정면 점령·합동 소모전(선빵) → (2-m) 강행군(2칸) → (2-r) 소모 공격 → (2-b) 공성 병기 → (3) 보강 → (4) 민호.
-      //     정면 점령이 안 되는 1칸 전선 성이 승산 0.78~0.90 구간의 인접 적 거점(수비가 두꺼워 1타가 애매하거나 깎아둘 가치가 있는 곳)을
+      //   · 우선순위: (2) 정면 점령·합동 소모전(선빵) → (2-m) 강행군(2칸) → (2-r) 소모 공격 → (2-b) 공성 병기 → (2-e) 거점 철수 → (3) 보강 → (4) 민호.
+      //     정면 점령이 안 되는 1칸 전선 성이 승산 0.85~0.90 구간의 인접 적 거점(수비가 두꺼워 1타가 애매하거나 깎아둘 가치가 있는 곳)을
       //     깎아두고 회군한다. 잃은 수도는 점령 수복만 하므로 제외 · 3턴 면역·연타 상한·보호 성 규칙은 1칸 공격과 동일하게 적용.
+      //   · v9.6.9 (41차 패치 · 2차 스티어링): 하한 0.85 + 난이도별 확률·턴당 상한 — normal 0.30·1 / hard 0.70·2 / very_hard 1.00·무제한.
+      const aiRaidCfg = aiRaidCfgFor(diff.id);
       if (AI_RAID_ENABLED && wantAttack && aiAp >= 1 && aiAttacked.size < maxFronts && !pactWith(ai) && aiFronts.length &&
-          aiRaidedCount < AI_RAID_MAX_PER_TURN && Math.random() < AI_RAID_CHANCE) {
+          aiRaidedCount < aiRaidCfg.maxPerTurn && Math.random() < aiRaidCfg.chance) {
         const raidPactIdx = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
         const raidAlly = raidPactIdx >= 0 ? ((state.aiPacts[raidPactIdx].a === ai) ? state.aiPacts[raidPactIdx].b : state.aiPacts[raidPactIdx].a) : null;
         const raidCands = aiFronts
@@ -7727,6 +7940,52 @@ function endTurn() {
             continue;
           }
         }
+        }
+      }
+
+      // (2-e) v9.6.9 (41차 패치): AI 거점 철수(전략적 후퇴) — 플레이어와 완전히 동일한 규칙(AP 1 · 일반 70%/정예·특수 60% 이동 · 중립화 · 3턴 쿨타임).
+      //   · 위기 조건(엄격): 보유 거점 4곳 이상 · 수도/페널티/쿨타임/점령 보호/직전 턴 피격 아님 · 인접 아군 성 있음
+      //     · 인접 적의 최대 예상 공격력이 이 성 예상 방어력의 1.6배 이상(수성 불가능)일 때만. 세력당 턴당 1회.
+      //   · 우선순위: 공격·강행군·소모 공격·공성 병기 뒤, 방어 보강·민호 확충 앞 — 버릴 성에 보강·개발을 낭비하지 않는다.
+      if (RETREAT_AI_ENABLED && aiAp >= RETREAT_AP_COST && aiRetreatedCount < RETREAT_AI_MAX_PER_TURN && !isNeutralCap && aiNodes.length >= RETREAT_AI_MIN_NODES) {
+        const retreatPactIdx = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
+        const retreatAlly = retreatPactIdx >= 0 ? ((state.aiPacts[retreatPactIdx].a === ai) ? state.aiPacts[retreatPactIdx].b : state.aiPacts[retreatPactIdx].a) : null;
+        let bestRetreat = null;
+        aiFronts.forEach(cand => {
+          if (cand.owner !== ai) return;
+          if ((cand.troops + cand.elite) < RETREAT_AI_MIN_TROOPS) return;   // 남길 병력이 거의 없으면 버릴 가치도 적다
+          if (retreatBlockReason(cand, ai)) return;   // 수도·페널티·쿨타임·점령 보호·직전 턴 피격·인접 아군 성 없음
+          let maxThreatRatio = 0;
+          getAdjacent(cand.id).forEach(e => {
+            const foe = state.nodes.find(x => x.id === e.id);
+            if (!foe || foe.owner === ai || foe.owner === 'neutral' || foe.owner === 'rebel') return;
+            if (hasTruce && foe.owner === state.player) return;                                           // 플레이어 휴전 중
+            if (pactWith(ai)) return;                                                                     // 플레이어와 화친 중
+            if (retreatAlly && foe.owner === retreatAlly) return;                                         // AI끼리 불가침 밀약
+            if (state.yeojeAllianceTurns > 0 && (ai === 'goguryeo' || ai === 'baekje') && (foe.owner === 'goguryeo' || foe.owner === 'baekje')) return;   // 여제동맹
+            const threatRatio = aiAtkEst(foe, cand, !!e.sea) / Math.max(1, aiDefEst(cand, foe));
+            if (threatRatio > maxThreatRatio) maxThreatRatio = threatRatio;
+          });
+          if (maxThreatRatio < RETREAT_AI_THREAT_MULT) return;
+          if (!bestRetreat || maxThreatRatio > bestRetreat.ratio) bestRetreat = { cand, ratio: maxThreatRatio };
+        });
+        if (bestRetreat) {
+          const src = bestRetreat.cand;
+          const dests = retreatDestinations(src, ai).slice().sort((a, b) => (cityPopRoom(b.node) - cityPopRoom(a.node)) || ((b.node.troops + b.node.elite) - (a.node.troops + a.node.elite)));
+          const dest = dests.length ? dests[0].node : null;
+          const res = dest ? performRetreat(src, dest, ai) : null;
+          if (res) {
+            aiRetreatedCount += 1;
+            aiAp -= RETREAT_AP_COST;
+            const si = aiFronts.indexOf(src); if (si >= 0) aiFronts.splice(si, 1);   // 버려진 성은 이번 턴 전선 목록에서 제거
+            const sni = aiNodes.indexOf(src); if (sni >= 0) aiNodes.splice(sni, 1);
+            aiAttacked.add(src.id);
+            AI_V814_STATS.retreats = (AI_V814_STATS.retreats || 0) + 1;
+            AI_V814_STATS.retreatTroops = (AI_V814_STATS.retreatTroops || 0) + res.moveN + res.moveE + res.moveS;
+            AI_V814_STATS.lastRetreat = { ai, from: src.id, to: dest.id, ratio: Math.round(bestRetreat.ratio * 100) / 100, moveN: res.moveN, moveE: res.moveE, moveS: res.moveS };
+            acted = true;
+            continue;
+          }
         }
       }
 
@@ -8689,6 +8948,45 @@ document.getElementById('act-transfer').onclick = () => {
       {
         label: '❌ 수송 취소',
         desc: '수송하지 않고 닫습니다 (AP·병력·금 소모 없음).',
+        apply: () => {}
+      }
+    ]
+  );
+};
+
+// v9.6.9 (41차 패치): 거점 철수 — 인접 아군 성 선택 모달에서 이동 병력·이탈 손실·성 포기 경고를 보여 준 뒤 확정 실행
+//  · 불가 조건이면 버튼 자체가 disabled지만(액션 버튼 진입 경로 방어용으로도 재검증), 여기서도 사유를 로그로 남기고 열지 않는다
+document.getElementById('act-retreat').onclick = () => {
+  const from = state.nodes.find(x => x.id === state.selectedNodeId);
+  if (!from || from.owner !== state.player) return;
+  const reason = retreatBlockReason(from, state.player);
+  if (reason) { addLog(`[🏃 거점 철수 불가] ${from.name} — ${reason}`, 'bad'); render(); return; }
+  const dests = retreatDestinations(from, state.player);
+  if (!dests.length) return;
+  const totalN = Math.max(0, Math.floor(Number(from.troops) || 0));
+  const totalE = Math.max(0, Math.floor(Number(from.elite) || 0));
+  const totalS = Math.max(0, Math.floor(Number(from.special) || 0));
+  const moveN = Math.floor(totalN * RETREAT_RETURN_NORMAL);
+  const moveE = Math.floor(totalE * RETREAT_RETURN_ELITE);
+  const moveS = Math.floor(totalS * RETREAT_RETURN_SPECIAL);
+  const lostN = totalN - moveN, lostE = totalE - moveE, lostS = totalS - moveS;
+  const lostTxt = `일반 -${fmtTroops(lostN)}${lostE > 0 ? ` · 정예 -${fmtTroops(lostE)}` : ''}${lostS > 0 ? ` · 특수 -${fmtTroops(lostS)}` : ''}`;
+  const moveTxt = `일반 +${fmtTroops(moveN)}${moveE > 0 ? ` · 정예 +${fmtTroops(moveE)}` : ''}${moveS > 0 ? ` · 특수 +${fmtTroops(moveS)}` : ''}`;
+  const keepGens = [from.general, from.deputy].filter(Boolean).map(g => g.name).join(' · ');
+  showPoliticalEvent(`🏃 ${from.name} 거점 철수 — 도착 성 선택 (AP ${RETREAT_AP_COST})`,
+    `${from.name}을(를) 포기하고 인접 아군 성으로 남은 병력의 일부만 옮깁니다. 이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (이동${moveTxt} · 이탈 손실 ${lostTxt}). ${from.name}은(는) 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다. AP ${RETREAT_AP_COST} 소모 · 철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가${keepGens ? ` · 장수(${keepGens})는 도착 성 빈 슬롯으로 합류(자리 없으면 다른 아군 성·예비 장수로 보존)` : ''}.`,
+    [
+      ...dests.map(({ node: d, sea }) => {
+        const destHasSlot = !d.general || !d.deputy;
+        return {
+          label: `→ ${d.name}${sea ? ' (해로)' : ''} · ${moveTxt}`,
+          desc: `${d.name} 주둔: 일반 ${fmtTroops(d.troops)} · 정예 ${fmtTroops(d.elite)} → 이동 후 일반 ${fmtTroops(d.troops + moveN)} · 정예 ${fmtTroops(d.elite + moveE)}${keepGens ? ` · 장수 ${destHasSlot ? '빈 슬롯으로 합류' : '슬롯이 차 있어 다른 아군 성 또는 예비 장수로 보존'}` : ''} · AP ${RETREAT_AP_COST} 소모 · 철수 쿨타임 ${RETREAT_COOLDOWN_TURNS}턴`,
+          apply: () => { performRetreat(from, d, state.player); }
+        };
+      }),
+      {
+        label: '❌ 철수 취소',
+        desc: '철수하지 않고 돌아갑니다 (AP·병력 소모 없음).',
         apply: () => {}
       }
     ]
@@ -9844,6 +10142,7 @@ const TK_BTN_DESC = {
   'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}). 특수병은 일반병 공격 1.8배·방어 1.6배. 해금 전에는 복속이 필요하고, 성 인구 상한 이상이면 편성할 수 없습니다.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
   'act-transfer': () => `연결된 아군 지역 어디든 거리별로 감쇠해 수송합니다 (AP 1). 근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20. 인접 아군 지역이 있고 병력 ${fmtTroops(20)}명 이상·금 10 이상일 때 가능, 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험. 수송은 인구 상한을 넘겨 주둔할 수 있으며, 초과분에는 추가 유지비(초과 내부치 20당 금 2)가 붙습니다.` + (hasPolicy(state && state.player, 'eco_2', 'B') ? ' 📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
+  'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 선택한 아군 거점을 포기하고 인접 아군 성으로 남은 병력의 일부만 옮깁니다 (AP ${RETREAT_AP_COST}). 이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 30~40%는 이탈 손실). 장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존됩니다. 철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다. 사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임. 불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · AP 부족. AI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT})일 때만 씁니다.`,
   'act-general': `랜덤 장수를 등용해 이 지역의 장수 2슬롯에 임명합니다 (AP 1 · 금 30). ⚔️ 주장(출격 담당)이 비어 있으면 주장으로, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비어 있으면 부장으로 등용하며 둘 다 차면 등용할 수 없습니다. 주장은 공격·방어 전력 +10~17%와 고유 특성을 그대로 받고 출격해 이기면 점령지로 이동하며, 실패 시 35% 확률로 포로(금 55로 석방). 부장은 방어 전력에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외되며, 주장이 출격해도 성에 잔류합니다. 주장+부장 합산 방어 상한 +35%. 승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
   'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 한 번에 맞바꿉니다 (AP·금 소모 0). 누가 출격하고 누가 성을 지킬지 고를 때 씁니다. 주장·부장 중 한 명만 있어도 자리를 옮길 수 있습니다.`,
   'act-fortify': '이 지역 성곽 방어 +12%를 보강합니다 (플레이어 상한 35% · AI 성 상한 30% · AP 1 · 금 30). 보강된 지역이 적의 공격을 격퇴하면 아군 병력 피해가 30% 줄어듭니다. 📜 정책 축성 절감 채택 시 금 24로 할인됩니다.',
