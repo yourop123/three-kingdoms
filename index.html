@@ -5304,7 +5304,7 @@ function render() {
   syncLogFilterButtons(logMode, alerts.length);
 
   const logBox = document.getElementById('log-list');
-  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수|요충지/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함 / v9.6.11: 요충지 수비 집결·수복 로그도 포함
+  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수|요충지|원정군 방어/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함 / v9.6.11: 요충지 수비 집결·수복 로그도 포함 / v9.6.13: 원정군 방어 전환 로그 포함
   if (logMode === 'last') {
     logBox.innerHTML = alerts.length
       ? `<div class="log-item last-turn-item">${alertHtml}</div>`
@@ -5571,6 +5571,7 @@ function retreatBlockReason(node, factionId) {
   if (node.owner !== fid) return '아군 거점 아님';
   const capId = getFormalCapitalId(state.scenarioId, fid);
   if (capId && capId === node.id) return '수도 철수 불가';
+  if (AI_CORE_RETREAT_BAN && fid !== state.player && AI_CORE_NODE_IDS.indexOf(node.id) >= 0) return '핵심 거점 철수 불가';   // v9.6.13: AI는 핵심 거점(8대 요충지+낙양·장안)에서 거점 철수 금지 — 플레이어는 기존 수도 제외 규칙 유지
   if (getCapitalLoss(fid)) return '페널티 기간 불가';
   if (fid === state.player && (state.diploPenaltyTurns || 0) > 0) return '페널티 기간 불가';
   const cd = retreatCooldownLeft(fid);
@@ -6829,9 +6830,23 @@ const AI_STRATEGIC_DEF_TARGET_MULT = 1.15;    // 보강 목표: 예상 방어 �
 const AI_STRATEGIC_DEF_MAX_TRANSFER = 80;     // 요충지 위기 1곳에 한 턴에 모으는 최대 병력 (수도 120보다 작게)
 const AI_STRATEGIC_DEF_MAX_SOURCES = 2;       // 위기 집결에 동원할 최대 출처 성 수 (수도 3보다 작게)
 const AI_STRATEGIC_DEF_MAX_PER_TURN = 1;      // AI 세력당 턴당 위기 수비 집결 최대 1회
-const AI_STRATEGIC_RECAPTURE_BONUS = 14;      // 잃은 요충지 수복 공격 목표 점수 가산 (수도 수복 +30보다 낮게 · +12~+15 범위)
-const AI_STRATEGIC_RECAPTURE_GATHER = 60;     // 잃은 요충지 탈환을 위해 인접 전선에 한 턴에 모으는 최대 병력 (수도 80보다 작게)
+const AI_STRATEGIC_RECAPTURE_BONUS = 10;      // 잃은 요충지 수복 공격 목표 점수 가산 (v9.6.13: 14→10 완화 · 수도 수복 +30보다 낮게)
+const AI_STRATEGIC_RECAPTURE_GATHER = 40;     // 잃은 요충지 탈환을 위해 인접 전선에 한 턴에 모으는 최대 병력 (v9.6.13: 60→40 완화 · 수도 80보다 작게)
 const AI_STRATEGIC_RECAPTURE_MAX_PER_TURN = 1; // AI 세력당 턴당 수복 집결 최대 1회
+// ==== 46차 패치 (v9.6.13): AI 원정군 본진 방어 전환 · 핵심 거점 비상 수비 상수 ====
+//  · 핵심 거점 = 8대 전략 요충지 + 낙양·장안 (+ 매 턴 각 세력의 정식 수도 aiCapId).
+//  · 적 인접 병력이 최대 출진(90% · AI 공격 추정은 기존 72% 그대로) 기준으로 이 성 예상 방어 이상이면 '위협 우세',
+//    또는 직전 턴 핵심 거점이 피격(lastAttackedTurn) / 함락(capturedTurn)됐으면 '본진 방어 전환':
+//    → 원정(해로 출진 · 2칸 강행군 · 본진 지역 밖 타 지역 공격) 억제, 위협 우세 핵심 거점에 수비 집결(목표 위협×1.15).
+//  · 수치 버프 없음 — 공격·방어·비용 공식은 그대로, AI 판단(원정 억제·집결 대상/기준)만 보강한다.
+const AI_CORE_NODE_IDS = ['hangang', 'liaodong', 'shandong', 'pyongyang', 'gungnae', 'bisa', 'seorabeol', 'ye', 'luoyang', 'changan'];
+const AI_CORE_RETREAT_BAN = true;             // AI는 핵심 거점에서 거점 철수 금지 (플레이어는 기존 수도 제외 규칙 유지)
+const AI_EXPEDITION_ATTACK_POTENTIAL = 0.90;  // 적 인접 병력의 최대 출진 잠재력 (플레이어 출진 3단 최대 90%)
+const AI_EXPEDITION_DEF_THREAT_RATIO = 1.0;   // 위협 잠재력 ≥ 예상 방어 × 1.0 = 적 우세 → 원정 억제·본진 방어 전환
+const AI_EXPEDITION_DEF_TARGET_MULT = 1.15;   // 방어 보강 목표: 위협 잠재력 × 1.15 (기존 요충지 목표와 같음)
+const AI_EXPEDITION_DEF_MAX_TRANSFER = 60;    // 위협 우세 핵심 거점 집결 최대 병력 (기존 요충지 위기 집결 80보다 작게 — 봇 시뮬로 과잉 집결 완화: 안전 봇 47.5→48.3% · 기본 봇 22.5→16.7%)
+const AI_EXPEDITION_DEF_MAX_SOURCES = 2;      // 집결 출처 성 수 (기존과 같은 2곳)
+const AI_EXPEDITION_DEF_MAX_PER_TURN = 1;     // 세력당 턴당 핵심 거점 집결 최대 1곳 (기존과 같은 1회)
 // ==== 30차 패치 (v9.4): AI 강행군(2칸 원정) 상수 — 플레이어와 같은 규칙 ====
 const AI_MARCH_MULT = 0.82;                 // 보급 감쇠 -18% (플레이어 강행군과 동일 · 실제 공격력에 곱)
 const AI_MARCH_AP_COST = 2;                 // 2칸 원정은 AP 2
@@ -6839,7 +6854,7 @@ const AI_MARCH_MIN_TROOPS = 160;            // 출발 거점 최소 병력(내�
 const AI_MARCH_RATIO = 0.90;                // 강행군 승산 기준: (aiAtkEst×0.82) ÷ aiDefEst ≥ 0.90 (AP 2를 쓰므로 1칸 0.88보다 살짝 신중)
 const AI_MARCH_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'yusong'];   // 주요 5개국 한정 (중립 세력 제외)
 // v8.14 진단용 누적 카운터 (세이브에 저장하지 않음 — 테스트·시뮬레이션 계측용 · v9.4 강행군 counters 포함)
-const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null, raids: 0, raidSuccess: 0, raidFails: 0, raidApSpent: 0, lastRaid: null, retreats: 0, retreatTroops: 0, lastRetreat: null, strategicGathers: 0, strategicGatherTroops: 0, lastStrategicGather: null, strategicRecapGathers: 0, strategicRecapGatherTroops: 0, lastStrategicRecapGather: null, strategicAttackTries: 0, strategicRecaptures: 0, lastStrategicRecapture: null };   // v9.6.8: AI 소모 공격(타격 후 회군) 계측 추가 / v9.6.9: AI 거점 철수 계측 추가 / v9.6.11: 요충지 수비 집결·수복 계측 추가
+const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null, raids: 0, raidSuccess: 0, raidFails: 0, raidApSpent: 0, lastRaid: null, retreats: 0, retreatTroops: 0, lastRetreat: null, strategicGathers: 0, strategicGatherTroops: 0, lastStrategicGather: null, strategicRecapGathers: 0, strategicRecapGatherTroops: 0, lastStrategicRecapGather: null, strategicAttackTries: 0, strategicRecaptures: 0, lastStrategicRecapture: null, expeditionDefenseTurns: 0, expeditionBlockedTargets: 0, coreDefGathers: 0, coreDefGatherTroops: 0, lastCoreDefGather: null, expDefOutmatched: 0, expDefHitLast: 0, expDefLost: 0 };   // v9.6.8: AI 소모 공격(타격 후 회군) 계측 추가 / v9.6.9: AI 거점 철수 계측 추가 / v9.6.11: 요충지 수비 집결·수복 계측 추가 / v9.6.13: 원정군 방어 전환(expeditionDefenseTurns·expeditionBlockedTargets)·핵심 거점 비상 집결(coreDefGathers·coreDefGatherTroops·lastCoreDefGather) 추가
 const AI_GEAR_MIN_DEF = 10;          // 이 이상 성곽 방어를 두른 성을 칠 전선 성에 공성 병기(충차·투석기)를 만들어 둔다
 const AI_GEAR_GOLD_RESERVE = 40;     // 병기 제작 뒤 국고 여유
 const AI_GEAR_COOLDOWN = 3;          // AI 한 나라는 3턴에 1개만 공성 병기를 만든다 (국고·AP 소모 억제)
@@ -7828,6 +7843,16 @@ function endTurn() {
       });
       return moved;
     };
+    // v9.6.13 (46차 패치): 원거리/남하 원정 판정 — 해로 출진 · 2칸 강행군 · 본진 지역 밖에서 다른 지역으로 건너는 공격(예: 후연 등주·비사성 → 한반도).
+    //  · 잃은 핵심 거점(요충지·수도) 수복 공격은 원정이 아니다 (본진 방어).
+    const aiHomeRegion = aiCapNode ? aiCapNode.region : (aiNodes[0] ? aiNodes[0].region : '');
+    const aiIsExpeditionAttack = (origin, target, seaEdge, isMarch) => {
+      if (!target) return false;
+      if ((aiCapLost && target.id === aiCapId) || aiLostStrategicSet.has(target.id)) return false;
+      if (isMarch || seaEdge) return true;
+      if (!aiHomeRegion) return false;
+      return target.region !== aiHomeRegion && !!origin && origin.region !== target.region;
+    };
 
     const isNeutralF = NEUTRAL_FACTIONS.has(ai);
     let effectiveAtk = base.atk + (isNeutralF ? (diff.neutralAggro ? 0.35 : 0) : diff.atkBoost);
@@ -7887,35 +7912,13 @@ function endTurn() {
       }
     }
 
-    // ==== v9.6.11 (44차 패치): AI 전략 요충지 위기 수비 집결 ====
-    //  · 요충지가 아군 소유이고 인접 적 위협 ≥ 예상 방어 × 0.85 이면, 위협 × 1.15 목표까지
-    //    기존 aiPullTroopsFor 로 후방·전선 여유 병력 일부(35% 상한 · 전선 최소 잔류 70/위협×0.9 · 후방 55 유지)를 모은다.
-    //  · 정식 수도(위 수도 보강 로직이 먼저 처리)는 제외 · 세력당 턴당 1회 · 최대 80 · 출처 2곳.
-    if (!isNeutralCap) {
-      const stratDefCands = aiNodes
-        .filter(n => AI_STRATEGIC_NODE_IDS.indexOf(n.id) >= 0 && !(aiCapNode && aiCapNode.owner === ai && n.id === aiCapNode.id))
-        .map(n => aiNodeRiskInfo(n, AI_STRATEGIC_DEF_THREAT_RATIO, AI_STRATEGIC_DEF_TARGET_MULT, true))
-        .filter(info => info && info.atRisk && info.need > 0)
-        .sort((a, b) => (b.threat / Math.max(1, b.def)) - (a.threat / Math.max(1, a.def)));
-      let stratDefDone = 0;
-      for (const info of stratDefCands) {
-        if (stratDefDone >= AI_STRATEGIC_DEF_MAX_PER_TURN) break;
-        const movedS = aiPullTroopsFor([info.node], info.need, AI_STRATEGIC_DEF_MAX_SOURCES, AI_STRATEGIC_DEF_MAX_TRANSFER);
-        if (movedS > 0) {
-          stratDefDone += 1;
-          AI_V814_STATS.strategicGathers = (AI_V814_STATS.strategicGathers || 0) + 1;
-          AI_V814_STATS.strategicGatherTroops = (AI_V814_STATS.strategicGatherTroops || 0) + movedS;
-          AI_V814_STATS.lastStrategicGather = { ai, node: info.node.id, moved: movedS, threat: Math.round(info.threat), def: Math.round(info.def) };
-          addLog(`[🛡️ 요충지 수비 집결] ${aiName}이(가) ${info.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (전략 요충지 위협 대응)`, '');
-        }
-      }
-    }
-
-    // ==== v9.6.11 (44차 패치): 잃은 전략 요충지 수복 준비 ====
-    //  · 시나리오 시작 때 아군 소유였거나 한 번이라도 점유한 요충지가 적 손에 넘어갔을 때:
-    //    인접 아군 전선 성(병력 65+)에 여유 병력을 모으고(최대 60 · 출처 2곳 · 턴당 1곳),
-    //    공격 목표 점수에 +14 (수도 수복 +30보다 낮고 일반 가점 +2~+14와 같은 급). 양도·화친·여제동맹 상대는 제외.
-    //  · 잃은 수도(aiCapId)는 위 수도 수복 로직이 담당하므로 제외.
+    // ==== v9.6.13 (46차 패치): AI 원정군 본진 방어 전환 · 핵심 거점 비상 수비 ====
+    //  · v9.6.11 요충지 위기 집결을 확장: 대상 = 핵심 거점 10곳(8대 요충지 + 낙양·장안 · 정식 수도는 기존 수도 보강이 우선 처리).
+    //    기존 72% 위협 기준(0.85)에 더해, 적 인접 병력의 최대 출진 90% 잠재력 ≥ 예상 방어면 '위협 우세'로 보고 수비 집결한다.
+    //    직전 턴 피격(lastAttackedTurn = turn-1)도 위기로 본다.
+    //  · 핵심 거점(수도 포함)이 위협 우세 / 직전 피격 / 직전 함락이면 aiExpeditionBlocked=true → AP 루프에서 원정 출진을 억제.
+    let aiExpeditionBlocked = false;   // v9.6.13: 원정군 방어 전환 (본진 방어 우선)
+    const aiExpBlockedSet = new Set();  // 억제된 원정 목표 (계측·로그용 · 성 id / 'march')
     aiLostStrategicSet = new Set();
     if (!isNeutralCap) {
       if (!state.aiStrategicHeld || typeof state.aiStrategicHeld !== 'object') state.aiStrategicHeld = {};
@@ -7923,10 +7926,107 @@ function endTurn() {
         const initOwnersS = (_scenDef && _scenDef.owners) || {};
         state.aiStrategicHeld[ai] = AI_STRATEGIC_NODE_IDS.filter(id => initOwnersS[id] === ai);
       }
-      aiNodes.forEach(n => { if (AI_STRATEGIC_NODE_IDS.indexOf(n.id) >= 0 && state.aiStrategicHeld[ai].indexOf(n.id) < 0) state.aiStrategicHeld[ai].push(n.id); });
+      // v9.6.13: 점유 이력에 핵심 거점 10곳(낙양·장안 포함) 기록 — 잃은 핵심 거점 함락 판정용 (수복 가산은 기존 요충지 8곳 그대로)
+      aiNodes.forEach(n => { if (AI_CORE_NODE_IDS.indexOf(n.id) >= 0 && state.aiStrategicHeld[ai].indexOf(n.id) < 0) state.aiStrategicHeld[ai].push(n.id); });
       const ownedEverS = state.aiStrategicHeld[ai];
       // 잃은 요충지 수복 가중은 주요 5개국·플레이어에게 빼앗긴 경우만 — 중립 소국(부여·왜·가야 등)에게 빼앗긴 요충지까지 긴급 수복 집결하지 않는다
       const isMajorFoeS = (o) => o === state.player || AI_STRATEGIC_MAJOR_FOES.indexOf(o) >= 0;
+      // v9.6.13: 핵심 거점 위협 잠재력 — 적 인접 병력이 최대 출진(90%)으로 올 때의 예상 공격력 (기존 72% 위협과 별도 · 주요 5개국·플레이어만)
+      const aiCoreThreatInfo = (node) => {
+        if (!node || node.owner !== ai) return null;
+        let worst = null, threat = 0;
+        getAdjacent(node.id).forEach(e => {
+          const nb = state.nodes.find(x => x.id === e.id);
+          if (!nb || nb.owner === ai) return;
+          if (!isMajorFoeS(nb.owner)) return;
+          if (hasTruce && nb.owner === state.player) return;
+          if (pactWith(nb.owner)) return;
+          const t = (nb.troops + nb.elite * 1.4) * FACTIONS[nb.owner].attackBonus * AI_EXPEDITION_ATTACK_POTENTIAL * capitalAtkMult(nb.owner);
+          if (t > threat) { worst = nb; threat = t; }
+        });
+        if (!worst || threat <= 0) return null;
+        const def = aiDefEst(node, worst);
+        const outmatched = threat >= def * AI_EXPEDITION_DEF_THREAT_RATIO;   // 적 인접 병력이 아군 수비 병력 대비 우세
+        const hitLast = Number(node.lastAttackedTurn) === state.turn - 1;    // 직전 턴 피격(위기 상태)
+        let need = 0;
+        if (outmatched || hitLast) {
+          const targetDef = threat * AI_EXPEDITION_DEF_TARGET_MULT;
+          if (targetDef > def) {
+            const baseDef = aiDefEst(Object.assign({}, node, { troops: 0, elite: 0, special: 0 }), worst);
+            const plusDef = aiDefEst(Object.assign({}, node, { troops: 100, elite: 0, special: 0 }), worst);
+            const perTroop = Math.max(0.01, (plusDef - baseDef) / 100);
+            need = Math.max(0, Math.ceil((targetDef - def) / perTroop));
+          }
+        }
+        return { node, worst, threat, def, outmatched, hitLast, need };
+      };
+      const aiCoreOwned = aiNodes.filter(n => AI_CORE_NODE_IDS.indexOf(n.id) >= 0 || (aiCapNode && n.id === aiCapNode.id));
+      const coreRiskMap = {};
+      aiCoreOwned.forEach(n => { const infoC = aiCoreThreatInfo(n); if (infoC) coreRiskMap[n.id] = infoC; });
+      // 직전 턴 핵심 거점 함락 (플레이어·주요 5개국에게 빼앗김 · 점유 이력 또는 정식 수도)
+      const coreLostLastTurn = AI_CORE_NODE_IDS.concat(aiCapId ? [aiCapId] : []).some(id => {
+        const n = state.nodes.find(x => x.id === id);
+        if (!n || n.owner === ai || !isMajorFoeS(n.owner)) return false;
+        if (Number(n.capturedTurn) !== state.turn - 1) return false;
+        if (hasTruce && n.owner === state.player) return false;
+        if (pactWith(n.owner)) return false;
+        return (aiCapId && id === aiCapId) || ownedEverS.indexOf(id) >= 0;
+      });
+      const coreOutmatched = Object.keys(coreRiskMap).some(id => coreRiskMap[id].outmatched);
+      const coreHitLast = Object.keys(coreRiskMap).some(id => coreRiskMap[id].hitLast);
+      aiExpeditionBlocked = coreOutmatched || coreHitLast || coreLostLastTurn;
+      if (aiExpeditionBlocked) {
+        AI_V814_STATS.expeditionDefenseTurns = (AI_V814_STATS.expeditionDefenseTurns || 0) + 1;
+        if (coreOutmatched) AI_V814_STATS.expDefOutmatched = (AI_V814_STATS.expDefOutmatched || 0) + 1;
+        if (coreHitLast) AI_V814_STATS.expDefHitLast = (AI_V814_STATS.expDefHitLast || 0) + 1;
+        if (coreLostLastTurn) AI_V814_STATS.expDefLost = (AI_V814_STATS.expDefLost || 0) + 1;
+      }
+
+      // ① 핵심 거점 위기 수비 집결 — 정식 수도(위 수도 보강 로직이 먼저 처리)는 제외 · 세력당 턴당 1곳 · 최대 80 · 출처 2곳.
+      //    기존 0.85 위협(72% 기준) + 새 우세(90% 잠재력)/직전 피격 기준 중 필요한 최소 병력을 합쳐 위협×1.15 목표까지 당긴다.
+      //    출처는 기존 aiPullTroopsFor 그대로 — 여유 병력 큰 아군 성(서주·업 같은 인접 후방 포함 · 후방 최소 잔류 55)에서 35% 상한.
+      const stratDefCands = aiCoreOwned
+        .filter(n => !(aiCapNode && aiCapNode.owner === ai && n.id === aiCapNode.id))
+        .map(n => {
+          const oldI = aiNodeRiskInfo(n, AI_STRATEGIC_DEF_THREAT_RATIO, AI_STRATEGIC_DEF_TARGET_MULT, true);
+          const coreI = coreRiskMap[n.id] || null;
+          const needOld = (oldI && oldI.atRisk) ? oldI.need : 0;
+          const needNew = coreI ? coreI.need : 0;
+          const need = Math.max(needOld, needNew);
+          const emergency = !!(coreI && (coreI.outmatched || coreI.hitLast));
+          const threatV = coreI && emergency ? coreI.threat : (oldI ? oldI.threat : 0);
+          const defV = coreI && emergency ? coreI.def : (oldI ? oldI.def : 1);
+          return { node: n, need, emergency, threat: threatV, def: defV, ratio: threatV / Math.max(1, defV) };
+        })
+        .filter(c => c.need > 0 && (c.emergency || c.ratio >= AI_STRATEGIC_DEF_THREAT_RATIO))
+        .sort((a, b) => ((b.emergency ? 1 : 0) - (a.emergency ? 1 : 0)) || (b.ratio - a.ratio));
+      let stratDefDone = 0;
+      for (const c of stratDefCands) {
+        if (stratDefDone >= AI_EXPEDITION_DEF_MAX_PER_TURN) break;
+        const movedS = aiPullTroopsFor([c.node], c.need, AI_EXPEDITION_DEF_MAX_SOURCES, AI_EXPEDITION_DEF_MAX_TRANSFER);
+        if (movedS > 0) {
+          stratDefDone += 1;
+          AI_V814_STATS.strategicGathers = (AI_V814_STATS.strategicGathers || 0) + 1;
+          AI_V814_STATS.strategicGatherTroops = (AI_V814_STATS.strategicGatherTroops || 0) + movedS;
+          AI_V814_STATS.lastStrategicGather = { ai, node: c.node.id, moved: movedS, threat: Math.round(c.threat), def: Math.round(c.def) };
+          if (c.emergency) {
+            const coreNow = coreRiskMap[c.node.id];
+            const reasonTxt = coreNow && coreNow.outmatched ? '위협 우세' : '직전 피격';
+            AI_V814_STATS.coreDefGathers = (AI_V814_STATS.coreDefGathers || 0) + 1;
+            AI_V814_STATS.coreDefGatherTroops = (AI_V814_STATS.coreDefGatherTroops || 0) + movedS;
+            AI_V814_STATS.lastCoreDefGather = { ai, node: c.node.id, moved: movedS, threat: Math.round(c.threat), def: Math.round(c.def), reason: reasonTxt };
+            addLog(`[🛡️ 요충지 수비 집결] ${aiName}이(가) ${c.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (원정 억제 · 핵심 거점 위협 대응)`, '');
+          } else {
+            addLog(`[🛡️ 요충지 수비 집결] ${aiName}이(가) ${c.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (전략 요충지 위협 대응)`, '');
+          }
+        }
+      }
+
+      // ==== 잃은 전략 요충지 수복 준비 (v9.6.11 · v9.6.13 완화: 최대 40 · 가산 +10 · 턴당 1곳) ====
+      //  · 시나리오 시작 때 아군 소유였거나 한 번이라도 점유한 요충지가 적 손에 넘어갔을 때:
+      //    인접 아군 전선 성(병력 65+)에 여유 병력을 모으고(최대 40 · 출처 2곳 · 턴당 1곳),
+      //    공격 목표 점수에 +10 (수도 수복 +30보다 낮고 일반 가점 +2~+10과 같은 급). 양도·화친·여제동맹 상대는 제외.
+      //  · 잃은 수도(aiCapId)는 위 수도 수복 로직이 담당하므로 제외.
       const lostStrats = AI_STRATEGIC_NODE_IDS.filter(id => {
         if (id === aiCapId) return false;
         if (ownedEverS.indexOf(id) < 0) return false;
@@ -8051,6 +8151,7 @@ function endTurn() {
           aiFronts.forEach(n => getAdjacent(n.id).forEach(e => {
             const tg = state.nodes.find(x => x.id === e.id);
             if (!tg || tg.owner === ai || seenJointTargets.has(tg.id)) return;
+            if (aiExpeditionBlocked && aiIsExpeditionAttack(n, tg, !!e.sea, false)) { aiExpBlockedSet.add(tg.id); return; }   // v9.6.13: 원정군 방어 전환 — 원정(해로·타 지역) 합동 선빵 억제
             if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return;
             if (hasTruce && tg.owner === state.player) return;
             if (aiCapLost && tg.id === aiCapId) return;   // v8.15: 잃은 수도는 합동 소모전(선빵) 대상 제외 — 예상 승산 1.02 이상일 때만 정면 수복
@@ -8093,6 +8194,7 @@ function endTurn() {
             .filter(x => {
               const n = x.node;
               if (n.owner === ai) return false;
+              if (aiExpeditionBlocked && aiIsExpeditionAttack(strong, n, x.sea, false)) { aiExpBlockedSet.add(n.id); return false; }   // v9.6.13: 원정군 방어 전환 — 원정 출진 억제
               if (n.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return false;
               if ((aiStrikesByTarget[n.id] || 0) >= aiStrikeCap) return false;   // v8.14: 성 기준 연타 상한
               const ratio = aiAtkEst(strong, n, x.sea) / Math.max(1, aiDefEst(n, strong));
@@ -8190,6 +8292,9 @@ function endTurn() {
           .filter(n => !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + n.elite) >= AI_MARCH_MIN_TROOPS)
           .filter(n => aiHop1Blocked.has(n.id) || (cityPopRoom(n) <= 0 && !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai; })))
           .sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5));
+        if (aiExpeditionBlocked) {
+          if (marchCands.length) aiExpBlockedSet.add('march');   // v9.6.13: 원정군 방어 전환 — 2칸 강행군(원정) 억제
+        } else {
         const aiPactIdxM = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
         const aiPactAllyM = aiPactIdxM >= 0 ? ((state.aiPacts[aiPactIdxM].a === ai) ? state.aiPacts[aiPactIdxM].b : state.aiPacts[aiPactIdxM].a) : null;
         const marchScore = (t) => {
@@ -8238,6 +8343,7 @@ function endTurn() {
           break;
         }
         if (acted) continue;
+        }
       }
 
       // (2-r) v9.6.8 (40차 패치): AI 소모 공격(타격 후 회군) — 플레이어와 같은 규칙(AP 1 · 회군 손실 12% · 같은 성 3턴 면역 · 점령 보상 없음).
@@ -8260,6 +8366,7 @@ function endTurn() {
           for (const e of getAdjacent(strong.id)) {
             const tg = state.nodes.find(n => n.id === e.id);
             if (!tg || tg.owner === ai) continue;
+            if (aiExpeditionBlocked && aiIsExpeditionAttack(strong, tg, !!e.sea, false)) { aiExpBlockedSet.add(tg.id); continue; }   // v9.6.13: 원정군 방어 전환 — 원정 소모 공격 억제
             if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') continue;
             if (hasTruce && tg.owner === state.player) continue;
             if (inCoalition && !(tg.owner === state.player || !AI_MARCH_FACTIONS.includes(tg.owner))) continue;
@@ -8411,6 +8518,12 @@ function endTurn() {
       }
 
       if (!acted) break;
+    }
+    // v9.6.13: 원정군 방어 전환 계측·로그 — 이번 턴에 억제된 원정 목표가 있을 때만 1줄
+    if (aiExpBlockedSet.size > 0) {
+      AI_V814_STATS.expeditionBlockedTargets = (AI_V814_STATS.expeditionBlockedTargets || 0) + aiExpBlockedSet.size;
+      const blkNames = [...aiExpBlockedSet].map(id => id === 'march' ? '강행군' : ((state.nodes.find(x => x.id === id) || {}).name || id)).join('·');
+      addLog(`[🛡️ 원정군 방어 전환] ${aiName} — 핵심 거점 위협으로 원정 억제 (${blkNames}) · 수비 우선`, '');
     }
     if (!aiLogisticsDone) runAiLogistics();
     // 10차 패치: AI 턴 말미 — 해금된 다음 단계 정책을 국고(비용+예비금 40) 충분할 때 성향(atk/def/eco/dip)대로 채택
