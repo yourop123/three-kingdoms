@@ -1100,6 +1100,14 @@ body.tk-drawer-open .tk-drawer {
 }
 .tk-fab #act-attack:active, .tk-fab #act-end-turn:active { transform: scale(0.97); }
 .tk-fab #act-attack:disabled, .tk-fab #act-end-turn:disabled { opacity: 0.5; }
+/* v9.6.12 (45차 패치): 클리어/게임 종료 후 둘러보기 — 출진·턴 종료 자리에 새 시나리오 시작 버튼 하나만 표시 */
+.tk-fab #btn-gameover-restart {
+  pointer-events: auto; flex: 1 1 100%; width: 100%; min-height: 48px; padding: 0 16px;
+  border-radius: 14px; font-weight: 800; font-size: 0.92rem; line-height: 1.2;
+  background: linear-gradient(180deg, #8a6623 0%, #664915 100%); border: 1px solid #c79a3d; color: #fff3d1;
+  box-shadow: 0 8px 20px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.tk-fab #btn-gameover-restart:active { transform: scale(0.97); }
 
 /* ── UI 숨김(몰입) 모드 ── */
 #btn-exit-focus { display: none; }
@@ -1534,6 +1542,8 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
     <div class="tk-fixed-actions" id="tk-fixed-actions">
       <button class="btn btn-primary" id="act-attack">인접 거점 출진</button>
       <button class="btn btn-primary" id="act-end-turn">턴 종료 ▷</button>
+      <!-- v9.6.12 (45차 패치): 게임 종료(클리어·멸망) 후 둘러보기 중에는 행동 버튼 대신 새 시나리오 시작 버튼만 표시 -->
+      <button class="btn btn-primary hidden" id="btn-gameover-restart" type="button">🏆 게임 종료 — 새 시나리오 시작</button>
     </div>
   </div>
 
@@ -1581,7 +1591,9 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
   <div class="modal" style="text-align:center;">
     <h2 id="end-title">천하 통일!</h2>
     <p id="end-desc" style="font-size:0.92rem;color:var(--muted);line-height:1.5;"></p>
-    <button class="btn btn-primary" id="btn-restart" style="width:100%;margin-top:12px;">새 시나리오 시작</button>
+    <!-- v9.6.12 (45차 패치): 클리어/게임 종료 후에도 지도와 전황 로그를 자유롭게 둘러볼 수 있다 -->
+    <button class="btn" id="btn-end-tour" type="button" style="width:100%;margin-top:12px;">🗺️ 지도·로그 둘러보기</button>
+    <button class="btn btn-primary" id="btn-restart" style="width:100%;margin-top:8px;">새 시나리오 시작</button>
   </div>
 </div>
 
@@ -2181,6 +2193,7 @@ function getPendingPolicyChoices(fid) {
 // 플레이어 정책 채택 — 유레카 조건 충족·금 충분 시 소액 금만 차감(AP 0), 한 번 선택하면 변경 불가
 function choosePolicy(key, opt) {
   if (!state || !POLICY_DEFS[key] || (opt !== 'A' && opt !== 'B')) return false;
+  if (tkEndTourLocked()) return false;   // v9.6.12: 게임 종료(둘러보기) 중에는 정책을 고를 수 없다
   ensurePolicies();
   const def = POLICY_DEFS[key];
   if (getPolicyChoice(state.player, key)) {
@@ -3128,6 +3141,11 @@ function loadState() {
       // 10차 패치 세이브 하위호환: 정책 선택·누적 카운터가 없는 구 세이브는 빈 객체로 시작 (로드 뒤 ensurePolicies()가 항목을 채운다)
       if (!parsed.policies || typeof parsed.policies !== 'object' || Array.isArray(parsed.policies)) parsed.policies = {};
       if (!parsed.policyStats || typeof parsed.policyStats !== 'object' || Array.isArray(parsed.policyStats)) parsed.policyStats = {};
+      // v9.6.12 세이브 호환: 게임 종료·둘러보기 상태가 없는 구 세이브
+      if (parsed.gameOver === undefined) parsed.gameOver = false;
+      if (parsed.endTour === undefined) parsed.endTour = false;
+      if (parsed.endTitle === undefined) parsed.endTitle = '';
+      if (parsed.endDesc === undefined) parsed.endDesc = '';
       // v8.0 세이브 호환: cityPopCap·devCount가 없는 구 세이브도 등급 기본값/시작 병력×1.5로 안전 초기화
       ensureCityPopCaps(parsed);
       // v8.2 세이브 호환: 진형·공성 병기·화친·분기형 대업 필드를 안전하게 채운다
@@ -3311,6 +3329,7 @@ function startNewGame(scenId, facId) {
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
     pact: null, pactCooldown: {}, pactBan: {}, diploPenaltyTurns: 0, gayaTradeCooldown: 0, aiPactOfferCooldown: 0,
     najeAllianceActive: false, najeAllianceStartTurn: 7, najeAllianceCount: 0,
+    gameOver: false, endTour: false, endTitle: '', endDesc: '',   // v9.6.12: 게임 종료(클리어·멸망) · 둘러보기 상태
     nodes, logs: []
   };
   ensureAiGold();
@@ -5303,6 +5322,7 @@ function render() {
   // v9.0: HUD·로그 토스트 높이가 바뀌면 서랍·툴바 위치 변수(--tk-hud-b · --tk-top-cut)를 다시 잡는다
   if (typeof syncTkLayout === 'function') syncTkLayout();
   checkVictory();
+  applyGameOverUi();   // v9.6.12: 게임 종료(둘러보기) 상태면 행동 버튼 비활성·새 시나리오 버튼 표시
 }
 
 function checkVictory() {
@@ -5330,9 +5350,94 @@ function checkVictory() {
 }
 
 function showEnd(title, desc) {
+  if (!state) return;
+  // v9.6.12: 둘러보기 중에는 종료 모달을 다시 띄우지 않는다 — 지도·로그를 계속 볼 수 있게
+  if (state.gameOver && state.endTour) return;
+  state.gameOver = true;
+  state.endTitle = title;
+  state.endDesc = desc;
   document.getElementById('end-title').textContent = title;
   document.getElementById('end-desc').textContent = desc;
   document.getElementById('end-overlay').classList.remove('hidden');
+  applyGameOverUi();
+}
+
+// ==== v9.6.12 (45차 패치): 클리어/게임 종료 후 지도·로그 둘러보기 ====
+//  · 종료 모달의 [🗺️ 지도·로그 둘러보기] → 모달만 닫고 state.gameOver 유지 · endTour = true
+//  · 행동 버튼(군사·내정·출진·턴 종료·행정·외교·대업·정책)은 모두 비활성 — 지도(줌·드래그·거점 클릭 정보)·전황 로그만 열람
+//  · 출진·턴 종료 자리(FAB)에는 [🏆 게임 종료 — 새 시나리오 시작] 버튼 하나만 표시
+const TK_ACTION_BTN_IDS = [
+  'act-attack', 'act-end-turn',
+  'act-recruit', 'act-elite', 'act-special', 'act-transfer', 'act-retreat',
+  'act-unittype', 'act-form-shield', 'act-form-volley', 'act-form-charge',
+  'act-militia', 'act-mass-recruit', 'act-mercenary',
+  'act-develop', 'act-fortify', 'act-general', 'act-swap-general', 'act-siege', 'act-siegegear',
+  'act-extra-ap', 'act-warchest', 'act-tax-heavy', 'act-tax-light', 'act-security', 'act-noble',
+  'act-diplomacy', 'act-south-china', 'act-wa', 'act-tamna', 'act-split-coalition', 'act-vassal'
+];
+const TK_GAME_OVER_BTN_LABEL = '🏆 게임 종료 — 새 시나리오 시작';
+// 둘러보기(종료 모달을 닫고 지도·로그만 보는 상태)에서는 플레이 행동을 모두 잠그다
+function tkEndTourLocked() { return !!(state && state.gameOver && state.endTour); }
+function applyGameOverUi() {
+  const over = !!(state && state.gameOver);
+  const stage = document.getElementById('stage-root');
+  if (stage) stage.classList.toggle('is-game-over', over);
+  const fixed = document.getElementById('tk-fixed-actions');
+  if (fixed) fixed.classList.toggle('is-game-over', over);
+  const attackBtn = document.getElementById('act-attack');
+  const endTurnBtn = document.getElementById('act-end-turn');
+  if (attackBtn) attackBtn.classList.toggle('hidden', over);
+  if (endTurnBtn) endTurnBtn.classList.toggle('hidden', over);
+  const restartBtn = document.getElementById('btn-gameover-restart');
+  if (restartBtn) {
+    restartBtn.classList.toggle('hidden', !over);
+    restartBtn.textContent = TK_GAME_OVER_BTN_LABEL;
+    if (over && state) restartBtn.title = (state.endTitle ? `${state.endTitle} · ` : '') + '새 시나리오를 시작합니다';
+  }
+  if (over) {
+    TK_ACTION_BTN_IDS.forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.disabled = true;
+      if (b.setAttribute) b.setAttribute('aria-disabled', 'true');
+    });
+    // 서랍 안의 동적 버튼(대업·정책·화친·패권 등)도 실제 브라우저에서는 일괄 비활성
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('#command-panel .btn, #command-panel .policy-opt, #command-panel .hg-chip, #command-panel .hg-sel').forEach(b => {
+        b.disabled = true;
+        if (b.setAttribute) b.setAttribute('aria-disabled', 'true');
+      });
+    }
+  } else {
+    // 새 게임 시작 등으로 게임 종료가 풀리면 턴 종료 버튼을 다시 살린다 (나머지 disabled 는 render()가 계산)
+    if (endTurnBtn) endTurnBtn.disabled = false;
+    TK_ACTION_BTN_IDS.forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      if (typeof b.removeAttribute === 'function') b.removeAttribute('aria-disabled');
+      else if (b.setAttribute) b.setAttribute('aria-disabled', 'false');
+    });
+  }
+}
+
+// 종료 모달의 [🗺️ 지도·로그 둘러보기] — 모달만 닫고 끝난 판을 그대로 열람
+function enterEndTour() {
+  if (!state || !state.gameOver) return;
+  state.endTour = true;
+  document.getElementById('end-overlay').classList.add('hidden');
+  saveState();
+  applyGameOverUi();
+  if (typeof syncTkBackGuard === 'function') syncTkBackGuard();
+}
+
+// [새 시나리오 시작] · FAB [🏆 게임 종료 — 새 시나리오 시작] · HUD ↻ 공용 — 시작 화면을 연다
+function openSetupForNewGame() {
+  if (typeof closeTkDrawer === 'function') closeTkDrawer();
+  if (typeof closeLogPanel === 'function') closeLogPanel();
+  if (typeof closeTkLegend === 'function') closeTkLegend();
+  renderSetup();
+  document.getElementById('end-overlay').classList.add('hidden');
+  document.getElementById('setup-overlay').classList.remove('hidden');
 }
 
 // ==== 31차 패치 (v9.5): 출진 병력 비율 3단 프리셋 (50% 절반 / 75% 표준 / 90% 총공격) ====
@@ -5505,6 +5610,7 @@ function deployReservedGenerals(fid) {
 // 거점 철수 실행 — 플레이어·AI 공용 (상태만 바꾸고 로그를 남긴다 · 렌더·저장은 호출부에서). 실패 시 null
 function performRetreat(node, dest, factionId) {
   if (!state || !node || !dest) return null;
+  if (tkEndTourLocked()) return null;   // v9.6.12: 게임 종료(둘러보기) 중에는 철수할 수 없다
   const fid = factionId || state.player;
   const isPlayer = fid === state.player;
   if (retreatBlockReason(node, fid)) return null;
@@ -5676,6 +5782,7 @@ function renderAttackObjectiveBar(selectedMode, cooldownLeft, onPick) {
 }
 
 function showPoliticalEvent(title, desc, choices, opts) {
+  if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 어떤 선택 모달도 열지 않는다
   opts = opts || {};
   document.getElementById('ev-title').textContent = title;
   document.getElementById('ev-desc').textContent = desc;
@@ -5868,6 +5975,7 @@ function doAttack(target) {
 }
 
 function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
+  if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 출진할 수 없다
   if (state.ap < apCost) {
     addLog(`강행군 우회 출진에는 행동력 ${apCost}이 필요합니다!`, 'bad');
     render();
@@ -6792,6 +6900,7 @@ function adminStatusText() {
 }
 
 function endTurn() {
+  if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 턴을 넘길 수 없다
   state.prevPowerRanks = snapshotPowerRanks();   // 이번 턴 종료 전 국력 순위 스냅샷 (다음 렌더에서 ▲▼ 비교)
   state.turn += 1;
   // v9.6.8: 만료된 소모 공격 면역 정리 (raidCooldownLeft 로도 판정하지만 세이브를 깔끔하게 유지)
@@ -8689,6 +8798,7 @@ if (siegeGearBtn) siegeGearBtn.onclick = showSiegeGearModal;
 
 function startGreatProject(pid) {
   if (!state || state.activeProject) return;
+  if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 대업을 시작할 수 없다
   ensureGreatProjects(state);
   const list = GREAT_PROJECTS[state.player] || [];
   const done = new Set(state.completedProjects || []);
@@ -9577,10 +9687,12 @@ function toggleMapFocusMode(force) {
 document.getElementById('btn-fullscreen').onclick = () => toggleMapFocusMode();
 document.getElementById('btn-exit-focus').onclick = () => toggleMapFocusMode(false);
 
-document.getElementById('btn-new-game').onclick = () => { if (typeof closeTkDrawer === 'function') closeTkDrawer(); if (typeof closeLogPanel === 'function') closeLogPanel(); if (typeof closeTkLegend === 'function') closeTkLegend(); renderSetup(); document.getElementById('setup-overlay').classList.remove('hidden'); };
+document.getElementById('btn-new-game').onclick = openSetupForNewGame;
 document.getElementById('btn-challenge-toggle').onclick = () => { setupChallengeMode = !setupChallengeMode; renderSetup(); };   // v9.6.6: 전 시대 자유 선택(챌린지) 토글
 document.getElementById('btn-start-game').onclick = () => { if (selectedScenarioId) startNewGame(selectedScenarioId, selectedFactionId); };
-document.getElementById('btn-restart').onclick = () => { if (typeof closeTkDrawer === 'function') closeTkDrawer(); if (typeof closeLogPanel === 'function') closeLogPanel(); if (typeof closeTkLegend === 'function') closeTkLegend(); renderSetup(); document.getElementById('end-overlay').classList.add('hidden'); document.getElementById('setup-overlay').classList.remove('hidden'); };
+document.getElementById('btn-restart').onclick = openSetupForNewGame;
+document.getElementById('btn-end-tour').onclick = enterEndTour;   // v9.6.12: 종료 모달 → 지도·로그 둘러보기
+document.getElementById('btn-gameover-restart').onclick = openSetupForNewGame;   // v9.6.12: 둘러보기 중 새 시나리오 시작
 
 // ==== v9.0: 지도 중심 풀스크린 — cover 배율 정규화 · 가시 영역 자동 팬 · 서랍/로그/범례 ====
 let mapScale = 1, mapTx = 0, mapTy = 0, mapMoved = false;
