@@ -246,6 +246,22 @@ canvas#map-geo-label, canvas#map-node-label {
 }
 canvas#map-geo-label { z-index: 2; }
 canvas#map-node-label { z-index: 4; }
+/* ==== 47차 패치 (v9.7a): 지도 위 군사 이동·타격·점령 연출 레이어 ====
+   #map-stage 안에 두어 줌·드래그 transform 을 그대로 따라가고, pointer-events:none 로 입력을 막지 않는다.
+   애니메이션은 JS rAF 가 transform·opacity·r 만 가벼운 속성으로 갱신한다. */
+svg.tk-fx-layer {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5;
+  pointer-events: none; overflow: visible; display: block;
+  color-scheme: dark; forced-color-adjust: none;
+}
+svg.tk-fx-layer text {
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  pointer-events: none; user-select: none;
+}
+.hud-ic#btn-fx-toggle { font-size: 17px; }
+.hud-ic#btn-fx-toggle[aria-pressed="false"] {
+  opacity: .5; filter: grayscale(1); border-color: rgba(96,80,60,.5);
+}
 .node-group { cursor: pointer; }
 .node-group:hover .node-shape { stroke: #ffffff; stroke-width: 2.5; }
 
@@ -1257,6 +1273,8 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
       <canvas id="map-geo-label" width="3000" height="1686" aria-hidden="true" style="z-index:2;"></canvas>
       <svg class="map-svg" id="map-svg" viewBox="0 0 1000 562" style="position:absolute;inset:0;width:100%;height:100%;z-index:3;"></svg>
       <canvas id="map-node-label" width="3000" height="1686" aria-hidden="true" style="z-index:4;"></canvas>
+      <!-- v9.7a (47차 패치): 지도 위 군사 이동·타격·점령 연출 레이어 — pointer-events:none 경량 SVG (viewBox 1000×562 · z5) -->
+      <svg class="tk-fx-layer" id="tk-fx-layer" viewBox="0 0 1000 562" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;"></svg>
     </div>
     <div class="map-shade" aria-hidden="true"></div>
   </div>
@@ -1281,6 +1299,7 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
     <span class="hud-sr" aria-hidden="true"><span id="scenario-label"></span><span id="faction-subtitle"></span><span id="ui-turn">1</span></span>
     <span class="hud-spacer" aria-hidden="true"></span>
     <span class="hud-icons">
+      <button class="hud-ic" id="btn-fx-toggle" type="button" aria-pressed="true" aria-label="지도 연출 켜기/끄기" title="지도 이동·타격·점령 연출 켜기/끄기 (지금: ON)">🎬</button>
       <button class="hud-ic" id="btn-fullscreen" type="button" aria-label="전체화면 · UI 숨김 모드" title="전체화면 · UI 숨김(몰입) 모드">⛶</button>
       <button class="hud-ic" id="btn-new-game" type="button" aria-label="새 게임" title="새 게임">↻</button>
     </span>
@@ -1556,7 +1575,7 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
   <div class="modal">
     <h2>삼국 패권전 시작</h2>
     <div class="setup-guide" id="setup-guide">
-      <p>🎯 <b>승리 목표</b> — 한반도·요동 24개 성을 모두 장악(삼국 통일)하거나, 장안·낙양 점령·화북 항복으로 중원을 제패하세요. 중원 제패는 평양성 또는 한강 보유가 함께 필요합니다.</p>
+      <p>🎯 <b>승리 목표</b> — 한반도·요동 24개 성을 모두 장악(삼국 통일)하거나, <b>동북아 제패</b>: 평양성 또는 한강 중 1곳을 확보하고 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)을 점령하세요.</p>
       <p>🏯 <b>거점을 누르면</b> 명령 서랍에서 징병·내정·수송을 하고, 화면 아래 <b>출진</b>·<b>턴 종료</b>로 공격과 턴 넘기기를 합니다.</p>
       <p>🗺️ <b>지도</b>는 두 손가락으로 확대·축소, 한 손가락으로 드래그, 빈 곳을 탭하면 열린 창이 닫힙니다.</p>
     </div>
@@ -1677,6 +1696,43 @@ function hasKoreaCore(factionId) {
   const py = state.nodes.find(n => n.id === 'pyongyang');
   const hg = state.nodes.find(n => n.id === 'hangang');
   return !!((py && py.owner === factionId) || (hg && hg.owner === factionId));
+}
+
+// ==== 47차 패치 (v9.7a): 승리 조건 「중원 제패」 → 「동북아 제패」 개편 ====
+//  · 평양성(pyongyang) 또는 한강(hangang) 중 1곳 이상 확보 (기존 hasKoreaCore 그대로)
+//  · 대륙 핵심 4거점 중 3곳 이상 점령 — 단, 낙양(luoyang) 또는 장안(changan) 중 최소 1곳 필수
+//    - 5c_early / 4c / 6c: 업(ye)·건강(jiankang)·낙양(luoyang)·장안(changan)
+//    - 5c(장수왕 편): 평성(pingcheng)·건강(jiankang)·낙양(luoyang)·장안(changan)
+//  · 기존 화북 정권 항복(chinaSurrendered) 즉시 승리 우회는 제거 — 항복 시 남은 중국 거점을 넘겨받고,
+//    승리 판정은 오직 이 조건(거점 소유)으로만 한다.
+const EAST_ASIA_HEGEMONY_NEED = 3;
+const EAST_ASIA_HEGEMONY_CAP_IDS = ['luoyang', 'changan'];
+const EAST_ASIA_HEGEMONY_CORES = {
+  '4c': ['ye', 'jiankang', 'luoyang', 'changan'],
+  '5c_early': ['ye', 'jiankang', 'luoyang', 'changan'],
+  '5c': ['pingcheng', 'jiankang', 'luoyang', 'changan'],
+  '6c': ['ye', 'jiankang', 'luoyang', 'changan']
+};
+const EAST_ASIA_HEGEMONY_DEFAULT_CORES = ['ye', 'jiankang', 'luoyang', 'changan'];
+function eastAsiaCoreIds(scenarioId) {
+  const sid = scenarioId || (state && state.scenarioId) || '';
+  return (EAST_ASIA_HEGEMONY_CORES[sid] || EAST_ASIA_HEGEMONY_DEFAULT_CORES).slice();
+}
+function eastAsiaCoreNote(scenarioId) {
+  const nm = id => { const b = BASE_NODES.find(n => n.id === id); return b ? b.name.replace(/\(.*\)$/, '') : id; };
+  return eastAsiaCoreIds(scenarioId).map(nm).join('·');
+}
+function getEastAsiaHegemonyStatus(factionId) {
+  const fid = factionId || (state && state.player);
+  const coreIds = eastAsiaCoreIds();
+  const out = { coreIds, heldIds: [], heldCount: 0, need: EAST_ASIA_HEGEMONY_NEED, capHeld: false, koreaCore: false, achieved: false };
+  if (!state || !fid) return out;
+  coreIds.forEach(id => { const n = state.nodes.find(x => x.id === id); if (n && n.owner === fid) out.heldIds.push(id); });
+  out.heldCount = out.heldIds.length;
+  out.capHeld = out.heldIds.indexOf('luoyang') >= 0 || out.heldIds.indexOf('changan') >= 0;
+  out.koreaCore = hasKoreaCore(fid);
+  out.achieved = out.koreaCore && out.capHeld && out.heldCount >= out.need;
+  return out;
 }
 
 // ==== 4차 패치 상수 (자원 기반 AI 징병 · 점령 직후 방어 보너스 · 내분 쿨타임) ====
@@ -3349,6 +3405,7 @@ function startNewGame(scenId, facId) {
   if (typeof resetProjAcc === 'function') resetProjAcc();
   if (typeof resetHangangAcc === 'function') resetHangangAcc();   // v8.4: 새 게임 — 한강·승리 조건 아코디언도 접힘으로
   if (typeof resetEraQuestList === 'function') resetEraQuestList();   // v8.9: 새 게임 — 시대 퀘스트 전체 보기는 접힘으로
+  if (typeof tkFxSkip === 'function') tkFxSkip();   // v9.7a: 새 게임 — 남아 있던 지도 연출 대기열 정리
 
   if (scenId === '5c') {
     addLog(facId === 'goguryeo'
@@ -3906,6 +3963,256 @@ function drawGeography(svg) {
   });
   renderMapLabelLayer('geo', geoLabels, { zoomedOut: isZoomedOut, geoCap: _geoCap });
 }
+
+// ==== 47차 패치 (v9.7a): 지도 위 군사 이동·타격·점령 연출 (경량 SVG · 비차단) ====
+//  · 원칙: 전투 계산식·수치·봇 로직은 그대로 두고, 기존 #map-stage 좌표계(viewBox 1000×562) 위에
+//    pointer-events:none 인 SVG 레이어(#tk-fx-layer, z5)를 하나 더 둔다.
+//  · 게임 상태는 즉시(동기) 반영되고, 연출은 대기열(tkFxQueue)에 쌓여 rAF 가 transform·opacity·r 만 갱신한다.
+//  · 이동(0.54초) → 도착 섬광·피해 숫자 팝업 → (점령 시) 강조 펄스·깃발. 지도/화면 탭 = tkFxSkip() 즉시 건너뛰기.
+//  · 토글(#btn-fx-toggle · localStorage 'tk_fx_enabled') OFF 또는 저사양/자동 테스트 환경에서는 재생하지 않고 진행을 막지 않는다.
+const TK_FX_MOVE_MS = 540;        // 출발 성 → 도착 성 이동 시간 (0.5~0.6초)
+const TK_FX_HIT_MS = 430;         // 도착 섬광 + 피해 숫자 팝업
+const TK_FX_CAPTURE_MS = 560;     // 점령 강조 펄스·깃발 문구
+const TK_FX_QUEUE_MAX = 8;        // 대기열 상한 — 초과분은 버리고 버린 수를 계측(AI 턴이 느려지지 않게)
+const TK_FX_STORAGE_KEY = 'tk_fx_enabled';
+let tkFxEnabled = true;
+let tkFxQueue = [];
+let tkFxActive = null;
+let tkFxRafId = 0;
+const tkFxStats = { enqueued: 0, played: 0, skipped: 0, dropped: 0 };
+
+function tkFxPrefLoad() {
+  try { if (typeof localStorage !== 'undefined' && localStorage.getItem(TK_FX_STORAGE_KEY) === '0') tkFxEnabled = false; } catch (e) {}
+}
+function tkFxPrefSave() {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(TK_FX_STORAGE_KEY, tkFxEnabled ? '1' : '0'); } catch (e) {}
+}
+function tkFxIsPlaying() { return !!tkFxActive || tkFxQueue.length > 0; }
+function tkFxQueueLength() { return tkFxQueue.length; }
+function tkFxActiveEvent() { return tkFxActive ? tkFxActive.ev : null; }
+function tkFxGetStats() {
+  return { enabled: tkFxEnabled, active: !!tkFxActive, queue: tkFxQueue.length, phase: tkFxActive ? tkFxActive.phase : null,
+    enqueued: tkFxStats.enqueued, played: tkFxStats.played, skipped: tkFxStats.skipped, dropped: tkFxStats.dropped };
+}
+function tkFxLayer() { return document.getElementById('tk-fx-layer'); }
+function tkFxEl(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) Object.keys(attrs).forEach(k => el.setAttribute(k, String(attrs[k])));
+  return el;
+}
+function tkFxNodeXY(id) {
+  if (!state || !state.nodes) return null;
+  const n = state.nodes.find(x => x.id === id);
+  return n ? { x: Number(n.x) || 0, y: Number(n.y) || 0 } : null;
+}
+function tkFxSyncToggle() {
+  const btn = document.getElementById('btn-fx-toggle');
+  if (!btn) return;
+  btn.textContent = tkFxEnabled ? '🎬' : '⛔';
+  btn.setAttribute('aria-pressed', tkFxEnabled ? 'true' : 'false');
+  btn.setAttribute('title', tkFxEnabled ? '지도 이동·타격·점령 연출 끄기 (지금: ON)' : '지도 이동·타격·점령 연출 켜기 (지금: OFF)');
+}
+function tkFxSetEnabled(on) {
+  tkFxEnabled = !!on;
+  tkFxPrefSave();
+  if (!tkFxEnabled) tkFxSkip();
+  tkFxSyncToggle();
+  return tkFxEnabled;
+}
+function tkFxToggle() { return tkFxSetEnabled(!tkFxEnabled); }
+
+// 연출 1건을 대기열에 넣는다 — ev: { kind:'attack'|'raid'|'transfer', fromId, toId, color, sea, dmg(내부 수치), captured, failed, troopText, popup }
+function tkFxEnqueue(ev) {
+  if (!ev || !tkFxEnabled) return false;
+  const a = tkFxNodeXY(ev.fromId), b = tkFxNodeXY(ev.toId);
+  if (!a || !b) return false;
+  if (tkFxQueue.length >= TK_FX_QUEUE_MAX) { tkFxStats.dropped += 1; return false; }
+  const item = {
+    kind: ev.kind || 'attack', fromId: ev.fromId, toId: ev.toId,
+    color: ev.color || '#f4d35e', sea: !!ev.sea, captured: !!ev.captured, failed: !!ev.failed,
+    dmg: Math.max(0, Number(ev.dmg) || 0),
+    troopText: (ev.troopText === undefined || ev.troopText === null) ? '' : String(ev.troopText),
+    popup: (ev.popup === undefined || ev.popup === null) ? '' : String(ev.popup),
+    x1: a.x, y1: a.y, x2: b.x, y2: b.y
+  };
+  tkFxQueue.push(item);
+  tkFxStats.enqueued += 1;
+  if (!tkFxActive) tkFxStartNext();
+  return true;
+}
+
+function tkFxCancelRaf() {
+  if (tkFxRafId) { try { cancelAnimationFrame(tkFxRafId); } catch (e) {} tkFxRafId = 0; }
+}
+function tkFxSchedule() {
+  if (tkFxRafId) return;
+  if (typeof requestAnimationFrame !== 'function') return;
+  tkFxRafId = requestAnimationFrame(tkFxFrame);
+}
+function tkFxFrame(ts) {
+  tkFxRafId = 0;
+  if (!tkFxActive) return;
+  tkFxStep(typeof ts === 'number' ? ts : Date.now());
+  if (tkFxActive) tkFxSchedule();
+}
+
+// 대기열에서 다음 1건을 꺼내 DOM을 만들고 rAF 루프 시작 (t0 는 첫 tkFxStep 에서 기록)
+function tkFxStartNext() {
+  tkFxCancelRaf();
+  tkFxActive = null;
+  const layer = tkFxLayer();
+  if (layer) layer.innerHTML = '';
+  if (!tkFxEnabled || !tkFxQueue.length) return false;
+  const ev = tkFxQueue.shift();
+  tkFxActive = { ev: ev, t0: null, phase: 'move', els: {} };
+  tkFxBuildDom(tkFxActive, layer);
+  tkFxSchedule();
+  return true;
+}
+
+function tkFxBuildDom(a, layer) {
+  const ev = a.ev;
+  a.els = {};
+  if (!layer) return;
+  // ① 경로선(점선 펄스) + 방향 화살촉
+  const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1;
+  const len = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+  const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const line = tkFxEl('line', { class: 'tk-fx-path', x1: ev.x1.toFixed(1), y1: ev.y1.toFixed(1), x2: ev.x2.toFixed(1), y2: ev.y2.toFixed(1),
+    stroke: ev.color, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-opacity': 0.85, 'stroke-dasharray': '7 6' });
+  layer.appendChild(line);
+  const tipX = ev.x2 - ux * 12, tipY = ev.y2 - uy * 12;
+  const arrow = tkFxEl('polygon', { class: 'tk-fx-arrow', fill: ev.color, opacity: 0.95,
+    points: `${(tipX + ux * 6).toFixed(1)},${(tipY + uy * 6).toFixed(1)} ${(tipX - ux * 5 + nx * 4.6).toFixed(1)},${(tipY - uy * 5 + ny * 4.6).toFixed(1)} ${(tipX - ux * 5 - nx * 4.6).toFixed(1)},${(tipY - uy * 5 - ny * 4.6).toFixed(1)}` });
+  layer.appendChild(arrow);
+  // ② 이동 병력 마커 — 병종 점(색) + 깃발 점(흰 원) + 병력 수 칩
+  const mover = tkFxEl('g', { class: 'tk-fx-mover', transform: `translate(${ev.x1.toFixed(1)},${ev.y1.toFixed(1)})` });
+  mover.appendChild(tkFxEl('circle', { class: 'tk-fx-unit-dot', r: 6.5, fill: ev.color, stroke: '#241a10', 'stroke-width': 1.8 }));
+  mover.appendChild(tkFxEl('circle', { class: 'tk-fx-unit-flag', cx: -5.5, cy: -5.5, r: 2.6, fill: '#fff7d6', stroke: '#241a10', 'stroke-width': 1.2 }));
+  if (ev.troopText) {
+    mover.appendChild(tkFxEl('rect', { class: 'tk-fx-unit-bg', x: -20, y: 8.5, width: 40, height: 12.5, rx: 3.5, fill: 'rgba(18,14,10,0.86)', stroke: ev.color, 'stroke-width': 1 }));
+    const tt = tkFxEl('text', { class: 'tk-fx-unit-txt', x: 0, y: 18, 'text-anchor': 'middle', 'font-size': 8.4, 'font-weight': 800, fill: '#fff7d6' });
+    tt.textContent = ev.troopText;
+    mover.appendChild(tt);
+  }
+  layer.appendChild(mover);
+  // ③ 도착 섬광·충격 링
+  const flash = tkFxEl('circle', { class: 'tk-fx-flash', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 10, fill: '#fff3c4', opacity: 0 });
+  const burst = tkFxEl('circle', { class: 'tk-fx-burst', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 6, fill: 'none', stroke: ev.failed ? '#ff8b7a' : '#ffd66b', 'stroke-width': 3, opacity: 0 });
+  layer.appendChild(flash);
+  layer.appendChild(burst);
+  // ④ 피해 숫자(-600 등) · 수송 도착 수치(+400) 팝업 — 외곽선 텍스트와 본문 텍스트 2레이어(paint-order 미지원 대비)
+  const popup = tkFxEl('g', { class: 'tk-fx-popup', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${(ev.y2 - 16).toFixed(1)})` });
+  let popupTxt = '', popupFill = '#ff7b6e';
+  if (ev.kind === 'transfer') { popupTxt = ev.popup || (ev.troopText ? '+' + ev.troopText : ''); popupFill = '#9be08f'; }
+  else if (ev.dmg > 0) { popupTxt = '-' + fmtTroops(ev.dmg); popupFill = ev.failed ? '#ffb199' : '#ff7b6e'; }
+  if (popupTxt) {
+    const ps = tkFxEl('text', { class: 'tk-fx-popup-stroke', x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 900, fill: 'none', stroke: '#1a140e', 'stroke-width': 3.4, 'stroke-linejoin': 'round' });
+    ps.textContent = popupTxt;
+    const pt = tkFxEl('text', { class: 'tk-fx-popup-txt', x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 900, fill: popupFill });
+    pt.textContent = popupTxt;
+    popup.appendChild(ps); popup.appendChild(pt);
+  }
+  layer.appendChild(popup);
+  a.els.popupTxt = popupTxt;
+  // ⑤ 점령 강조 펄스 + 깃발 문구
+  let capRing = null, capTxt = null;
+  if (ev.captured) {
+    capRing = tkFxEl('circle', { class: 'tk-fx-capture-ring', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 12, fill: 'none', stroke: '#f4d35e', 'stroke-width': 3.4, opacity: 0 });
+    layer.appendChild(capRing);
+    capTxt = tkFxEl('g', { class: 'tk-fx-capture-txt', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${(ev.y2 - 36).toFixed(1)})` });
+    const cs = tkFxEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 900, fill: 'none', stroke: '#1a140e', 'stroke-width': 3.2, 'stroke-linejoin': 'round' });
+    cs.textContent = '⚑ 점령!';
+    const cf = tkFxEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 900, fill: '#f4d35e' });
+    cf.textContent = '⚑ 점령!';
+    capTxt.appendChild(cs); capTxt.appendChild(cf);
+    layer.appendChild(capTxt);
+  }
+  a.els = { line: line, arrow: arrow, mover: mover, flash: flash, burst: burst, popup: popup, capRing: capRing, capTxt: capTxt, popupTxt: popupTxt };
+}
+
+function tkFxApplyMove(a, p) {
+  const ev = a.ev, els = a.els || {};
+  const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;   // easeInOutQuad
+  const x = ev.x1 + (ev.x2 - ev.x1) * e, y = ev.y1 + (ev.y2 - ev.y1) * e;
+  if (els.mover) els.mover.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  if (els.line) els.line.setAttribute('stroke-dashoffset', (-(p * 26)).toFixed(1));
+  if (p >= 1) {
+    if (els.mover) els.mover.setAttribute('opacity', '0');
+    if (els.arrow) els.arrow.setAttribute('opacity', '0');
+  }
+}
+function tkFxApplyHit(a, ht, hitMs, capMs) {
+  const ev = a.ev, els = a.els || {};
+  const t = Math.max(0, Math.min(1, ht / hitMs));
+  if (els.burst) { els.burst.setAttribute('r', (6 + 30 * t).toFixed(1)); els.burst.setAttribute('opacity', (0.9 * (1 - t)).toFixed(2)); }
+  if (els.flash) { els.flash.setAttribute('r', (10 + 24 * t).toFixed(1)); els.flash.setAttribute('opacity', (0.65 * Math.max(0, 1 - t * 1.8)).toFixed(2)); }
+  if (els.line) els.line.setAttribute('stroke-opacity', (0.35 * (1 - t)).toFixed(2));
+  const rise = 22 * (1 - Math.pow(1 - t, 2));
+  const popA = t < 0.12 ? t / 0.12 : Math.max(0, 1 - Math.max(0, (t - 0.55) / 0.45));
+  if (els.popup) {
+    els.popup.setAttribute('opacity', popA.toFixed(2));
+    els.popup.setAttribute('transform', `translate(${ev.x2.toFixed(1)},${(ev.y2 - 16 - rise).toFixed(1)})`);
+  }
+  if (els.capRing || els.capTxt) {
+    const ct = capMs > 0 ? Math.max(0, Math.min(1, ht / capMs)) : 1;
+    if (els.capRing) {
+      els.capRing.setAttribute('r', (12 + 36 * ct).toFixed(1));
+      els.capRing.setAttribute('stroke-width', (3.4 - 2.4 * ct).toFixed(2));
+      els.capRing.setAttribute('opacity', (0.95 * (1 - ct)).toFixed(2));
+    }
+    if (els.capTxt) {
+      const capA = ct < 0.12 ? ct / 0.12 : (ct > 0.7 ? Math.max(0, 1 - (ct - 0.7) / 0.3) : 1);
+      const cr = 16 * (1 - Math.pow(1 - ct, 2));
+      els.capTxt.setAttribute('opacity', capA.toFixed(2));
+      els.capTxt.setAttribute('transform', `translate(${ev.x2.toFixed(1)},${(ev.y2 - 36 - cr).toFixed(1)})`);
+    }
+  }
+}
+
+// 시간 진행 1스텝 — 브라우저는 rAF(tkFxFrame), 테스트는 직접 호출한다. 반환: 아직 재생 중이면 true
+function tkFxStep(now) {
+  const a = tkFxActive;
+  if (!a || !a.ev) return false;
+  if (typeof now !== 'number' || !isFinite(now)) now = Date.now();
+  if (a.t0 === null || a.t0 === undefined) a.t0 = now;
+  let el = now - a.t0;
+  if (el < 0) el = 0;
+  const ev = a.ev;
+  const moveMs = TK_FX_MOVE_MS;
+  const hitMs = TK_FX_HIT_MS;
+  const capMs = ev.captured ? TK_FX_CAPTURE_MS : 0;
+  const totalMs = moveMs + Math.max(hitMs, capMs);
+  if (el < moveMs) { a.phase = 'move'; tkFxApplyMove(a, el / moveMs); return true; }
+  if (a.phase !== 'hit') {
+    a.phase = 'hit';
+    tkFxApplyMove(a, 1);
+    if (a.els && a.els.mover) a.els.mover.setAttribute('opacity', '0');
+  }
+  if (el < totalMs) { tkFxApplyHit(a, el - moveMs, hitMs, capMs); return true; }
+  tkFxApplyHit(a, Math.max(hitMs, capMs), hitMs, capMs);
+  tkFxFinish(a);
+  return false;
+}
+function tkFxFinish(a) {
+  tkFxActive = null;
+  tkFxStats.played += 1;
+  const layer = tkFxLayer();
+  if (layer) layer.innerHTML = '';
+  tkFxStartNext();   // 다음 연출이 남아 있으면 바로 시작
+}
+// 탭/토글 OFF/새 게임 — 대기 중 연출을 모두 버린다 (반환: 버린 건수)
+function tkFxSkip() {
+  tkFxCancelRaf();
+  const pending = tkFxQueue.length + (tkFxActive ? 1 : 0);
+  tkFxQueue = [];
+  tkFxActive = null;
+  const layer = tkFxLayer();
+  if (layer) layer.innerHTML = '';
+  if (pending > 0) tkFxStats.skipped += pending;
+  return pending;
+}
+tkFxPrefLoad();
 
 function renderMap() {
   const svg = document.getElementById('map-svg');
@@ -4834,7 +5141,7 @@ function render() {
   // v8.4: 한강 보너스·승리 조건 — 📜 퀘스트 소탭 안 1줄 아코디언(기본 접힘). 평소엔 요약 헤더만, 탭하면 상세가 펼쳐진다
   const bonusBox = document.getElementById('hangang-bonus-box');
   const koreaGoalCount = state.nodes.filter(n => n.region === 'korea').length;
-  const winNote = `<span class="info-sub" style="margin-top:4px;">승리 조건 — 삼국 통일: 한반도·요동 ${koreaGoalCount}개 성 전부 장악 · 중원 제패: 장안·낙양 점령(또는 화북 정권 항복) + 평양성 또는 한강 중 1곳 보유</span>`;
+  const winNote = `<span class="info-sub" style="margin-top:4px;">승리 조건 — 삼국 통일: 한반도·요동 ${koreaGoalCount}개 성 전부 장악 · 동북아 제패: 평양성 또는 한강 중 1곳 확보 + 대륙 핵심 4거점(${eastAsiaCoreNote(state.scenarioId)}) 중 3곳 이상 점령(낙양 또는 장안 중 1곳 필수)</span>`;
   let hgDetail = '';
   if (playerHasHg) {
     const extra = state.player === 'goguryeo' ? '내분 확률 대폭 감소' :
@@ -5328,9 +5635,8 @@ function render() {
 function checkVictory() {
   const koreaNodes = state.nodes.filter(n => n.region === 'korea');
   const koreaUnited = koreaNodes.every(n => n.owner === state.player);
-  const chinaCapTaken = state.nodes.find(n => n.id === 'changan').owner === state.player &&
-                        state.nodes.find(n => n.id === 'luoyang').owner === state.player;
   const koreaCoreHeld = hasKoreaCore(state.player); // 4차 패치: 평양성 또는 한강 중 1곳 보유 시 인정
+  const eastAsia = getEastAsiaHegemonyStatus(state.player); // v9.7a: 동북아 제패 — 대륙 핵심 4거점 중 3곳 이상 + 낙양/장안 1곳 필수
   const playerNodes = state.nodes.filter(n => n.owner === state.player);
 
   if (playerNodes.length === 0) {
@@ -5341,11 +5647,13 @@ function checkVictory() {
     showEnd('삼국 통일 달성!', `${FACTIONS[state.player].name}가 ${state.turn}턴 만에 한반도와 요동 ${koreaNodes.length}개 성을 모두 통일했습니다!`);
     return;
   }
-  if (koreaCoreHeld && (chinaCapTaken || state.chinaSurrendered)) {
-    const way = state.chinaSurrendered
-      ? `압도적 국력과 외교로 ${state.chinaName}의 항복을 받아냈습니다!`
-      : `장안과 낙양을 점령해 중원의 패권을 쥐었습니다!`;
-    showEnd('중원 제패 달성!', `${FACTIONS[state.player].name}가 ${state.turn}턴 만에 평양성·한강 중 1곳을 확보한 채 ${way}`);
+  // v9.7a (47차 패치): 「동북아 제패」 — 평양성·한강 중 1곳 이상 + 대륙 핵심 4거점 중 3곳 이상(낙양 또는 장안 최소 1곳 필수)
+  //  · 화북 정권 항복으로 즉시 승리하는 우회 경로는 승리 판정에서 제거했다 (거점 소유 조건으로만 판정).
+  if (koreaCoreHeld && eastAsia.achieved) {
+    const nameOf = id => { const n = state.nodes.find(x => x.id === id); return n ? n.name : id; };
+    const heldTxt = eastAsia.heldIds.map(nameOf).join('·');
+    showEnd('동북아 제패 달성!', `${FACTIONS[state.player].name}가 ${state.turn}턴 만에 평양성·한강 중 1곳을 확보한 채 대륙 핵심 4거점 중 ${eastAsia.heldCount}곳(${heldTxt})을 점령해 동북아의 패권을 쥐었습니다!`);
+    return;
   }
 }
 
@@ -6429,11 +6737,15 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   if (sea) addLog(`[⚓ 수군 출진] ${from.name}${from.navalBase ? ' (수군 기지)' : ''} → ${target.name} 해로 출진 · ${navalNote(from, sea)} · 유지비 금 ${navalCost}`, '');
   if (sea && navalCost > 0) state.gold -= navalCost;
 
+  // v9.7a (47차 패치): 지도 연출용 정보 — 출발/도착 거점 id · 해로 여부 · 도착 시 표시할 병력 수. 전투 계산과는 무관.
+  const fxFromId = from.id, fxToId = target.id, fxSea = !!sea, fxOwnerColor = pf.color;
+
   // v9.5 (31차 패치): 선택한 출진 비율(기본 75% 표준) 또는 명시적 비율/병력수로 계산 — 최소 수비 잔여 15(표시 75명)
   const sendPlan = calcAttackSend(from, ratioArg);
   const sendNormal = sendPlan.sendNormal;
   const sendElite = sendPlan.sendElite;
   const sendSpec = sendPlan.sendSpec;
+  const fxTroopText = fmtTroops(sendNormal + sendElite + sendSpec);   // v9.7a: 연출 마커의 병력 수 칩
   from.troops -= sendNormal;
   from.elite -= sendElite;
   if (from.special) from.special -= sendSpec;
@@ -6472,6 +6784,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     addLog(`[공성 병기] ${from.name}의 ${nodeSiegeGear(from).name} 포격 — ${target.name} 수비 병력 -${fmtTroops(beforeGear - target.troops)}명 (최소 ${fmtTroops(20)}명 유지)`, '');
   }
   if (gearFx.label) addLog(`[공성 병기] ${from.name} ${gearFx.label}`, '');
+  const fxDefBeforeAtk = target.troops;   // v9.7a: 연출 피해 숫자용 — 전투 직전(공성 병기 선감소 반영 후) 목표 수비 병력
   const isNorthTgt = target.region === 'north' || ['buyeo','liaodong','hyeondo','ansi','geonan','bisa','jolbon','ogol','liucheng'].includes(target.id);
   const isSouthTgt = target.owner === 'baekje' || target.owner === 'silla';
   const cwAltMult = (state.northBoost && isNorthTgt ? 1.20 : 1.0) * ((state.southDebuffTurns || 0) > 0 && isSouthTgt ? 0.82 : 1.0);
@@ -6514,6 +6827,8 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       setRaidCooldown(target.id);
       const lostTxt = `일반 -${fmtTroops(lostN)}${lostE > 0 ? ` · 정예 -${fmtTroops(lostE)}` : ''}${lostS > 0 ? ` · 특수 -${fmtTroops(lostS)}` : ''}`;
       addLog(`[🩸 타격 후 회군 · ${tacticName}] ${from.name}→${target.name} 타격 성공! 성을 점령하지 않고 회군 — ${target.name} 수비 병력 -${fmtTroops(beforeDefRaid - target.troops)} (잔여 ${fmtTroops(target.troops)}) · 회군 손실 ${lostTxt} · AP ${apCost} 소모 · ${target.name} 소모 공격 면역 ${RAID_COOLDOWN_TURNS}턴`, 'good');
+      // v9.7a: 연출 — 출발 성 → 도착 성 이동 후 섬광·피해 숫자 (점령 없음)
+      tkFxEnqueue({ kind: 'raid', fromId: fxFromId, toId: fxToId, color: fxOwnerColor, sea: fxSea, dmg: Math.max(0, beforeDefRaid - target.troops), captured: false, troopText: fxTroopText });
       if (typeof restoreAttackView === 'function') restoreAttackView();
       if (state && state.selectedNodeId && state.selectedNodeId !== attackSelBefore && typeof ensureNodeVisible === 'function') ensureNodeVisible(state.selectedNodeId, { force: true });
       return;
@@ -6593,7 +6908,10 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
         addLog('[고구려 내분 종식] 국내성 반란군이 진압되며 고구려의 내분이 수습되었습니다.', '');
       }
     }
+    // v9.7a: 연출 — 출발 성 → 도착 성 이동 → 섬광·피해 숫자 → 점령 강조 펄스 (게임 상태는 이미 반영됨 · 비차단)
+    tkFxEnqueue({ kind: 'attack', fromId: fxFromId, toId: fxToId, color: fxOwnerColor, sea: fxSea, dmg: Math.max(0, fxDefBeforeAtk), captured: true, troopText: fxTroopText });
   } else {
+    const fxDefBeforeLose = target.troops;
     target.troops = Math.max(10, Math.round(target.troops - atkPower * 0.35 * polDefLossMult(target.owner) * uniqueDefLossMult(target.owner) * generalTraitDefLossMult(target)));
     // v8.9: 신라 서당 — 방어 격퇴 시 지원으로 정예 +3
     const repelGain = uniqueRepelEliteGain(target.owner);
@@ -6613,6 +6931,8 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     addLog(isRaid
       ? `[🩸 타격 후 회군 · ${tacticName}] ${target.name} 타격 실패 (아군 정예 우선 손실 · 기존 패전 귀환율 적용 · 적 병력 ${fmtTroops(target.troops)})`
       : `[${tacticName}] ${target.name} 공략 실패 (아군 정예 우선 손실 · 적 병력 ${fmtTroops(target.troops)})`, 'bad');
+    // v9.7a: 연출 — 출발 성 → 도착 성 이동 후 섬광·피해 숫자 (공략 실패)
+    tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: fxFromId, toId: fxToId, color: fxOwnerColor, sea: fxSea, dmg: Math.max(0, fxDefBeforeLose - target.troops), captured: false, failed: true, troopText: fxTroopText });
     if (from.siegeGear) {   // v8.2 공성 병기: 공격 패배 시 소실
       const lostGear = nodeSiegeGear(from);
       from.siegeGear = null;
@@ -7690,6 +8010,8 @@ function endTurn() {
       const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendE) * marchMult;   // v9.4: 강행군 보급 감쇠(×0.82)
       const defP = aiDefEst(t, strong);
       const wasMine = t.owner === state.player;
+      // v9.7a (47차 패치): AI 턴 연출은 플레이어 거점이 직접 관련된 공격만 재생한다 (AI끼리 전투는 생략 — 턴이 느려지지 않게)
+      const fxAiColor = FACTIONS[ai].color, fxAiTroop = fmtTroops(sendN + sendE), fxAiDefBefore = t.troops;
       if (wasMine) state.lastAttackedIds.push(t.id);
       t.lastAttackedTurn = state.turn;   // v9.6.9: 직전 턴 피격(혼란) 판정용 — 다음 턴 AI 철수 불가
       let captured = false;
@@ -7708,6 +8030,7 @@ function endTurn() {
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(소모 공격 피격 · ${aiName})`);
           addLog(`[🩸 적습 피격] ${aiName}군이 ${t.name}을(를) 타격 후 회군했습니다! 성은 지켜냈지만 수비 병력 -${fmtTroops(raidDmgT)} (잔여 ${fmtTroops(t.troops)})`, 'bad');
+          tkFxEnqueue({ kind: 'raid', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, raidDmgT), captured: false, troopText: fxAiTroop });
         }
         aiStrikesByTarget[t.id] = (aiStrikesByTarget[t.id] || 0) + 1;
         aiAttacked.add(strong.id);
@@ -7743,6 +8066,7 @@ function endTurn() {
           state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
           addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
           if (fallenMineTxt) addLog(`[성 함락] ${t.name}의 ${fallenMineTxt}이(가) 함락과 함께 소실되었습니다.`, 'bad');
+          tkFxEnqueue({ kind: 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, fxAiDefBefore), captured: true, troopText: fxAiTroop });
         }
         // v9.6.11: 잃었던 전략 요충지를 되찾음 — 계측·로그 (점령 보상·수치는 기존 그대로)
         if (!wasAbandonedT && aiLostStrategicSet.has(t.id)) {
@@ -7767,6 +8091,7 @@ function endTurn() {
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(방어 성공 · ${aiName}${isMarch ? ' ⚡강행군' : ''}${isRaid ? ' 🩸소모 공격' : ''})`);
           addLog(`[🛡️ 방어 성공] ${aiName}군이 ${t.name}을(를) 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}${isRaid ? ' (🩸 소모 공격 · 타격 후 회군 실패)' : ''}`, 'hangang');
+          tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, beforeRaidDefT - t.troops), captured: false, failed: true, troopText: fxAiTroop });
         }
         if (isRaid) addLog(`[🩸 소모 공격 실패] ${aiName} ${strong.name}→${t.name} 타격 후 회군 실패 — 수비 병력 -${fmtTroops(Math.max(0, beforeRaidDefT - t.troops))} (잔여 ${fmtTroops(t.troops)})`, wasMine ? 'bad' : '');
       }
@@ -9436,6 +9761,9 @@ document.getElementById('act-transfer').onclick = () => {
             t.troops += sendN; t.elite += sendE;
             addPolicyStat(state.player, 'transfers');   // 10차 패치: 수송 카운터
             addLog(`[병력 수송] ${from.name} → ${t.name} (${dist}칸 · ${tier.name}) 일반 +${fmtTroops(sendN)}, 정예 +${fmtTroops(sendE)} · 금 -${tier.gold}`, 'good');
+            // v9.7a (47차 패치): 연출 — 출발 성 → 도착 성 경로 펄스 + 병력 마커 이동 + 도착 수치 팝업
+            tkFxEnqueue({ kind: 'transfer', fromId: from.id, toId: t.id, color: FACTIONS[state.player].color, dmg: 0, captured: false,
+              troopText: fmtTroops(sendN + sendE), popup: '+' + fmtTroops(sendN + sendE) });
           }
         };
       }),
@@ -9648,14 +9976,24 @@ document.getElementById('act-diplomacy').onclick = () => {
 
   if (myCount >= req && chinaCount <= 2) {
     state.chinaSurrendered = true;
-    addLog(hasKoreaCore(state.player)
-      ? `압도적 국력과 외교로 ${state.chinaName}가 항복했습니다! (평양성·한강 중 1곳 보유 → 중원 제패 달성!)`
-      : `압도적 국력과 외교로 ${state.chinaName}가 항복했습니다! 다만 중원 제패는 평양성 또는 한강 중 1곳을 확보해야 인정됩니다.`, 'good');
+    // v9.7a (47차 패치): 화북 정권 항복은 즉시 승리 우회가 아니라 남은 중국 거점을 넘겨받는 외교 결실 —
+    //   동북아 제패 달성 여부는 기존대로 거점 소유 조건(평양성·한강 1곳 + 대륙 핵심 4거점 중 3곳·낙양 또는 장안 필수)으로 판정한다.
+    const cededNodes = state.nodes.filter(n => n.owner === 'china');
+    cededNodes.forEach(cn => {
+      cn.owner = state.player;
+      clearGeneralsOnNodeFall(cn);
+      cn.abandoned = false; delete cn.abandonedTurn;
+    });
+    const cededTxt = cededNodes.map(n => n.name).join('·');
+    const eastAsiaNote = `동북아 제패는 평양성·한강 중 1곳과 대륙 핵심 4거점(${eastAsiaCoreNote(state.scenarioId)}) 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 인정됩니다.`;
+    addLog(cededNodes.length
+      ? `압도적 국력과 외교로 ${state.chinaName}가 항복했습니다! 남은 거점 ${cededNodes.length}곳(${cededTxt})을 넘겨받았습니다 — ${eastAsiaNote}`
+      : `압도적 국력과 외교로 ${state.chinaName}가 항복했습니다! — ${eastAsiaNote}`, 'good');
   } else {
     const diploBonus = state.player === 'silla' ? (playerHasHg ? 2 : 1) : (playerHasHg ? 1 : 0);
     const gain = Math.round((30 + diploBonus * 20) * polDipGoldMult(state.player));   // 10차 패치: eco_3 B 교역·조공 진흥 +15%
     state.gold += gain;
-    addLog(`${state.chinaName}과 교역 (금 +${gain} · 항복 조건: 아군 ${req}성 이상 & 중국 2성 이하 · 중원 제패는 평양성·한강 중 1곳 보유 시 인정)`, 'hangang');
+    addLog(`${state.chinaName}과 교역 (금 +${gain} · 항복 조건: 아군 ${req}성 이상 & 중국 2성 이하 · 동북아 제패는 평양성·한강 중 1곳 + 대륙 핵심 4거점 중 3곳, 낙양 또는 장안 중 1곳 필수)`, 'hangang');
   }
   saveState(); render();
 };
@@ -10446,6 +10784,8 @@ function initMapPanZoom() {
   }
   box.addEventListener('pointerdown', e => {
     if (e.target.closest && e.target.closest('.map-controls')) return;
+    // v9.7a (47차 패치): 연출 재생 중 지도/화면을 탭하면 대기 중인 연출을 즉시 건너뛴다 (게임 상태는 이미 반영됨)
+    if (typeof tkFxIsPlaying === 'function' && tkFxIsPlaying()) tkFxSkip();
     activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (activePts.size === 2) { beginPinch(); return; }
     if (activePts.size > 2) return;
@@ -10509,6 +10849,10 @@ function initMapPanZoom() {
   };
   document.getElementById('zoom-in').onclick = () => zoomMapBy(1.25);
   document.getElementById('zoom-out').onclick = () => zoomMapBy(0.8);
+  // v9.7a: 지도 연출 ON/OFF 토글 (map-toolbar)
+  const fxToggleBtn = document.getElementById('btn-fx-toggle');
+  if (fxToggleBtn) fxToggleBtn.onclick = () => { tkFxToggle(); };
+  tkFxSyncToggle();
   setTimeout(focusKoreaView, 120);
 }
 initMapPanZoom();
@@ -10660,7 +11004,7 @@ const TK_BTN_DESC = {
   'act-noble': `🤝 내분 수습·귀족 회유 — ${ADMIN_TAX_TURNS}턴간 귀족 내분 발생 완전 억제 · 반란 위험 ×${ADMIN_NOBLE_RISK} (AP 1 · 금 ${ADMIN_NOBLE_COST}).`,
   'act-diplomacy': () => {
     const cn = (state && state.chinaName) || '중국';
-    return `화북 정권(${cn})과 교역해 금 +30(신라 +20, 한강 보유 시 +20 더)을 얻습니다 (AP 1 · 3턴 쿨타임). 요구 성수(신라 12~13성, 그 외 13~14성) 이상이고 중국이 2성 이하이면 항복을 받아냅니다. 단, 항복·장안·낙양 점령으로 인정되는 중원 제패는 평양성 또는 한강 중 1곳을 보유해야 달성됩니다. 📜 교역·조공 진흥 채택 시 외교 금 수입 +15%.`;
+    return `화북 정권(${cn})과 교역해 금 +30(신라 +20, 한강 보유 시 +20 더)을 얻습니다 (AP 1 · 3턴 쿨타임). 요구 성수(신라 12~13성, 그 외 13~14성) 이상이고 중국이 2성 이하이면 항복을 받아내 남은 중국 거점을 넘겨받습니다. 단, 동북아 제패는 평양성 또는 한강 중 1곳과 대륙 핵심 4거점 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 달성됩니다. 📜 교역·조공 진흥 채택 시 외교 금 수입 +15%.`;
   },
   'act-south-china': () => `남조 ${(state && state.southChinaName) || '유송'}와 해상 교역·북조 협공 (AP 1 · 금 30 · 3턴 쿨타임): 수도 정예 +${fmtTroops(15)} · 금 +45 · 중국 전선 병력 -${fmtTroops(25)}.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 금 +15%.' : ''),
   'act-vassal': () => {
