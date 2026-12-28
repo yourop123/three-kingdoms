@@ -10849,10 +10849,19 @@ function initMapPanZoom() {
   };
   document.getElementById('zoom-in').onclick = () => zoomMapBy(1.25);
   document.getElementById('zoom-out').onclick = () => zoomMapBy(0.8);
-  // v9.7a: 지도 연출 ON/OFF 토글 (map-toolbar)
+  // v9.7a: 지도 연출 ON/OFF 토글 (HUD 🎬)
   const fxToggleBtn = document.getElementById('btn-fx-toggle');
   if (fxToggleBtn) fxToggleBtn.onclick = () => { tkFxToggle(); };
   tkFxSyncToggle();
+  // v9.7a (47차 패치): 연출 재생 중 화면(지도·HUD 등) 아무 곳이나 탭하면 대기 중인 연출을 즉시 건너뛴다 (토글 버튼 제외)
+  const stageRoot = document.getElementById('stage-root');
+  if (stageRoot && stageRoot.addEventListener) {
+    stageRoot.addEventListener('pointerdown', e => {
+      if (!tkFxIsPlaying()) return;
+      if (e.target && e.target.closest && e.target.closest('#btn-fx-toggle')) return;
+      tkFxSkip();
+    }, true);
+  }
   setTimeout(focusKoreaView, 120);
 }
 initMapPanZoom();
