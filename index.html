@@ -549,29 +549,6 @@ svg.tk-fx-layer text {
   .tk-desc { font-size: 0.74rem; }
 }
 
-#btn-exit-focus { display: none; }
-body.map-focus-mode .tk-sticky-stats { display: none !important; }
-body.map-focus-mode #sit-board-card,
-body.map-focus-mode .topbar,
-body.map-focus-mode .main-grid > div:last-child,
-body.map-focus-mode .main-grid > div > .card:not(:first-child),
-body.map-focus-mode .legend,
-body.map-focus-mode .card-title { display: none !important; }
-body.map-focus-mode .main-grid > div:first-child > .card:first-child {
-  position: fixed; inset: 0; z-index: 900;
-  padding: env(safe-area-inset-top, 8px) 6px env(safe-area-inset-bottom, 8px);
-  border-radius: 0; margin: 0;
-  display: flex; flex-direction: column; background: #0e1015; border: none;
-}
-body.map-focus-mode .map-box {
-  flex: 1; height: 100% !important; max-height: none !important;
-  display: flex; align-items: center; justify-content: center;
-  background: #0e1015; border-color: #2b231a;
-}
-body.map-focus-mode .map-toolbar { position: absolute; top: 10px; right: 10px; z-index: 950; }
-body.map-focus-mode .map-controls { position: relative; top: auto; right: auto; background: rgba(20, 15, 10, 0.82); padding: 4px; border-radius: 7px; border: 1px solid #4a3f32; }
-body.map-focus-mode #btn-exit-focus { display: inline-block; background: #7f2920; color: #fff; border-color: #a93b2e; }
-
 .log-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 0.81rem; }
 .log-item { background: var(--panel); border: 1px solid #352e25; border-radius: 7px; padding: 7px 9px; line-height: 1.4; }
 .log-item.good { border-left: 3px solid var(--ok); }
@@ -1125,24 +1102,7 @@ body.tk-drawer-open .tk-drawer {
 }
 .tk-fab #btn-gameover-restart:active { transform: scale(0.97); }
 
-/* ── UI 숨김(몰입) 모드 ── */
-#btn-exit-focus { display: none; }
-body.map-focus-mode .tk-hud,
-body.map-focus-mode .tk-log-toast,
-body.map-focus-mode .tk-log-panel,
-body.map-focus-mode .map-toolbar,
-body.map-focus-mode .legend,
-body.map-focus-mode .tk-rail,
-body.map-focus-mode .tk-fab,
-body.map-focus-mode .tk-drawer { display: none !important; }
-body.map-focus-mode #btn-exit-focus {
-  display: inline-flex; align-items: center; justify-content: center;
-  position: absolute; z-index: 950; top: calc(var(--tk-safe-t) + 10px); right: 10px;
-  min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 11px;
-  background: #7f2920; color: #fff; border: 1px solid #a93b2e; font-family: inherit;
-  font-weight: 800; font-size: 0.8rem; box-shadow: 0 6px 18px rgba(0,0,0,.5); cursor: pointer;
-}
-body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; height: 100% !important; max-height: none !important; background: #1a140e; border: none; }
+/* ── v9.7c (49차): UI 숨김(몰입) 모드 제거 — ⛶는 브라우저 전체화면만 토글하고 게임 UI는 그대로 둔다 ── */
 
 /* ── 좁은 폰(≤559px 기본): 지도 조작 · 범례 가로 배치, 로그 필터 줄바꿈 ── */
 @media (max-width: 559.98px) {
@@ -1313,6 +1273,15 @@ svg.tk-tut-map-layer.is-on { display: block; }
 .proj-chip { display: inline-block; padding: 2px 7px; border-radius: 7px; background: #2a231b; border: 1px solid #453a2c; font-size: 0.74rem; line-height: 1.35; color: #e8dfd1; word-break: keep-all; }
 #ev-desc { white-space: pre-line; }
 .choice-card .cd { white-space: pre-line; }
+/* ==== 49차 패치 (v9.7c): ⛶ 전체화면 토글(UI 유지) — 안내 토스트 · 전체화면 중 버튼 표시 ==== */
+.tk-fs-toast { position: absolute; left: 50%; top: calc(var(--tk-hud-b, 64px) + 10px); transform: translate(-50%, -6px);
+  z-index: 330; max-width: calc(100vw - 32px); padding: 8px 14px; border-radius: 10px;
+  background: rgba(29,23,17,.95); border: 1px solid #c79a3d; color: #ffe3a3;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif; font-size: 0.80rem; font-weight: 700; line-height: 1.35;
+  text-align: center; word-break: keep-all; box-shadow: 0 8px 22px rgba(0,0,0,.55);
+  opacity: 0; pointer-events: none; transition: opacity .16s ease, transform .16s ease; }
+.tk-fs-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.hud-ic#btn-fullscreen[aria-pressed="true"] { background: rgba(214,164,73,.28); border-color: #d6a449; color: #ffe3a3; }
 </style>
 </head>
 <body>
@@ -1357,7 +1326,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
     <span class="hud-spacer" aria-hidden="true"></span>
     <span class="hud-icons">
       <button class="hud-ic" id="btn-fx-toggle" type="button" aria-pressed="true" aria-label="지도 연출 켜기/끄기" title="지도 이동·타격·점령 연출 켜기/끄기 (지금: ON)">🎬</button>
-      <button class="hud-ic" id="btn-fullscreen" type="button" aria-label="전체화면 · UI 숨김 모드" title="전체화면 · UI 숨김(몰입) 모드">⛶</button>
+      <button class="hud-ic" id="btn-fullscreen" type="button" aria-pressed="false" aria-label="전체화면" title="전체화면 (게임 UI 유지)">⛶</button>
       <button class="hud-ic" id="btn-new-game" type="button" aria-label="새 게임" title="새 게임">↻</button>
     </span>
   </header>
@@ -1627,8 +1596,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
     </div>
   </div>
 
-  <!-- ▣ UI 숨김(몰입) 모드에서만 보이는 복귀 버튼 -->
-  <button class="map-ctrl-btn" id="btn-exit-focus" type="button">✕ 화면 복귀</button>
+  <!-- v9.7c: ⛶ 전체화면을 지원/거부될 때 잠깐 띄우는 안내 토스트 -->
+  <div class="tk-fs-toast" id="tk-fs-toast" role="status" aria-live="polite"></div>
 </div>
 
 <!-- Setup Modal -->
@@ -10205,29 +10174,67 @@ document.getElementById('log-filter-all').onclick = () => setLogFilterMode('all'
 document.getElementById('log-filter-war').onclick = () => setLogFilterMode('war');
 window.logFilterMode = window.logFilterMode || 'all';
 document.getElementById('act-end-turn').onclick = endTurn;
-function toggleMapFocusMode(force) {
-  const on = typeof force === 'boolean' ? force : !document.body.classList.contains('map-focus-mode');
-  document.body.classList.toggle('map-focus-mode', on);
-  // v9.0: HUD ⛶ 버튼은 아이콘 유지 — UI를 숨기는 몰입(전체화면) 모드 토글
-  const fsBtn = document.getElementById('btn-fullscreen');
-  if (fsBtn) {
-    fsBtn.textContent = '⛶';
-    fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    fsBtn.title = on ? 'UI 숨김 모드 끄기' : '전체화면 · UI 숨김(몰입) 모드';
-  }
-  if (on) {
-    if (typeof closeLogPanel === 'function') closeLogPanel();
-    if (typeof closeTkLegend === 'function') closeTkLegend();
-    if (typeof closeTkDrawer === 'function') closeTkDrawer();
-    try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
-  } else {
-    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
-  }
-  if (typeof syncTkLayout === 'function') syncTkLayout();
-  if (typeof syncTkBackGuard === 'function') syncTkBackGuard();   // v9.1: 몰입 모드도 뒤로 가기로 닫는 한 단계(해제)
+// ==== 49차 패치 (v9.7c): ⛶ 전체화면 버튼 — 게임 UI(HUD·하단 탭·출진·턴 종료)는 그대로 두고 브라우저 Fullscreen API만 토글 ====
+//  미니앱 웹뷰처럼 fullscreenEnabled가 거짓이거나 requestFullscreen()이 거부/실패하면 UI를 숨기지 않고 짧은 안내 토스트만 띄운다.
+const TK_FS_UNSUPPORTED_MSG = '이 화면에서는 전체화면을 지원하지 않습니다';
+let tkFsToastTimer = null;
+function tkFsShowToast(msg) {
+  const el = document.getElementById('tk-fs-toast');
+  if (!el) return;
+  el.textContent = msg;
+  if (el.classList) el.classList.add('is-on');
+  if (tkFsToastTimer) clearTimeout(tkFsToastTimer);
+  tkFsToastTimer = setTimeout(() => { if (el.classList) el.classList.remove('is-on'); tkFsToastTimer = null; }, 2400);
 }
-document.getElementById('btn-fullscreen').onclick = () => toggleMapFocusMode();
-document.getElementById('btn-exit-focus').onclick = () => toggleMapFocusMode(false);
+function tkFullscreenElement() {
+  if (typeof document === 'undefined') return null;
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function tkFullscreenSupported() {
+  if (typeof document === 'undefined') return false;
+  const el = document.documentElement;
+  if (!el) return false;
+  const enabled = (document.fullscreenEnabled !== undefined) ? document.fullscreenEnabled : document.webkitFullscreenEnabled;
+  return !!(enabled && (el.requestFullscreen || el.webkitRequestFullscreen));
+}
+function tkFsSyncButton() {
+  const btn = document.getElementById('btn-fullscreen');
+  if (!btn) return;
+  const on = !!tkFullscreenElement();
+  btn.textContent = '⛶';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? '전체화면 나가기' : '전체화면');
+  btn.title = on ? '전체화면 나가기 (게임 UI 유지)' : '전체화면 (게임 UI 유지)';
+}
+function toggleFullscreenMode() {
+  const el = document.documentElement;
+  if (!el) return false;
+  if (tkFullscreenElement()) {
+    try {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      const p = ex ? ex.call(document) : null;
+      if (p && typeof p.catch === 'function') p.catch(() => tkFsShowToast(TK_FS_UNSUPPORTED_MSG));
+    } catch (e) { tkFsShowToast(TK_FS_UNSUPPORTED_MSG); }
+    tkFsSyncButton();
+    return true;
+  }
+  if (!tkFullscreenSupported()) { tkFsShowToast(TK_FS_UNSUPPORTED_MSG); tkFsSyncButton(); return false; }
+  try {
+    const rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    const p = rq.call(el);
+    if (p && typeof p.then === 'function') {
+      p.then(() => tkFsSyncButton()).catch(() => { tkFsSyncButton(); tkFsShowToast(TK_FS_UNSUPPORTED_MSG); });
+    }
+  } catch (e) { tkFsSyncButton(); tkFsShowToast(TK_FS_UNSUPPORTED_MSG); return false; }
+  tkFsSyncButton();
+  return true;
+}
+function tkFullscreenChange() { tkFsSyncButton(); if (typeof syncTkLayout === 'function') syncTkLayout(); }
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('fullscreenchange', tkFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', tkFullscreenChange);
+}
+document.getElementById('btn-fullscreen').onclick = () => toggleFullscreenMode();
 
 document.getElementById('btn-new-game').onclick = openSetupForNewGame;
 document.getElementById('btn-challenge-toggle').onclick = () => { setupChallengeMode = !setupChallengeMode; renderSetup(); };   // v9.6.6: 전 시대 자유 선택(챌린지) 토글
@@ -10247,7 +10254,8 @@ let tkDescHideTimer = null;
 let __lastMapW = 0, __lastMapH = 0;
 
 // ==== 27차 패치 (v9.1): 안드로이드·브라우저 뒤로 가기 — 열린 UI를 우선순위대로 한 단계씩 닫기 (history.pushState + popstate) ====
-//  우선순위: ① 진행 중인 모달(#event-overlay — 공격 대상·수송·출진 선택 / 정치 이벤트) ② 전황 로그 패널·범례 ③ 명령 서랍 ④ 몰입 모드
+//  우선순위: ① 진행 중인 모달(#event-overlay — 공격 대상·수송·출진 선택 / 정치 이벤트) ② 튜토리얼 ③ 전황 로그 패널·범례 ④ 명령 서랍
+//  · v9.7c: ⛶ 전체화면은 게임 UI를 닫지 않으므로 뒤로 가기 가드에서 뺐다(전체화면 해제는 브라우저·OS 기본 동작).
 //  · 오버레이가 하나라도 열려 있는 동안에만 '가드' 히스토리 엔트리 1개를 두고, 여러 창이 겹쳐 있어도 pushState를 중복으로 쌓지 않는다.
 //  · 버튼·탭·빈 곳 탭으로 정상 닫혀 남은 오버레이가 없으면 history.back()으로 가드를 걷는다 — 이때 생기는 popstate는 tkBackLeaving 플래그로 무시한다.
 //  · 기본 지도 화면(오버레이 없음)에서의 뒤로 가기는 가로채지 않는다 → 웹뷰 기본 동작(나가기).
@@ -10262,9 +10270,8 @@ function tkBackModalOpen() {
   return !!(ov && ov.classList && !ov.classList.contains('hidden'));
 }
 function tkBackAnyOverlayOpen() {
-  const focusOn = !!(document.body && document.body.classList && document.body.classList.contains('map-focus-mode'));
   const tutOn = (typeof tkTutIsOpen === 'function') && tkTutIsOpen();   // v9.7b: 튜토리얼도 뒤로 가기 한 단계로 닫는다
-  return tkBackModalOpen() || tutOn || tkLogPanelOpen || tkLegendOpen || tkDrawerOpen || focusOn;
+  return tkBackModalOpen() || tutOn || tkLogPanelOpen || tkLegendOpen || tkDrawerOpen;
 }
 function tkBackGuardAtTop() {
   try { return !!(history.state && history.state.tkOverlay === true && history.state.tkBackId === TK_BACK_ID); } catch (e) { return false; }
@@ -10317,7 +10324,6 @@ function onTkBackPopState() {
     else if (tkLogPanelOpen) setTkLogPanel(false);
     else if (tkLegendOpen) setTkLegendOpen(false);
     else if (tkDrawerOpen) closeTkDrawer();
-    else if (document.body && document.body.classList && document.body.classList.contains('map-focus-mode')) toggleMapFocusMode(false);
   } finally {
     tkBackHandling = false;
   }
@@ -11494,8 +11500,8 @@ function tkTutSteps() {
       legend: []
     },
     {
-      tag: '턴', title: '턴 종료 & 대업', target: 'act-end-turn',
-      text: `<b>턴 종료</b>로 세수 정산·AI 턴을 넘기고, <b>대업</b> 탭에서 분기 대업(금 360~420 · 4~5턴)을 완성해 국가 목표 보너스를 받으세요.`,
+      tag: '턴', title: '턴 종료 & 출진', target: 'act-end-turn',
+      text: `<b>턴 종료</b>로 세수 정산과 AI 턴을 넘깁니다. 이제 첫 출진을 시작해 보세요!`,
       legend: []
     }
   ];
@@ -11594,23 +11600,62 @@ function tkTutSpotRect() {
   if (bottom - top < 44) { const c = (top + bottom) / 2; top = Math.max(4, Math.min(vh - 48, c - 22)); bottom = top + 44; }
   return { left, top, width: Math.max(44, right - left), height: Math.max(44, bottom - top) };
 }
+// v9.7c (49차): 하단에 붙은 조작 영역(#tk-fab·#tk-rail)의 가장 위쪽 top — 카드가 이 영역을 덮지 않도록 바닥 기준으로 쓴다
+function tkTutBottomDockTop(vh) {
+  let top = null;
+  ['tk-fab', 'tk-rail'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || !el.getBoundingClientRect) return;
+    const cs = (typeof getComputedStyle === 'function') ? getComputedStyle(el) : null;
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return;
+    const r = el.getBoundingClientRect();
+    if (!r || r.width <= 0 || r.height <= 0 || r.bottom < vh - 96) return;   // 데스크톱·폴드의 우측 세로 레일처럼 하단에 붙지 않은 UI는 제외
+    if (top === null || r.top < top) top = r.top;
+  });
+  return top;
+}
+// 넓은 화면(데스크톱·폴드)에서 우측에 세로로 붙은 레일 — 카드가 이 레일을 덮지 않게 왼쪽으로 피한다
+function tkTutVerticalRailRect(vh) {
+  const el = document.getElementById('tk-rail');
+  if (!el || !el.getBoundingClientRect) return null;
+  const cs = (typeof getComputedStyle === 'function') ? getComputedStyle(el) : null;
+  if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return null;
+  const r = el.getBoundingClientRect();
+  const vw = window.innerWidth || 390;
+  if (!r || r.width <= 0 || r.height <= 0 || !(r.height > r.width * 2) || r.right < vw - 24 || r.bottom >= vh - 96) return null;
+  return r;
+}
 function tkTutPosition() {
   const spot = document.getElementById('tk-tut-spot');
   const card = document.getElementById('tk-tut-card');
   if (!spot || !card) return;
   const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+  const stepObj = tkTutSteps()[tkTutStep] || {};
   const sr = tkTutSpotRect();
   if (spot.style) { spot.style.left = sr.left + 'px'; spot.style.top = sr.top + 'px'; spot.style.width = sr.width + 'px'; spot.style.height = sr.height + 'px'; }
+  if (card.style) card.style.maxHeight = '';   // 이전 단계의 높이 제한을 푼 뒤 측정
   const gap = 10, margin = 8;
   const cw = card.offsetWidth || Math.min(368, vw - 16);
   const ch = card.offsetHeight || 220;
   let left = sr.left + sr.width / 2 - cw / 2;
   left = Math.max(margin, Math.min(vw - cw - margin, left));
   let top;
-  if (sr.top + sr.height + gap + ch <= vh - margin) top = sr.top + sr.height + gap;
+  // v9.7c: 하단 버튼 단계(2 출진·3 레일·4 턴 종료)는 카드 바닥을 #tk-fab + #tk-rail 위쪽에 고정
+  //        → 2·3·4단계에서 카드가 #act-attack·#act-end-turn을 덮지 않고, 3→4단계에서도 내려오지 않는다.
+  const dockTarget = stepObj.target === 'act-attack' || stepObj.target === 'act-end-turn' || stepObj.target === 'tk-rail';
+  const dockTop = dockTarget ? tkTutBottomDockTop(vh) : null;
+  if (dockTarget && dockTop !== null) {
+    const avail = Math.max(120, dockTop - gap - margin);
+    if (ch > avail) { if (card.style) card.style.maxHeight = avail + 'px'; top = margin; }
+    else top = dockTop - gap - ch;
+  } else if (sr.top + sr.height + gap + ch <= vh - margin) top = sr.top + sr.height + gap;
   else if (sr.top - gap - ch >= margin) top = sr.top - gap - ch;
   else top = vh - ch - margin;
   top = Math.max(margin, Math.min(vh - ch - margin, top));
+  const vrail = tkTutVerticalRailRect(vh);
+  if (vrail && top < vrail.bottom + gap && top + Math.min(ch, vh) > vrail.top - gap) {
+    left = Math.max(margin, Math.min(left, vrail.left - gap - cw));
+  }
   if (card.style) { card.style.left = Math.round(left) + 'px'; card.style.top = Math.round(top) + 'px'; }
 }
 function tkTutApplyStep() {
