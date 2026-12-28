@@ -3463,9 +3463,43 @@ const NEUTRAL_FACTIONS = new Set(['gaya', 'tamna', 'wa', 'khitan', 'mohe', 'buye
 const offCanvas = document.createElement('canvas');
 offCanvas.width = 1000; offCanvas.height = 562;
 
-function renderTerritoryCanvas() {
+// ==== v9.6.9b (42차 패치): 줌 프레임 드랍 잔여 원인 제거 — 영토 캔버스·보로노이 hit 재사용 캐시 ====
+//  · v9.2 이후에도 줌인/줌아웃을 멈추면 디바운스(140ms)로 renderMap() 1회가 불렸는데,
+//    그 안의 renderTerritoryCanvas() 가 1000×562(56만 픽셀) × 43거점 최근접 계산을 매번 새로 해
+//    호출 1회에 약 170~200ms(데스크톱 헤드리스 실측)의 long task 가 났다 → 줌을 멈출 때마다 화면이 한 번씩 걸렸다.
+//  · 영토 캔버스 그림은 '거점별 소유자 · 선택 거점 · 좌표'가 바뀔 때만 달라지므로 서명이 같으면 다시 그리지 않는다.
+//  · SVG 보이지 않는 영토 클릭 폴리곤(보로노이)도 소유자(가야 가중치)가 그대로면 클리핑 결과를 재사용한다.
+const __tkTerritoryCache = { key: '', drawn: false, w: 0, draws: 0, hits: 0 };
+const __tkVoronoiCache = { key: '', cells: null, hits: 0 };
+function territoryCanvasKey() {
+  if (!state || !Array.isArray(state.nodes)) return '';
+  let k = (state.selectedNodeId || '') + '|' + state.nodes.length;
+  for (let i = 0; i < state.nodes.length; i++) {
+    const n = state.nodes[i];
+    k += '|' + n.id + ':' + n.owner + ':' + n.x + ',' + n.y;
+  }
+  return k;
+}
+function getCachedVoronoiCells(nodes) {
+  let key = String(nodes.length);
+  for (let i = 0; i < nodes.length; i++) key += '|' + nodes[i].id + ':' + nodes[i].owner + ':' + nodes[i].x + ',' + nodes[i].y;
+  if (__tkVoronoiCache.cells && __tkVoronoiCache.key === key) { __tkVoronoiCache.hits++; return __tkVoronoiCache.cells; }
+  const cells = {};
+  nodes.forEach(n => {
+    const cell = getVoronoiCell(n, nodes);
+    cells[n.id] = { cell, points: cell.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') };
+  });
+  __tkVoronoiCache.key = key; __tkVoronoiCache.cells = cells;
+  return cells;
+}
+function renderTerritoryCanvas(force) {
   const canvas = document.getElementById('map-overlay');
   if (!canvas || !state || !landMaskReady) return;
+  const tkey = territoryCanvasKey();
+  if (!force && __tkTerritoryCache.drawn && __tkTerritoryCache.key === tkey && __tkTerritoryCache.w === canvas.width) {
+    __tkTerritoryCache.hits++;
+    return;   // v9.6.9b: 소유자·선택 거점이 그대로면 영토 캔버스는 이미 최신
+  }
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 1000, 562);
 
@@ -3537,6 +3571,7 @@ function renderTerritoryCanvas() {
   ctx.globalAlpha = 1.0;
   ctx.drawImage(maskLoader, 0, 0, 1000, 562);
   ctx.globalCompositeOperation = 'source-over';
+  __tkTerritoryCache.key = tkey; __tkTerritoryCache.drawn = true; __tkTerritoryCache.w = canvas.width; __tkTerritoryCache.draws++;
 }
 
 // v8.0: 지도 위 세력 국명 라벨을 현재 보유 거점의 평균 좌표로 동적으로 배치한다.
@@ -3727,12 +3762,14 @@ function drawGeography(svg) {
   // Let's draw bgImg in a base <img src="map_bg.png"> behind canvas!
 
   // Invisible Voronoi hit areas in SVG so clicking anywhere on a territory still selects the castle!
+  // v9.6.9b: 소유자(가야 가중치)가 그대로면 보로노이 클리핑 결과를 캐시에서 재사용
+  const vorCells = getCachedVoronoiCells(state.nodes);
   state.nodes.forEach(n => {
-    const cell = getVoronoiCell(n, state.nodes);
-    if (!cell.length) return;
+    const vc = vorCells[n.id];
+    if (!vc || !vc.cell.length) return;
     const hit = document.createElementNS(ns, 'polygon');
     hit.setAttribute('class', 'territory-hit');
-    hit.setAttribute('points', cell.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '));
+    hit.setAttribute('points', vc.points);
     hit.setAttribute('fill', 'transparent');
     hit.style.cursor = 'pointer';
     // v9.0: 서랍·로그·범례가 열려 있으면 '지도 빈 곳 탭' = 닫기, 닫혀 있으면 기존처럼 그 영토의 거점 선택
@@ -5183,7 +5220,7 @@ function render() {
   syncLogFilterButtons(logMode, alerts.length);
 
   const logBox = document.getElementById('log-list');
-  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로/.test(t);
+  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함
   if (logMode === 'last') {
     logBox.innerHTML = alerts.length
       ? `<div class="log-item last-turn-item">${alertHtml}</div>`
