@@ -303,6 +303,8 @@ canvas#map-node-label { z-index: 4; }
 .city-pop-line { margin: -1px 0 7px; padding: 5px 8px; border-radius: 6px; background: #211b16; border: 1px solid #352e25; font-size: 0.74rem; line-height: 1.35; color: #c9bda9; word-break: keep-all; overflow-wrap: normal; white-space: normal; }
 .city-pop-line.is-over { color: #ffd9d4; background: #3a1916; border-color: #8a3129; font-weight: 700; }
 .city-pop-line .pop-part { display: inline-block; white-space: nowrap; }
+/* v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율을 버튼 안 둘째 줄로 표시(작고 정돈 · 단어 중간 깨짐·넘침 없음) */
+.tk-action-grid .btn[data-sub]::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 0.6rem; font-weight: 700; line-height: 1.05; color: #d6a449; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .info-card {
   background: #29221c; border: 1px solid #3d332a; border-left: 3px solid #d6a449;
@@ -1208,6 +1210,7 @@ body.map-focus-mode .map-box { display: block; position: absolute; inset: 0; hei
   .tk-drawer .prog-txt { font-size: 0.6rem; }
   .tk-drawer .acc-right { font-size: 0.62rem; margin-left: auto; }
   .tk-drawer .more-group .btn, .tk-drawer .form-btns .btn { font-size: 0.72rem; padding: 6px 3px; }
+  .tk-drawer .tk-action-grid .btn[data-sub]::after { font-size: 0.58rem; }
 }
 /* 폴드 460~559px: 서랍 폭이 184~224px로 더 좁아지는 구간 — 한 줄 요약(병력·세수·방어·▾상세)을 콤팩트하게 */
 @media (min-width: 460px) and (max-width: 559.98px) {
@@ -2438,6 +2441,34 @@ function uniqueDefLossMult(owner) {
 function uniqueRepelEliteGain(owner) {
   const u = UNIQUE_ELITES[owner];
   return (u && u.secondary.repelElite) || 0;
+}
+// ==== v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율 (표시 전용 — 전투 공식·수치 변경 없음) ====
+// 기준값: 일반 1.0 / 정예 공 1.6·방 1.5 / 특수 공 1.8·방 1.6.
+// 고유 정예(UNIQUE_ELITES)가 있는 3국은 실제 공격·방어 배율을 반영한다 — 정예 공격 = 1.6 × 고유 정예 공격 배율(육로 기본 진형),
+// 정예 방어 = uniqueDefEliteMult(고구려 1.5 · 백제 1.6 · 신라 1.75). 고구려 조의선인 성 방어 +10%는 설명줄에 함께 안내한다.
+function unitMultParts(owner) {
+  const u = UNIQUE_ELITES[owner] || null;
+  const fmt = n => String(Number(Number(n).toFixed(2)));
+  const eliteAtk = fmt(1.6 * uniqueAtkEliteMult(owner, false, null));
+  const eliteDef = fmt(uniqueDefEliteMult(owner));
+  const castleDefPct = uniqueDefBonusPct(owner);
+  const chargeExtra = (u && u.primary.chargeExtra) ? ` · 돌격진 +${Math.round(u.primary.chargeExtra * 100)}%` : '';
+  const eliteNote = u
+    ? `${u.primary.name} 포함 — 육로 정예 공격 ×${eliteAtk} (해로 공 1.6${chargeExtra}) · 방어 정예 ×${eliteDef}${castleDefPct ? ` · ${u.secondary.name} 성 방어 +${castleDefPct}%` : ''}`
+    : '정예 공 1.6 · 방 1.5 기준';
+  return {
+    owner, normal: '1.0', eliteAtk, eliteDef,
+    specialAtk: '1.8', specialDef: '1.6',
+    normalSub: '일반 1.0',
+    eliteSub: `공 ${eliteAtk}·방 ${eliteDef}`,
+    specialSub: '공 1.8·방 1.6',
+    castleDefPct, eliteNote
+  };
+}
+// 설명줄(TK_BTN_DESC)에 붙일 현재 국가 병종 배율 한 줄
+function unitMultHelpNote(owner) {
+  const p = unitMultParts(owner);
+  return ` 현재 국가 병종 배율 — 일반 ${p.normal} · 정예 ${p.eliteSub} · 특수 ${p.specialSub}${p.castleDefPct ? ` (${UNIQUE_ELITES[owner].secondary.name} 성 방어 +${p.castleDefPct}% 별도)` : ''}.`;
 }
 // 정예 편성 문구 (예: 개마무사(기병·돌격) 60% · 조의선인(창병·수성) 40%)
 function eliteCompText(owner) {
@@ -4804,6 +4835,12 @@ function render() {
   const pSiegeCost = polSiegeCost(state.player);
   const pTransferMin = hasPolicy(state.player, 'eco_2', 'B') ? 5 : 10;
   const atPopCap = isMine && selRoom <= 0;
+  // v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율(플레이어 국가 기준 · 표시 전용, data-sub → CSS ::after)
+  const unitSub = unitMultParts(state.player);
+  const recSubEl = document.getElementById('act-recruit');
+  if (recSubEl) recSubEl.setAttribute('data-sub', unitSub.normalSub);
+  const eliteSubEl = document.getElementById('act-elite');
+  if (eliteSubEl) eliteSubEl.setAttribute('data-sub', unitSub.eliteSub);
   document.getElementById('act-recruit').textContent = atPopCap ? `징병 (인구 상한 ${fmtTroops(selCap)})` : `징병 +${fmtTroops(40)} (금 ${pRecCost})`;
   document.getElementById('act-recruit').disabled = !isMine || state.ap < 1 || state.gold < pRecCost || selRoom <= 0;
   const eliteLabel = state.player === 'baekje' ? '싸울아비' : pf.eliteName.split('·')[0];
@@ -4812,6 +4849,7 @@ function render() {
 
   const unlockedSpec = getUnlockedSpecialName();
   const spBtn = document.getElementById('act-special');
+  spBtn.setAttribute('data-sub', unitSub.specialSub);
   if (unlockedSpec) {
     if (atPopCap) {
       spBtn.textContent = `${unlockedSpec} (인구 상한 ${fmtTroops(selCap)})`;
@@ -5159,6 +5197,11 @@ function calcAttackSend(from, ratioArg) {
     capApplied: wantNormal > capNormal
   };
 }
+// ==== v9.6.7 (39차 패치): 전투 승산 수치 표시 (표시 전용 — 전투 공식·밸런스 수치는 그대로) ====
+// 예상 공격/방어 배율 = estAtk / max(1, estDef) — 소수점 둘째 자리까지. 등급(🟢/🟡/🔴) 옆에 "우세 (×1.28)"처럼 붙인다.
+function attackOddsRatio(estAtk, estDef) {
+  return estAtk / Math.max(1, estDef);
+}
 // 출진 전술 모달 상단의 3단 비율 버튼 바 (모달 안에서만 표시)
 function renderAttackRatioBar(selectedKey, onPick) {
   const bar = document.getElementById('ev-ratio-bar');
@@ -5309,6 +5352,7 @@ function chooseAttackTarget(from) {
       const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
       const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * uniqueDefEliteMult(target.owner) + (target.special || 0) * 1.6) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
       const verdict = estAtk > estDef * 1.12 ? '🟢 우세' : (estAtk > estDef * 0.9 ? '🟡 팽팽' : '🔴 불리');
+      const verdictOdds = `${verdict} (×${attackOddsRatio(estAtk, estDef).toFixed(2)})`;   // v9.6.7 (39차 패치): 승산 등급 옆 예상 공/방 배율
       const navalCost = getNavalCost(from, sea);
       const tag = hop === 2 ? `⚡강행군 AP 2` : `인접 AP 1`;
       const route = sea ? `해로(금 ${navalCost}${from.navalBase ? '·수군기지' : ''})` : '육로';
@@ -5321,7 +5365,7 @@ function chooseAttackTarget(from) {
       const formNote = ` · 진형 ${atkFormTxt} → ${formationBadge(target)}`;
       const gearNote = gearFx.label ? ` · ${gearFx.label}` : '';
       return {
-        label: `${target.name} (${FACTIONS[target.owner].name}) · ${verdict} · ${tag}`,
+        label: `${target.name} (${FACTIONS[target.owner].name}) · ${verdictOdds} · ${tag}`,
         desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} · ${route} · 적 방어 +${target.defBonus}%${defDepNote}${capNote}${capDefNote}${formNote}${gearNote}${seaNote}${najeNote}${capLossNote}`,
         apply: () => launchAttackFromTo(from, target, sea, hop, apCost, marchMult)
       };
@@ -5422,11 +5466,12 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
     const sendNormal = plan.sendNormal, sendElite = plan.sendElite, sendSpec = plan.sendSpec;
     const estAtk = Math.round((sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * counterMult * atkFormMult * projAtk * ssn.atkMult * marchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
     const verdict = estAtk > estDef * 1.12 ? '🟢 우세' : (estAtk > estDef * 0.9 ? '🟡 팽팽' : '🔴 불리');
+    const verdictOdds = `${verdict} (×${attackOddsRatio(estAtk, estDef).toFixed(2)})`;   // v9.6.7 (39차 패치): 승산 등급 옆 예상 공/방 배율 — 비율 버튼마다 즉시 재계산
     const cNote = (counterMult > 1.02 ? ` · 상성 우위(×${counterMult.toFixed(2)})` : (counterMult < 0.98 ? ` · 상성 불리(×${counterMult.toFixed(2)})` : '')) + (trStk > 0 ? ` · 🔥훈련+${trStk * 8}%` : '');
     const sendTxt = `출진 병력: 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''}`;
     const remainTxt = `출발 성 잔류: 일반 ${fmtTroops(plan.remainNormal)} · 정예 ${fmtTroops(plan.remainElite)}${plan.remainSpec ? ` · 특수 ${fmtTroops(plan.remainSpec)}` : ''}${plan.capApplied ? ` (최소 수비 ${fmtTroops(MIN_GARRISON_REMAIN)}명 유지)` : ''}`;
     showPoliticalEvent(`${from.name} → ${target.name} 출진 전술 선택`,
-      `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}] ${sendTxt} · ${remainTxt} · 예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdict}${cNote}${capLabel}${capDefLabel}${defDepLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}`, [
+      `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}] ${sendTxt} · ${remainTxt} · 예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdictOdds}${cNote}${capLabel}${capDefLabel}${defDepLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}`, [
       { label: '정면 돌격 (공격력 +15% · 피해 ↑)', desc: '기마·주력 부대로 적 성문을 정면 돌파합니다.', apply: () => executeBattle(from, target, sea, 1.15, 0.65, '정면 돌격', apCost, marchMult, plan.ratioKey) },
       { label: '방진 압박 (공격력 기본 · 아군 피해 ↓)', desc: '창병·방진으로 안정적으로 포위 압박합니다.', apply: () => executeBattle(from, target, sea, 1.0, 0.85, '방진 압박', apCost, marchMult, plan.ratioKey) },
       { label: '우회 기습 (변수 ↑ · 성공 시 대승)', desc: `정예·${playerElite}로 배후를 찌릅니다.`, apply: () => executeBattle(from, target, sea, ambushMult, 0.75, '우회 기습', apCost, marchMult, plan.ratioKey) },
@@ -9475,9 +9520,9 @@ const TK_BTN_DESC = {
     const cost = (state && (state.completedProjects || []).includes('yullyeong')) ? Math.max(20, base - 10) : base;
     return `인구(세수·병력 상한) 확대\n선택한 아군 지역의 세수 +${CITY_DEV_INCOME}, 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}). 한 지역당 최대 ${CITY_DEV_MAX}회까지 민호 확충할 수 있습니다.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
   },
-  'act-recruit': () => `일반 병력 +${fmtTroops(40)}을 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}). 인구 상한 이상이면 징병 불가, 상한까지는 부분 충원됩니다.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? ' 📜 모병 개혁 적용: 금 35→30.' : ''),
-  'act-elite': () => `이 지역에 국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}). 정예는 일반병보다 강합니다(공격 약 1.6배 · 방어 1.5배). 인구 상한 이상이면 불가, 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 55→45.' : ''),
-  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}). 특수병은 일반병 공격 1.8배·방어 1.6배. 해금 전에는 복속이 필요하고, 성 인구 상한 이상이면 편성할 수 없습니다.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 40→30.' : ''),
+  'act-recruit': () => `일반 병력 +${fmtTroops(40)}을 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}). 인구 상한 이상이면 징병 불가, 상한까지는 부분 충원됩니다.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? ' 📜 모병 개혁 적용: 금 35→30.' : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
+  'act-elite': () => `이 지역에 국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}). 정예는 일반병보다 강합니다(공격 약 1.6배 · 방어 1.5배). 인구 상한 이상이면 불가, 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 55→45.' : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
+  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}). 특수병은 일반병 공격 1.8배·방어 1.6배. 해금 전에는 복속이 필요하고, 성 인구 상한 이상이면 편성할 수 없습니다.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? ' 📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player ? unitMultHelpNote(state.player) : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
   'act-transfer': () => `연결된 아군 지역 어디든 거리별로 감쇠해 수송합니다 (AP 1). 근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20. 인접 아군 지역이 있고 병력 ${fmtTroops(20)}명 이상·금 10 이상일 때 가능, 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험. 수송은 인구 상한을 넘겨 주둔할 수 있으며, 초과분에는 추가 유지비(초과 내부치 20당 금 2)가 붙습니다.` + (hasPolicy(state && state.player, 'eco_2', 'B') ? ' 📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
   'act-general': `랜덤 장수를 등용해 이 지역의 장수 2슬롯에 임명합니다 (AP 1 · 금 30). ⚔️ 주장(출격 담당)이 비어 있으면 주장으로, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비어 있으면 부장으로 등용하며 둘 다 차면 등용할 수 없습니다. 주장은 공격·방어 전력 +10~17%와 고유 특성을 그대로 받고 출격해 이기면 점령지로 이동하며, 실패 시 35% 확률로 포로(금 55로 석방). 부장은 방어 전력에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외되며, 주장이 출격해도 성에 잔류합니다. 주장+부장 합산 방어 상한 +35%. 승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
