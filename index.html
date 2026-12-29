@@ -3122,6 +3122,154 @@ const SCENARIO_AI = {
   }
 };
 
+// ==== 56차 패치 (v9.8a): 국가별 AI 성향 — ai_personality_plan.md 8장 4축 ====
+//  ① 전략 목표 가중치(goal) ② 전쟁 판단 성향(war) ③ 외교 성향(diplo) ④ 상황별 전략 전환(crisis)
+//  · 역사적 성향은 기본값(고정 성격 아님) — 수도 위협·영토 상실·위기(crisis) 시 생존·방어·외교 우선으로 전환한다.
+//  · 수치 버프 없음: 공격·방어·비용 공식은 그대로, AI의 목표 점수·승산 임계값·외교 확률·전환 판단만 바꾼다.
+//  · 6대 세력: 고구려·백제·신라·후연(4c·5c_early의 china)·북위(5c·6c의 china)·남조(yusong). 중립 소국은 기존 기본값(null).
+//  · 백제 주의(문서 2장): 요서 진출을 장기 영토 지배로 구현하지 않는다 — 해안 가중치에서 china 지역 거점은 제외(coastExcludeChina).
+//  · diplo.acceptShare = 플레이어 국력 비중이 이 값 이상이면 화친 수락(낮을수록 수락에 적극적) — 기존 기본값 0.35.
+const AI_ATTACK_ODDS_BASE = 0.88;   // 기본 1칸 공격 승산 임계값 (기존 하드코딩 0.88)
+const AI_PERSONALITY_KEYS = ['goguryeo', 'baekje', 'silla', 'houyan', 'beiwei', 'namjo'];
+const AI_PERSONALITY = {
+  goguryeo: {
+    key: 'goguryeo', name: '고구려', label: '북방·요동 우선, 북방 안정 후 남진',
+    goal: {
+      primary: ['liaodong', 'hyeondo', 'ansi', 'geonan', 'bisa', 'jolbon', 'gungnae', 'ogol', 'buyeo', 'khitan', 'mohe'],
+      primaryBonus: 8,
+      secondary: ['pyongyang', 'paesu', 'hangang', 'gwanmi', 'dangjin', 'gukwon', 'cheollyeong'],
+      secondaryBonus: 12, northStableGate: true, deferredPenalty: -6,
+      distantPenalty: -2
+    },
+    war: { odds: 0.85, seaOdds: 0.88, marchOdds: 0.86, marchAllowed: true, distantOddsAdd: 0.0, risk: '높음' },
+    diplo: { acceptShare: 0.35, offerPact: 1.0, pactSeek: 1.0, backstab: 0.85 },
+    crisis: { oddsAdd: 0.10, chanceMult: 0.45, diploSeek: 1.1 }
+  },
+  baekje: {
+    key: 'baekje', name: '백제', label: '해상·교역·동맹, 유연한 공세',
+    goal: {
+      coastExtra: ['hangang'], coastBonus: 10, coastExcludeChina: true, seaBonus: 4,
+      distantPenalty: -4
+    },
+    war: { odds: 0.87, seaOdds: 0.82, marchOdds: 0.90, marchAllowed: true, distantOddsAdd: 0.08, risk: '보통' },
+    diplo: { acceptShare: 0.25, offerPact: 1.3, pactSeek: 1.0, backstab: 0.80 },
+    crisis: { oddsAdd: 0.08, chanceMult: 0.50, diploSeek: 1.4, seaOddsAdd: 0.02 }   // 위기 때도 해상 우회는 임계값을 덜 올린다
+  },
+  silla: {
+    key: 'silla', name: '신라', label: '초반 내실·다면전 회피, 성장 후 가야·한강 공세',
+    goal: {
+      grown: ['hangang', 'gukwon', 'daegaya', 'geumgwan', 'sabeol', 'somun'],
+      grownBonus: 14, grownGate: true,
+      distantPenalty: -3
+    },
+    war: { odds: 0.86, seaOdds: 0.90, marchOdds: 0.90, marchAllowed: true, earlyMarch: false,
+      earlyOddsAdd: 0.10, earlyMultiFrontAdd: 0.15, earlyMultiFrontChanceMult: 0.5, earlyMaxFronts: 1,
+      distantOddsAdd: 0.04, risk: '낮음(초반)→높음(성장 후)' },
+    diplo: { acceptShare: 0.22, offerPact: 1.2, pactSeek: 1.0, backstab: 1.1 },
+    crisis: { oddsAdd: 0.12, chanceMult: 0.40, diploSeek: 1.5 }
+  },
+  houyan: {
+    key: 'houyan', name: '후연', label: '요동·국경 압박, 내정·위기 시 방어 전환',
+    goal: {
+      primary: ['liaodong', 'ansi', 'geonan', 'bisa', 'gungnae', 'hyeondo', 'ogol'],
+      primaryBonus: 10, rivalFoes: ['goguryeo'], rivalBonus: 6
+    },
+    war: { odds: 0.88, seaOdds: 0.90, marchOdds: 0.92, marchAllowed: true, distantOddsAdd: 0.04, risk: '보통' },
+    diplo: { acceptShare: 0.38, offerPact: 0.9, pactSeek: 0.9, backstab: 1.1 },
+    crisis: { oddsAdd: 0.14, chanceMult: 0.35, diploSeek: 1.1 }
+  },
+  beiwei: {
+    key: 'beiwei', name: '북위', label: '북중국 통일·안정 우선, 원정 신중',
+    goal: {
+      home: ['changan', 'luoyang', 'taiyuan', 'pingcheng', 'ye', 'shandong', 'liucheng', 'xuzhou'],
+      homeBonus: 10, distantPenalty: -18
+    },
+    war: { odds: 0.95, seaOdds: 1.00, marchOdds: 1.02, marchAllowed: true, distantOddsAdd: 0.10, risk: '낮음' },
+    diplo: { acceptShare: 0.45, offerPact: 0.7, pactSeek: 0.75, backstab: 0.6 },
+    crisis: { oddsAdd: 0.10, chanceMult: 0.40, diploSeek: 1.0 }
+  },
+  namjo: {
+    key: 'namjo', name: '남조', label: '북조 견제 중심, 외교 영향력',
+    goal: { rivalFoes: ['china'], rivalBonus: 12, distantPenalty: -6 },
+    war: { odds: 0.93, seaOdds: 0.92, marchOdds: 1.10, marchAllowed: false, distantOddsAdd: 0.15, risk: '낮음' },
+    diplo: { acceptShare: 0.25, offerPact: 1.2, pactSeek: 1.0, backstab: 0.7 },
+    crisis: { oddsAdd: 0.12, chanceMult: 0.45, diploSeek: 1.4 }
+  }
+};
+// 세력 id + 시나리오 → 성향 (china 는 4c·5c_early = 후연, 5c·6c = 북위 / yusong = 남조 / 중립 소국 = null)
+function aiPersonalityFor(ai, scenarioId) {
+  const sid = scenarioId || (typeof state !== 'undefined' && state ? state.scenarioId : '');
+  if (ai === 'china') return (sid === '4c' || sid === '5c_early') ? AI_PERSONALITY.houyan : AI_PERSONALITY.beiwei;
+  if (ai === 'yusong') return AI_PERSONALITY.namjo;
+  return AI_PERSONALITY[ai] || null;
+}
+// 전쟁 판단 성향 — 1칸 공격·해로·강행군 승산 임계값 (opts: sea, march, early, multiFront, distant, crisis)
+function aiWarOdds(pers, opts) {
+  const o = opts || {};
+  const w = (pers && pers.war) || {};
+  let base = AI_ATTACK_ODDS_BASE;
+  if (o.march) base = (typeof w.marchOdds === 'number') ? w.marchOdds : AI_MARCH_RATIO;
+  else if (o.sea && typeof w.seaOdds === 'number') base = w.seaOdds;
+  else if (typeof w.odds === 'number') base = w.odds;
+  if (o.early) {
+    base += (w.earlyOddsAdd || 0);
+    if (o.multiFront) base += (w.earlyMultiFrontAdd || 0);
+  }
+  if (o.distant) base += (w.distantOddsAdd || 0);
+  if (o.crisis && pers && pers.crisis) base += (o.sea && typeof pers.crisis.seaOddsAdd === 'number') ? pers.crisis.seaOddsAdd : (pers.crisis.oddsAdd || 0);
+  return Math.round(base * 100) / 100;
+}
+// 전략 목표 가중치 — 목표 점수(1칸 공격 정렬·강행군·소모 공격·후방 수송 우선순위)에 더한다.
+// ctx: { northStable, grown, sea, distant }
+function aiGoalWeight(pers, target, ctx) {
+  if (!pers || !pers.goal || !target) return 0;
+  const g = pers.goal, c = ctx || {};
+  let s = 0;
+  if (g.primary && g.primary.indexOf(target.id) >= 0) s += (g.primaryBonus || 0);
+  if (g.secondary && g.secondary.indexOf(target.id) >= 0) {
+    if (g.northStableGate && !c.northStable) s += (g.deferredPenalty || 0);
+    else s += (g.secondaryBonus || 0);
+  }
+  if (g.grown && g.grown.indexOf(target.id) >= 0) {
+    if (!g.grownGate || c.grown) s += (g.grownBonus || 0);
+  }
+  if (g.coastBonus && !(g.coastExcludeChina && target.region === 'china')) {
+    if (target.navalBase || (g.coastExtra && g.coastExtra.indexOf(target.id) >= 0)) s += g.coastBonus;
+  }
+  if (g.seaBonus && c.sea) s += g.seaBonus;
+  if (g.home && g.home.indexOf(target.id) >= 0) s += (g.homeBonus || 0);
+  if (g.rivalFoes && g.rivalFoes.indexOf(target.owner) >= 0) s += (g.rivalBonus || 0);
+  if (c.distant && g.distantPenalty) s += g.distantPenalty;
+  if (c.rebelCore) s += 20;   // 5c 내전 중 반란군 국내성 — 어느 세력이든 우선 수복(고구려 AI 내전 수습)
+  return s;
+}
+// 상황별 전략 전환 퀵 판정 — 수도 위협/상실·영토 상실 (외교 수락·역제안 판단에 사용 · endTurn 내부는 core 위협까지 포함해 더 정밀하게 판정)
+function aiCrisisQuick(fid) {
+  if (!state || !state.nodes || !fid) return false;
+  const nodes = state.nodes.filter(n => n.owner === fid);
+  if (!nodes.length) return false;
+  const scen = SCENARIOS.find(s => s.id === state.scenarioId);
+  const startCnt = scen && scen.owners ? Object.keys(scen.owners).filter(k => scen.owners[k] === fid).length : nodes.length;
+  if (nodes.length < startCnt) return true;
+  const capId = getFormalCapitalId(state.scenarioId, fid);
+  if (!capId) return false;
+  const cap = state.nodes.find(n => n.id === capId);
+  if (!cap) return false;
+  if (cap.owner !== fid) return true;
+  let threat = 0;
+  getAdjacent(cap.id).forEach(e => {
+    const nb = state.nodes.find(x => x.id === e.id);
+    if (!nb || nb.owner === fid) return;
+    if (nb.owner !== state.player && AI_STRATEGIC_MAJOR_FOES.indexOf(nb.owner) < 0) return;   // 주요 세력·플레이어만 수도 위협으로 센다 (중립 소국 제외)
+    const t = (nb.troops + nb.elite * 1.4) * (FACTIONS[nb.owner] ? FACTIONS[nb.owner].attackBonus : 1) * 0.72 * capitalAtkMult(nb.owner);
+    if (t > threat) threat = t;
+  });
+  if (threat <= 0) return false;
+  const defPct = defenseBonusPct(cap, fid, cap.defBonus || 0, captureProtectBonus(cap));
+  const def = (cap.troops + cap.elite * 1.4) * (FACTIONS[fid] ? FACTIONS[fid].defBonus : 1) * formationDefMult(cap) * (1 + defPct / 100) * nodeDefGenMult(cap) * polDefMult(fid) * projDefMult(cap);
+  return threat >= def * AI_CAPITAL_DEF_THREAT_RATIO;
+}
+
 // 7차 패치: 난이도 명칭을 클로드 안(삼한 / 한강은 제 겁니다 / 자고 나니 남의 성)으로 변경, 좁은 배지용 short 추가
 const DIFFICULTIES = [
   { id: 'normal', name: '삼한 (보통)', short: '삼한', desc: 'AI 행동력 3 · 수입 ×1.00 · 성당 충원 3 · 중립 수비', incomeMult: 1.0, atkBoost: 0, neutralAggro: false, gapTarget: 0 },
@@ -5348,8 +5496,12 @@ function aiWouldAcceptPact(fid) {
   const rows = computeFactionPowers();
   const me = rows.find(r => r.isPlayer), tg = rows.find(r => r.fid === fid);
   if (!me || !tg || tg.total <= 0) return true;
+  const persP = aiPersonalityFor(fid, state.scenarioId);
+  const acceptShare = (persP && persP.diplo && typeof persP.diplo.acceptShare === 'number') ? persP.diplo.acceptShare : 0.35;   // v9.8a: 외교 성향 (낮을수록 수락에 적극적)
   const share = me.total / (me.total + tg.total);
-  if (share >= 0.35) return true;
+  if (share >= acceptShare) return true;
+  // v9.8a: 상황별 전환 — 위기(수도 위협·상실·영토 상실)이면 외교 지원 우선 성향은 더 쉽게 수락
+  if (persP && persP.crisis && (persP.crisis.diploSeek || 1) >= 1.1 && aiCrisisQuick(fid)) return true;
   // 상대가 다면전(적 2곳 이상과 접해 있고 플레이어와도 접해 있음)이면 수락
   const tNodes = state.nodes.filter(n => n.owner === fid);
   const foes = new Set();
@@ -7921,7 +8073,7 @@ const AI_MARCH_MIN_TROOPS = 160;            // 출발 거점 최소 병력(내�
 const AI_MARCH_RATIO = 0.90;                // 강행군 승산 기준: (aiAtkEst×0.82) ÷ aiDefEst ≥ 0.90 (AP 2를 쓰므로 1칸 0.88보다 살짝 신중)
 const AI_MARCH_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'yusong'];   // 주요 5개국 한정 (중립 세력 제외)
 // v8.14 진단용 누적 카운터 (세이브에 저장하지 않음 — 테스트·시뮬레이션 계측용 · v9.4 강행군 counters 포함)
-const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null, raids: 0, raidSuccess: 0, raidFails: 0, raidApSpent: 0, lastRaid: null, retreats: 0, retreatTroops: 0, lastRetreat: null, strategicGathers: 0, strategicGatherTroops: 0, lastStrategicGather: null, strategicRecapGathers: 0, strategicRecapGatherTroops: 0, lastStrategicRecapGather: null, strategicAttackTries: 0, strategicRecaptures: 0, lastStrategicRecapture: null, expeditionDefenseTurns: 0, expeditionBlockedTargets: 0, coreDefGathers: 0, coreDefGatherTroops: 0, lastCoreDefGather: null, expDefOutmatched: 0, expDefHitLast: 0, expDefLost: 0 };   // v9.6.8: AI 소모 공격(타격 후 회군) 계측 추가 / v9.6.9: AI 거점 철수 계측 추가 / v9.6.11: 요충지 수비 집결·수복 계측 추가 / v9.6.13: 원정군 방어 전환(expeditionDefenseTurns·expeditionBlockedTargets)·핵심 거점 비상 집결(coreDefGathers·coreDefGatherTroops·lastCoreDefGather) 추가
+const AI_V814_STATS = { relocations: 0, relocatedTroops: 0, jointFirst: 0, jointFirstFail: 0, jointFollowups: 0, jointCaptures: 0, marches: 0, marchCaptures: 0, marchFails: 0, marchApSpent: 0, lastJoint: null, lastRelocation: null, lastMarch: null, raids: 0, raidSuccess: 0, raidFails: 0, raidApSpent: 0, lastRaid: null, retreats: 0, retreatTroops: 0, lastRetreat: null, strategicGathers: 0, strategicGatherTroops: 0, lastStrategicGather: null, strategicRecapGathers: 0, strategicRecapGatherTroops: 0, lastStrategicRecapGather: null, strategicAttackTries: 0, strategicRecaptures: 0, lastStrategicRecapture: null, expeditionDefenseTurns: 0, expeditionBlockedTargets: 0, coreDefGathers: 0, coreDefGatherTroops: 0, lastCoreDefGather: null, expDefOutmatched: 0, expDefHitLast: 0, expDefLost: 0, personalityCrisisTurns: 0, personalityCrisisByAi: {}, lastCrisis: null };   // v9.6.8: AI 소모 공격(타격 후 회군) 계측 추가 / v9.6.9: AI 거점 철수 계측 추가 / v9.6.11: 요충지 수비 집결·수복 계측 추가 / v9.6.13: 원정군 방어 전환(expeditionDefenseTurns·expeditionBlockedTargets)·핵심 거점 비상 집결(coreDefGathers·coreDefGatherTroops·lastCoreDefGather) 추가
 const AI_GEAR_MIN_DEF = 10;          // 이 이상 성곽 방어를 두른 성을 칠 전선 성에 공성 병기(충차·투석기)를 만들어 둔다
 const AI_GEAR_GOLD_RESERVE = 40;     // 병기 제작 뒤 국고 여유
 const AI_GEAR_COOLDOWN = 3;          // AI 한 나라는 3턴에 1개만 공성 병기를 만든다 (국고·AP 소모 억제)
@@ -8413,7 +8565,8 @@ function endTurn() {
   if (!state.aiPacts) state.aiPacts = [];
   state.aiPacts = state.aiPacts.filter(p => { p.turns -= 1; return p.turns > 0; });
   const majorAIs = ['goguryeo', 'baekje', 'silla', 'china', 'yusong'].filter(f => f !== state.player && state.nodes.some(n => n.owner === f));
-  if (majorAIs.length >= 2 && state.aiPacts.length < 1 && Math.random() < 0.22) {
+  const aiPactSeekAvg = majorAIs.length ? majorAIs.reduce((s, f) => { const pp = aiPersonalityFor(f, state.scenarioId); return s + ((pp && pp.diplo && pp.diplo.pactSeek) || 1); }, 0) / majorAIs.length : 1;
+  if (majorAIs.length >= 2 && state.aiPacts.length < 1 && Math.random() < Math.min(0.5, 0.22 * aiPactSeekAvg)) {   // v9.8a: 성향별 외교 적극성(밀약 확률 배율)
     const a = majorAIs[Math.floor(Math.random() * majorAIs.length)];
     const others = majorAIs.filter(x => x !== a);
     const b = others[Math.floor(Math.random() * others.length)];
@@ -8436,6 +8589,7 @@ function endTurn() {
     if (!aiNodes.length) return;
 
     const base = aiTable[ai] || { label:'독자형', atk:0.25, def:0.75, eco:0.65, dip:0.50 };
+    const aiPers = aiPersonalityFor(ai, state.scenarioId);   // v9.8a: 국가별 AI 성향 (6대 세력 · 중립 소국 null)
     if (!state.aiModes) state.aiModes = {};
     let mode = state.aiModes[ai];
 
@@ -8553,10 +8707,14 @@ function endTurn() {
         const rearNodes = aiNodes.filter(n => !aiFronts.includes(n) && n.troops > 70 && !aiLevied.has(n.id)).sort((a, b) => b.troops - a.troops);
         let movedAny = false;
         if (rearNodes.length) {
+          // v9.8a: 성향 목표 가중치를 수송 우선순위에 반영 · 후연은 요동·국경 압박(한반도 전선 감점 -40 → -15 완화)
+          const chinaKoreaPen = (aiPers && aiPers.key === 'houyan') ? -15 : -40;
           const frontSorted = [...aiFronts].sort((a, b) => {
-            const ap = (ai === 'china' && (a.id === 'liucheng' || a.id === 'shandong' || a.region === 'korea')) ? -40 : 0;
-            const bp = (ai === 'china' && (b.id === 'liucheng' || b.id === 'shandong' || b.region === 'korea')) ? -40 : 0;
-            return (a.troops + ap) - (b.troops + bp);
+            const ap = (ai === 'china' && (a.id === 'liucheng' || a.id === 'shandong' || a.region === 'korea')) ? chinaKoreaPen : 0;
+            const bp = (ai === 'china' && (b.id === 'liucheng' || b.id === 'shandong' || b.region === 'korea')) ? chinaKoreaPen : 0;
+            const ag = aiGoalWeight(aiPers, a, aiGoalCtx(a, false));
+            const bg = aiGoalWeight(aiPers, b, aiGoalCtx(b, false));
+            return (a.troops + ap - ag) - (b.troops + bp - bg);
           });
           const cap = aiLogisticsRuns === 1 ? 4 : 2;
           rearNodes.slice(0, cap).forEach((rf, idx) => {
@@ -8621,7 +8779,7 @@ function endTurn() {
       const tg = state.nodes.find(x => x.id === e.id);
       if (!tg || tg.owner === ai) return false;
       if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return false;
-      return aiAtkEst(n, tg, !!e.sea) >= aiDefEst(tg, n) * 0.88;
+      return aiAtkEst(n, tg, !!e.sea) >= aiDefEst(tg, n) * aiOddsFor(!!e.sea, tg);
     });
     //   aiDefAfterFirstWave — 1타가 패배했을 때의 예상 잔여 방어력 (실제 패배 손실 공식과 동일하게 계산)
     const aiDefAfterFirstWave = (target, first, partner, atkP) => {
@@ -8640,7 +8798,7 @@ function endTurn() {
     const aiJointPartner = (strong, target, seaEdge) => {
       const atk1 = aiAtkEst(strong, target, seaEdge);
       const def1 = aiDefEst(target, strong);
-      if (atk1 >= def1 * 0.88) return null;   // 1타 혼자 뚫는 경우는 기존 경로
+      if (atk1 >= def1 * aiOddsFor(seaEdge, target)) return null;   // 1타 혼자 뚫는 경우는 기존 경로 (v9.8a: 성향별 승산 임계값)
       const minFirst = isCityOverCap(strong) ? AI_JOINT_OVERCAP_MIN_RATIO : AI_JOINT_MIN_FIRST_RATIO;
       if (atk1 < def1 * minFirst) return null;
       let best = null;
@@ -8664,6 +8822,10 @@ function endTurn() {
     const _scenDef = SCENARIOS.find(s => s.id === state.scenarioId);
     const aiStartCnt = _scenDef ? Object.keys(_scenDef.owners).filter(k => _scenDef.owners[k] === ai).length : aiNodes.length;
     const aiLosingGround = aiNodes.length < aiStartCnt;
+    // v9.8a: 국가별 AI 성향 — 신라 성장 판정 · 고구려 북방(요동) 안정 판정
+    const aiSillaGrown = ai === 'silla' && (aiNodes.length >= aiStartCnt + 2 || (state.turn >= 8 && aiNodes.length > aiStartCnt));
+    const aiIsSillaEarly = ai === 'silla' && !aiSillaGrown;
+    const aiNorthStable = ai === 'goguryeo' ? ((state.nodes.find(n => n.id === 'liaodong') || {}).owner === 'goguryeo') : false;
     // v9.6.11 (44차 패치): 이번 턴 기준 '적에게 빼앗긴 전략 요충지' 집합 — 아래 요충지 블록에서 채우고, aiAttackFrom 결산·목표 점수에서도 쓴다
     let aiLostStrategicSet = new Set();
     let aiWeakFoe = null;
@@ -8861,19 +9023,59 @@ function endTurn() {
       if (!aiHomeRegion) return false;
       return target.region !== aiHomeRegion && !!origin && origin.region !== target.region;
     };
+    // v9.8a: 상황별 전략 전환 미리보기 — 수도 위협/상실 · 최근 영토 상실 · 직전 턴 핵심 거점 피격 (주요 세력·플레이어 기준)
+    const hasTruce = state.truceFactions && state.truceFactions[ai] > 0;
+    const aiIsMajorCrisisFoe = (o) => o === state.player || AI_STRATEGIC_MAJOR_FOES.indexOf(o) >= 0;
+    let aiCrisisMode = false;
+    const aiCrisisReasons = [];
+    let aiCapRiskNow = null;
+    if (!isNeutralCap && aiCapNode) {
+      if (aiCapNode.owner === ai) {
+        aiCapRiskNow = aiCapInfo();
+        const capMajorRisk = aiNodeRiskInfo(aiCapNode, AI_CAPITAL_DEF_THREAT_RATIO, AI_CAPITAL_DEF_TARGET_MULT, true);
+        if (capMajorRisk && capMajorRisk.atRisk) { aiCrisisMode = true; aiCrisisReasons.push('수도 위협'); }
+      } else if (aiCapLost && aiIsMajorCrisisFoe(aiCapNode.owner)) {
+        aiCrisisMode = true; aiCrisisReasons.push('수도 상실');
+      }
+    }
+    if (!isNeutralCap && _scenDef && _scenDef.owners) {
+      const recentLoss = Object.keys(_scenDef.owners).some(id => {
+        if (_scenDef.owners[id] !== ai) return false;
+        const ln = state.nodes.find(x => x.id === id);
+        return !!(ln && ln.owner !== ai && aiIsMajorCrisisFoe(ln.owner) && Number(ln.capturedTurn) >= state.turn - 1);
+      });
+      if (recentLoss) { aiCrisisMode = true; aiCrisisReasons.push('영토 상실'); }
+    }
+    if (!isNeutralCap && AI_CORE_NODE_IDS.some(id => { const cn = state.nodes.find(x => x.id === id); return cn && cn.owner === ai && Number(cn.lastAttackedTurn) === state.turn - 1; })) {
+      aiCrisisMode = true; aiCrisisReasons.push('핵심 거점 피격');
+    }
+    // v9.8a: 성향별 공격 승산 임계값 — 해로·강행군·원거리·초반(신라)·위기(crisis) 보정 포함
+    //  · 잃은 수도·잃은 전략 요충지 수복은 위기여도 생존 행동이므로 위기 보정을 빼고 기본 임계값을 쓴다.
+    const aiOddsFor = (seaEdge, target) => aiWarOdds(aiPers, {
+      sea: !!seaEdge,
+      crisis: aiCrisisMode && !(target && ((aiCapLost && target.id === aiCapId) || aiLostStrategicSet.has(target.id))),
+      early: aiIsSillaEarly,
+      multiFront: aiMultiFront,
+      distant: !!(aiHomeRegion && target && target.region !== aiHomeRegion)
+    });
+    // v9.8a: 목표 가중치 문맥 (northStable · grown · sea · distant)
+    const aiGoalCtx = (t, seaEdge) => ({ northStable: aiNorthStable, grown: aiSillaGrown, sea: !!seaEdge, distant: !!(aiHomeRegion && t && t.region !== aiHomeRegion), rebelCore: !!(t && t.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') });
 
     const isNeutralF = NEUTRAL_FACTIONS.has(ai);
     let effectiveAtk = base.atk + (isNeutralF ? (diff.neutralAggro ? 0.35 : 0) : diff.atkBoost);
     let atkChance = 0.35 + effectiveAtk * 0.58;
     if (ai === 'silla' && state.scenarioId === '6c' && !hasHangang('silla')) atkChance = 0.45 + diff.atkBoost;
     if (state.aiModes[ai]) atkChance = 0.92;
-    const hasTruce = state.truceFactions && state.truceFactions[ai] > 0;
     const inCoalition = !hasTruce && !pactWith(ai) && !isLoyalInvestiture(ai) && (state.antiHegemonTurns || 0) > 0 && ['goguryeo', 'baekje', 'silla', 'china', 'yusong'].includes(ai);
     if (inCoalition) atkChance = Math.min(0.95, atkChance + 0.18);
+    // v9.8a: 성향 4축 — 신라 초반 다면전 회피(공세 확률↓·전선 상한 1) · 위기 시 공세 축소(단, 잃은 수도 수복은 예외)
+    if (aiIsSillaEarly && aiMultiFront && aiPers && aiPers.war && aiPers.war.earlyMultiFrontChanceMult) atkChance *= aiPers.war.earlyMultiFrontChanceMult;
+    if (aiCrisisMode && aiPers && aiPers.crisis && !aiCapLost) atkChance *= (aiPers.crisis.chanceMult || 1);
 
     // 3) 6차 패치: AI 행동력(AP) 루프 — 전선 징병(1AP·금) → 공격(1AP) → 방어 보강(1AP·금 30)
     //    · 공격 성향 판정은 기존과 같이 턴당 1회, 공격은 기존 maxFronts(중국 3·그 외 2) 안에서 1회당 AP 1 소모
-    const maxFronts = ai === 'china' ? 3 : 2;
+    let maxFronts = ai === 'china' ? 3 : 2;
+    if (aiIsSillaEarly && aiPers && aiPers.war && typeof aiPers.war.earlyMaxFronts === 'number') maxFronts = Math.min(maxFronts, aiPers.war.earlyMaxFronts);   // v9.8a: 신라 초반 다면전 회피
     const wantAttack = effectiveAtk > 0 && Math.random() < atkChance;
     const aiName = ai === 'china' ? state.chinaName : (ai === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[ai].name);
 
@@ -8881,7 +9083,7 @@ function endTurn() {
     if (aiMultiFront && !isNeutralCap && ['goguryeo', 'baekje', 'silla', 'china', 'yusong'].includes(ai) && (state.antiHegemonTurns || 0) <= 0 && !hasTruce && !pactWith(ai) && (aiLosingGround || aiNodes.length <= aiStartCnt + 1)) {
       const hasAnyPact = (state.aiPacts || []).some(p => p.a === ai || p.b === ai);
       const npcFoes = [...aiFoeSet].filter(f => f !== state.player && ['goguryeo', 'baekje', 'silla', 'china', 'yusong'].includes(f) && state.nodes.some(n => n.owner === f));
-      if (!hasAnyPact && npcFoes.length && Math.random() < 0.5) {
+      if (!hasAnyPact && npcFoes.length && Math.random() < Math.min(0.85, 0.5 * ((aiPers && aiPers.diplo && aiPers.diplo.pactSeek) || 1))) {   // v9.8a: 성향별 외교 — 밀약·화친 적극성
         // 플레이어와는 벌써 화친 중이 아니므로, 다른 적 중 가장 위협적인(병력 많은) 쪽을 달래고 남은 전선(주로 플레이어)에 집중
         const partner = npcFoes.sort((a, b) => state.nodes.filter(n => n.owner === b).reduce((s, n) => s + n.troops, 0) - state.nodes.filter(n => n.owner === a).reduce((s, n) => s + n.troops, 0))[0];
         state.aiPacts.push({ a: ai, b: partner, turns: 5 });
@@ -8898,10 +9100,9 @@ function endTurn() {
     //    부족분은 아래 루프 (0)에서 수도 현지 징병(AP 1·금)으로 채운다.
     //  · 수도 상실: 인접 전선으로 여유 병력을 모아 재수복을 준비한다 (예상 승산 1.02 이상일 때만 수복 공격).
     let aiCapNeed = 0;
-    let aiCapRiskNow = null;
     if (!isNeutralCap && aiCapNode) {
       if (aiCapNode.owner === ai) {
-        aiCapRiskNow = aiCapInfo();
+        if (!aiCapRiskNow) aiCapRiskNow = aiCapInfo();
         if (aiCapRiskNow && aiCapRiskNow.atRisk && aiCapRiskNow.need > 0) {
           const moved = aiPullTroopsFor([aiCapNode], aiCapRiskNow.need, AI_CAPITAL_DEF_MAX_SOURCES, AI_CAPITAL_DEF_MAX_TRANSFER);
           aiCapNeed = Math.max(0, aiCapRiskNow.need - moved);
@@ -8926,6 +9127,7 @@ function endTurn() {
     //    직전 턴 피격(lastAttackedTurn = turn-1)도 위기로 본다.
     //  · 핵심 거점(수도 포함)이 위협 우세 / 직전 피격 / 직전 함락이면 aiExpeditionBlocked=true → AP 루프에서 원정 출진을 억제.
     let aiExpeditionBlocked = false;   // v9.6.13: 원정군 방어 전환 (본진 방어 우선)
+    let aiCoreCrisisNow = false;       // v9.8a: 핵심 거점 위협·상실도 위기 전환 사유
     const aiExpBlockedSet = new Set();  // 억제된 원정 목표 (계측·로그용 · 성 id / 'march')
     aiLostStrategicSet = new Set();
     if (!isNeutralCap) {
@@ -8983,6 +9185,16 @@ function endTurn() {
       const coreOutmatched = Object.keys(coreRiskMap).some(id => coreRiskMap[id].outmatched);
       const coreHitLast = Object.keys(coreRiskMap).some(id => coreRiskMap[id].hitLast);
       aiExpeditionBlocked = coreOutmatched || coreHitLast || coreLostLastTurn;
+      if (coreOutmatched || coreLostLastTurn) aiCoreCrisisNow = true;   // v9.8a: 핵심 거점 위협·상실도 위기 전환
+      // v9.8a: 상황별 전략 전환 확정 — 핵심 거점 위협까지 반영해 기록·로그 (공세는 위기 배율, 수비 보강 우선·외교 확률에 반영)
+      if (aiCoreCrisisNow && !aiCrisisMode) { aiCrisisMode = true; aiCrisisReasons.push('핵심 거점 위협'); }
+      if (aiCrisisMode) {
+        AI_V814_STATS.personalityCrisisTurns = (AI_V814_STATS.personalityCrisisTurns || 0) + 1;
+        if (!AI_V814_STATS.personalityCrisisByAi) AI_V814_STATS.personalityCrisisByAi = {};
+        AI_V814_STATS.personalityCrisisByAi[ai] = (AI_V814_STATS.personalityCrisisByAi[ai] || 0) + 1;
+        AI_V814_STATS.lastCrisis = { ai, turn: state.turn, reasons: aiCrisisReasons.slice(), attackChance: Math.round(atkChance * 100) / 100 };
+        addLog(`[🧠 AI 성향] ${aiName} — 위기 전환 (${aiCrisisReasons.join('·') || '핵심 위협'}) → 공세 축소 · 수비·외교 우선`, '');
+      }
       if (aiExpeditionBlocked) {
         AI_V814_STATS.expeditionDefenseTurns = (AI_V814_STATS.expeditionDefenseTurns || 0) + 1;
         if (coreOutmatched) AI_V814_STATS.expDefOutmatched = (AI_V814_STATS.expDefOutmatched || 0) + 1;
@@ -9168,7 +9380,7 @@ function endTurn() {
             const cands = aiFronts.filter(m => {
               if (aiAttacked.has(m.id) || aiHop1Blocked.has(m.id) || m.troops + m.elite < 65) return false;
               const me = getAdjacent(m.id).find(x => x.id === tg.id);
-              return !!me && aiAtkEst(m, tg, !!me.sea) < aiDefEst(tg, m) * 0.88;
+              return !!me && aiAtkEst(m, tg, !!me.sea) < aiDefEst(tg, m) * aiOddsFor(!!me.sea, tg);
             });
             if (cands.length < 2) return;
             const seaOf = (n) => { const ee = getAdjacent(n.id).find(x => x.id === tg.id); return ee ? !!ee.sea : false; };
@@ -9208,7 +9420,7 @@ function endTurn() {
               const ratio = aiAtkEst(strong, n, x.sea) / Math.max(1, aiDefEst(n, strong));
               if (aiCapLost && n.id === aiCapId) return ratio >= AI_CAPITAL_RECAPTURE_RATIO;   // v8.15: 잃은 수도 수복은 점령 직후 보호(+20%)를 포함한 예상 승산 ≥ 1.02일 때만 (미달이면 집결 후 재시도)
               if (captureProtectBonus(n) > 0) return (aiStrikesByTarget[n.id] || 0) === 0 && ratio >= AI_PROTECTED_SINGLE_RATIO;   // v8.14: 점령 직후 보호 중인 성은 연속 공격 금지 — 확실한 승산(1.02)일 때 턴당 1회만
-              if (ratio >= 0.88) return true;
+              if (ratio >= aiOddsFor(x.sea, n)) return true;   // v9.8a: 성향별 승산 임계값
               // v8.14 (24차 패치): 2개 이상 루트 합동 승산 기반 소모전(선빵) — 1타 선빵 허용 (2타는 (2-pre) 집중 협공)
               return aiAp >= 2 && !!aiJointPartner(strong, n, x.sea);
             })
@@ -9230,7 +9442,7 @@ function endTurn() {
             const pact = state.aiPacts[pactIdx];
             const ally = pact.a === ai ? pact.b : pact.a;
             const weakAllyTarget = targets.find(t => t.owner === ally && (t.troops + t.elite) < 55);
-            if (weakAllyTarget && Math.random() < (0.25 + diff.atkBoost)) {
+            if (weakAllyTarget && Math.random() < Math.min(0.9, (0.25 + diff.atkBoost) * ((aiPers && aiPers.diplo && aiPers.diplo.backstab) || 1))) {   // v9.8a: 성향별 외교 — 통수 성향
               state.aiPacts.splice(pactIdx, 1);
               const nameOf = id => id === 'china' ? state.chinaName : (id === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[id].name);
               addLog(`[🗡️ AI 통수!] ${nameOf(ai)}가 동맹 ${nameOf(ally)}의 빈틈(${weakAllyTarget.name})을 노려 밀약을 파기하고 급습했습니다!`, 'bad');
@@ -9243,6 +9455,9 @@ function endTurn() {
 
           targets.sort((a, b) => {
             let sa = 0, sb = 0;
+            // v9.8a: 성향 전략 목표 가중치 (1칸 공격 정렬)
+            sa += aiGoalWeight(aiPers, a, aiGoalCtx(a, getAdjacent(strong.id).some(e => e.id === a.id && e.sea)));
+            sb += aiGoalWeight(aiPers, b, aiGoalCtx(b, getAdjacent(strong.id).some(e => e.id === b.id && e.sea)));
             if (aiCapLost) { if (a.id === aiCapId) sa += 30; if (b.id === aiCapId) sb += 30; }   // v8.15: 잃은 수도 수복 최우선
             if (aiLostStrategicSet.has(a.id)) sa += AI_STRATEGIC_RECAPTURE_BONUS;   // v9.6.11: 잃은 전략 요충지 수복 가산 (수도 +30 아래)
             if (aiLostStrategicSet.has(b.id)) sb += AI_STRATEGIC_RECAPTURE_BONUS;
@@ -9272,7 +9487,7 @@ function endTurn() {
           const aiSeaEdge = getAdjacent(strong.id).some(e => e.id === t.id && e.sea);
           const atkRes = aiAttackFrom(strong, t, aiSeaEdge);
           // v8.14: 합동 소모전 선빵 계측 — 1타 혼자 승산(0.88)을 못 넘겨 선빵한 공격
-          const isJointFirst = atkRes.atkP < atkRes.defP * 0.88;
+          const isJointFirst = atkRes.atkP < atkRes.defP * aiOddsFor(aiSeaEdge, t);
           if (isJointFirst) { AI_V814_STATS.jointFirst += 1; if (!atkRes.captured) AI_V814_STATS.jointFirstFail += 1; }
           // v8.9 집중 협공 계획: 1차 공격이 못 뺏었고 다른 인접 성이 '확실한 승산'으로 이어 칠 수 있으면 같은 목표를 연타 대상으로 표시
           if (!atkRes.captured && aiFocusMax >= 2 && t.owner !== ai && captureProtectBonus(t) === 0 && (aiStrikesByTarget[t.id] || 0) < aiStrikeCap) {
@@ -9295,7 +9510,8 @@ function endTurn() {
       //   · 출발 거점: 1칸 공격 대상이 없던 전선 성(aiHop1Blocked) 또는 상한 도달/초과(cityPopRoom<=0)라 1칸 적이 없는 성 · 병력 ≥160(표시 800명) · 공성 병기 없음.
       //   · 경로: strong → 인접 아군 거점 mid(병력 25 초과·공성 병기 없음) → 2칸째 적 거점 target. strong과 직접 인접한 적은 제외(1칸 경로에서 이미 검토).
       //   · 외교·보호 필터는 1칸 공격과 동일 · 승산 = aiAtkEst×0.82 ÷ aiDefEst — 잃은 수도 수복 1.02 / 그 외 0.90 이상만.
-      if (wantAttack && aiAp >= AI_MARCH_AP_COST && aiAttacked.size < maxFronts && AI_MARCH_FACTIONS.includes(ai)) {
+      const aiMarchAllowed = !(aiPers && aiPers.war && (aiPers.war.marchAllowed === false || (aiIsSillaEarly && aiPers.war.earlyMarch === false)));   // v9.8a: 성향별 원정 범위 (남조 불가 · 신라 초반 불가)
+      if (wantAttack && aiMarchAllowed && aiAp >= AI_MARCH_AP_COST && aiAttacked.size < maxFronts && AI_MARCH_FACTIONS.includes(ai)) {
         const marchCands = aiNodes
           .filter(n => !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + n.elite) >= AI_MARCH_MIN_TROOPS)
           .filter(n => aiHop1Blocked.has(n.id) || (cityPopRoom(n) <= 0 && !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai; })))
@@ -9305,8 +9521,9 @@ function endTurn() {
         } else {
         const aiPactIdxM = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
         const aiPactAllyM = aiPactIdxM >= 0 ? ((state.aiPacts[aiPactIdxM].a === ai) ? state.aiPacts[aiPactIdxM].b : state.aiPacts[aiPactIdxM].a) : null;
-        const marchScore = (t) => {
+        const marchScore = (t, seaEdge) => {
           let s = 0;
+          s += aiGoalWeight(aiPers, t, aiGoalCtx(t, seaEdge));   // v9.8a: 성향 전략 목표 가중치
           if (aiCapLost && t.id === aiCapId) s += 30;   // 잃은 수도 수복 최우선 (1칸 정렬과 같은 가점)
           if (aiLostStrategicSet.has(t.id)) s += AI_STRATEGIC_RECAPTURE_BONUS;   // v9.6.11: 잃은 전략 요충지 수복 가산 (1칸 정렬과 같은 값)
           if (state.aiModes[ai] && t.isHangang) s += 12;
@@ -9338,9 +9555,10 @@ function endTurn() {
               const seaM = !!(e1.sea || e2.sea);
               const ratioM = (aiAtkEst(strong, tg, seaM) * AI_MARCH_MULT) / Math.max(1, aiDefEst(tg, strong));
               const capRecapM = aiCapLost && tg.id === aiCapId;
-              if (capRecapM ? ratioM < AI_CAPITAL_RECAPTURE_RATIO : ratioM < AI_MARCH_RATIO) continue;
+              const marchOddsM = aiWarOdds(aiPers, { march: true, early: aiIsSillaEarly, multiFront: aiMultiFront, crisis: aiCrisisMode, distant: !!(aiHomeRegion && tg.region !== aiHomeRegion) });   // v9.8a: 성향별 강행군 승산 임계값
+              if (capRecapM ? ratioM < AI_CAPITAL_RECAPTURE_RATIO : ratioM < marchOddsM) continue;
               if (!capRecapM && captureProtectBonus(tg) > 0 && !((aiStrikesByTarget[tg.id] || 0) === 0 && ratioM >= AI_PROTECTED_SINGLE_RATIO)) continue;   // 점령 직후 보호 성은 턴당 1회·확실한 승산만
-              const scM = marchScore(tg);
+              const scM = marchScore(tg, seaM);
               if (!bestM || scM > bestM.sc || (scM === bestM.sc && (tg.troops + tg.elite) < (bestM.tg.troops + bestM.tg.elite))) bestM = { tg, sea: seaM, ratio: ratioM, sc: scM };
             }
           }
@@ -9389,6 +9607,7 @@ function endTurn() {
             const ratioR = aiAtkEst(strong, tg, seaR) / Math.max(1, aiDefEst(tg, strong));
             if (ratioR < RAID_AI_MIN_RATIO || ratioR >= RAID_AI_MAX_RATIO) continue;
             let scR = 0;
+            scR += aiGoalWeight(aiPers, tg, aiGoalCtx(tg, seaR));   // v9.8a: 성향 전략 목표 가중치
             if (aiLostStrategicSet.has(tg.id)) scR += AI_STRATEGIC_RECAPTURE_BONUS;   // v9.6.11: 잃은 전략 요충지 가산 (소모 공격은 점령 불가 — 약화 우선순위)
             if (state.aiModes[ai] && tg.isHangang) scR += 12;
             if (diff.gapTarget > 0 && (tg.troops + tg.elite) < 60) scR += 8 * diff.gapTarget;
@@ -9485,7 +9704,7 @@ function endTurn() {
       //    10차 패치: AI eco_1 B 축성 절감 → 비용 -20% (30→24)
       const aiFortCost = polFortifyCost(ai);
       if (aiFortified.size < AI_FORTIFY_PER_TURN && !isNeutralCap && aiFronts.length && state.aiGold[ai] >= aiFortCost) {
-        const capFortPrio = (n) => (aiCapRiskNow && aiCapRiskNow.atRisk && aiCapNode && n.id === aiCapNode.id) ? 1 : 0;   // v8.15: 수도 위험 시 수도 방어 보강 우선
+        const capFortPrio = (n) => ((aiCapRiskNow && aiCapRiskNow.atRisk && aiCapNode && n.id === aiCapNode.id) ? 1 : 0) + ((aiCrisisMode && aiPers && aiPers.crisis && (n.id === aiCapId || AI_CORE_NODE_IDS.indexOf(n.id) >= 0)) ? 2 : 0);   // v8.15: 수도 위험 시 수도 우선 · v9.8a: 위기 전환 시 핵심 거점 보강 우선
         const fortCand = aiFronts
           .filter(n => !aiFortified.has(n.id) && n.defBonus < DEF_CAP_AI &&
             aiThreatOf(n) >= (n.troops + n.elite * 1.5) * FACTIONS[ai].defBonus * (1 + n.defBonus / 100) * AI_FORTIFY_THREAT_RATIO)
@@ -9719,7 +9938,9 @@ function endTurn() {
       const multiFrontBehind = state.turn >= 8 && foes.size >= 3 && tg.total < pMe.total * 0.75;
       const weakerMulti = state.turn >= 6 && foes.size >= 2 && tg.total < pMe.total * 0.70;
       if (!losingGround && !farWeaker && !multiFrontBehind && !weakerMulti) continue;
-      if (Math.random() > ((losingGround || multiFrontBehind) ? 0.45 : 0.33)) continue;
+      const persO = aiPersonalityFor(fid, state.scenarioId);   // v9.8a: 성향별 외교 — 역제안 확률(적극 성향 ↑ · 북위 등 신중 ↓ · 위기 시 지원 요청 ↑)
+      const offerMult = ((persO && persO.diplo && persO.diplo.offerPact) || 1) * ((persO && persO.crisis && aiCrisisQuick(fid)) ? (persO.crisis.diploSeek || 1) : 1);
+      if (Math.random() > Math.min(0.85, ((losingGround || multiFrontBehind) ? 0.45 : 0.33) * offerMult)) continue;
       const share = tg.total / (pMe.total + tg.total);
       const offer = Math.max(PACT_DEMAND_MIN, Math.min(PACT_DEMAND_MAX, Math.round(PACT_DEMAND_MIN + (0.5 - share) * 2 * (PACT_DEMAND_MAX - PACT_DEMAND_MIN))));
       ensureAiGold();
