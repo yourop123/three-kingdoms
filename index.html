@@ -1329,6 +1329,16 @@ svg.tk-tut-map-layer.is-on { display: block; }
   opacity: 0; pointer-events: none; transition: opacity .16s ease, transform .16s ease; }
 .tk-fs-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .hud-ic#btn-fullscreen[aria-pressed="true"] { background: rgba(214,164,73,.28); border-color: #d6a449; color: #ffe3a3; }
+/* ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 정보 탭·종료 모달 버튼 · 클립보드 복사 실패 시 직접 복사 시트 ==== */
+.tk-replay-row { margin-top: 9px; padding-bottom: 2px; display: flex; flex-direction: column; gap: 6px; }
+.tk-replay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; text-decoration: none; text-align: center; }
+.tk-replay-btn:active { transform: scale(0.97); }
+.tk-replay-dl { width: 100%; touch-action: manipulation; }
+.replay-copy-modal { text-align: left; }
+.replay-copy-hint { margin: 0 0 8px; font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+.replay-copy-text { width: 100%; height: 42vh; min-height: 160px; resize: vertical; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: #17130f; color: var(--text); font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif; font-size: 0.76rem; line-height: 1.45; -webkit-user-select: text; user-select: text; }
+.replay-copy-actions { display: flex; gap: 8px; margin-top: 10px; }
+.replay-copy-actions .btn { flex: 1 1 0; }
 </style>
 </head>
 <body>
@@ -1558,6 +1568,11 @@ svg.tk-tut-map-layer.is-on { display: block; }
           <div class="tut-replay-row">
             <button type="button" class="btn tut-replay-btn" id="btn-tut-replay" title="첫 판 30초 4단계 튜토리얼을 다시 봅니다">🎓 튜토리얼 다시 보기</button>
           </div>
+          <!-- v9.7i (55차 패치): 리플레이 · 행동 로그 보내기 — 플레이 도중 언제든 현재까지의 행동 로그를 피클에게 보낸다(웹은 복사 + .txt 저장) -->
+          <div class="tk-replay-row" id="tk-replay-row-info">
+            <a class="btn btn-gold tk-replay-btn" id="btn-replay-info" href="prompt:삼국 패권전 리플레이 확인" title="지금까지의 플레이 기록을 피클에게 보냅니다 · 웹에서는 클립보드에 복사">📤 행동 로그 보내기</a>
+            <button type="button" class="btn tk-replay-dl" id="btn-replay-dl-info" title="현재까지의 리플레이 · 행동 로그를 .txt 파일로 저장합니다">💾 .txt 파일로 저장</button>
+          </div>
         </div>
 
         <!-- 탭3: 국가 행정·외교 (v8.1 3소탭 [행정·조세 | 외교 | 패권·조공] → v8.4 4소탭 [행정 | 대외 외교 | 화친·복속 | 패권·조공]) -->
@@ -1685,9 +1700,25 @@ svg.tk-tut-map-layer.is-on { display: block; }
   <div class="modal" style="text-align:center;">
     <h2 id="end-title">천하 통일!</h2>
     <p id="end-desc" style="font-size:0.92rem;color:var(--muted);line-height:1.5;"></p>
+    <!-- v9.7i (55차 패치): 승리/패배 결과 아래 리플레이 · 행동 로그 보내기 -->
+    <a class="btn btn-gold tk-replay-btn" id="btn-replay-end" href="prompt:삼국 패권전 리플레이 확인" style="margin-top:12px;" title="이 판의 리플레이 · 행동 로그를 피클에게 보냅니다 · 웹에서는 클립보드에 복사">📤 리플레이 · 행동 로그 보내기</a>
+    <button class="btn" id="btn-replay-dl-end" type="button" style="width:100%;margin-top:8px;" title="이 판의 리플레이 · 행동 로그를 .txt 파일로 저장합니다">💾 .txt 파일로 저장</button>
     <!-- v9.6.12 (45차 패치): 클리어/게임 종료 후에도 지도와 전황 로그를 자유롭게 둘러볼 수 있다 -->
     <button class="btn" id="btn-end-tour" type="button" style="width:100%;margin-top:12px;">🗺️ 지도·로그 둘러보기</button>
     <button class="btn btn-primary" id="btn-restart" style="width:100%;margin-top:8px;">새 시나리오 시작</button>
+  </div>
+</div>
+
+<!-- v9.7i (55차 패치): 리플레이 복사 실패 시 직접 복사 시트 — 클립보드 API 가 막힌 환경에서 글을 길게 눌러 전체 복사 -->
+<div class="overlay hidden" id="replay-copy-overlay" role="dialog" aria-modal="true" aria-labelledby="replay-copy-title">
+  <div class="modal replay-copy-modal">
+    <h2 id="replay-copy-title">📋 리플레이 글 직접 복사</h2>
+    <p class="replay-copy-hint">복사가 막혀 있어요. 아래 글을 길게 눌러 전체 선택한 뒤 복사해 채팅창에 붙여넣어 주세요.</p>
+    <textarea id="replay-copy-text" class="replay-copy-text" readonly aria-label="리플레이 · 행동 로그 전문"></textarea>
+    <div class="replay-copy-actions">
+      <button class="btn" id="replay-copy-select" type="button">전체 선택</button>
+      <button class="btn btn-primary" id="replay-copy-close" type="button">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -1736,6 +1767,13 @@ svg.tk-tut-map-layer.is-on { display: block; }
 
 <script>
 const STORAGE_KEY = 'tk_proto_save_v3';
+
+// ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
+const TK_GAME_VERSION = 'v9.7i';
+const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
+const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
+const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
+const TK_REPLAY_COMPACT_MAX = 22000;               // 정리 모드 리포트 허용 글자 수 (넘으면 전투 수치·보조 상세까지 생략)
 
 // ==== 3차 패치: 병력 표시 단위 확대 (×5) ====
 // 내부 수치·저장값·AI 판단·전투 공식·시뮬레이션 엔진은 100% 그대로 두고, 플레이어에게 보이는 병력 명수만 ×5로 표시한다.
@@ -3307,6 +3345,9 @@ function loadState() {
       if (parsed.endTour === undefined) parsed.endTour = false;
       if (parsed.endTitle === undefined) parsed.endTitle = '';
       if (parsed.endDesc === undefined) parsed.endDesc = '';
+      // v9.7i (55차 패치): 턴별 전체 행동 로그(actionHistory)가 없는 구 세이브 호환 — 빈 배열로 시작해 이후 행동부터 누적
+      if (!Array.isArray(parsed.actionHistory)) parsed.actionHistory = [];
+      else parsed.actionHistory = parsed.actionHistory.filter(e => e && typeof e === 'object' && typeof e.text === 'string').slice(-TK_ACTION_HISTORY_MAX);
       // v8.0 세이브 호환: cityPopCap·devCount가 없는 구 세이브도 등급 기본값/시작 병력×1.5로 안전 초기화
       ensureCityPopCaps(parsed);
       // v8.2 세이브 호환: 진형·공성 병기·화친·분기형 대업 필드를 안전하게 채운다
@@ -3336,6 +3377,7 @@ function loadState() {
 function addLog(text, type = '') {
   state.logs.unshift({ turn: state.turn, text, type });
   if (state.logs.length > 50) state.logs.pop();
+  tkActionHistoryPush(text, type);   // v9.7i (55차 패치): 화면 표시용 50줄과 별도로 전체 턴 행동 로그를 state.actionHistory 에 누적
 }
 
 function hasHangang(faction) {
@@ -3496,7 +3538,7 @@ function startNewGame(scenId, facId) {
     pact: null, pactCooldown: {}, pactBan: {}, diploPenaltyTurns: 0, gayaTradeCooldown: 0, aiPactOfferCooldown: 0,
     najeAllianceActive: false, najeAllianceStartTurn: 7, najeAllianceCount: 0,
     gameOver: false, endTour: false, endTitle: '', endDesc: '',   // v9.6.12: 게임 종료(클리어·멸망) · 둘러보기 상태
-    nodes, logs: []
+    nodes, logs: [], actionHistory: []   // v9.7i: actionHistory — 1턴~엔딩 행동 로그 누적(최대 TK_ACTION_HISTORY_MAX건)
   };
   ensureAiGold();
   ensurePolicies();
@@ -6133,6 +6175,14 @@ function applyGameOverUi() {
         if (b.setAttribute) b.setAttribute('aria-disabled', 'true');
       });
     }
+    // v9.7i (55차 패치): 리플레이 · 행동 로그 보내기/저장 버튼은 게임 종료(둘러보기) 중에도 계속 쓸 수 있다
+    ['btn-replay-info', 'btn-replay-dl-info'].forEach(id => {
+      const rb = document.getElementById(id);
+      if (!rb) return;
+      rb.disabled = false;
+      if (typeof rb.removeAttribute === 'function') rb.removeAttribute('aria-disabled');
+      else if (rb.setAttribute) rb.setAttribute('aria-disabled', 'false');
+    });
   } else {
     // 새 게임 시작 등으로 게임 종료가 풀리면 턴 종료 버튼을 다시 살린다 (나머지 disabled 는 render()가 계산)
     if (endTurnBtn) endTurnBtn.disabled = false;
@@ -12302,11 +12352,322 @@ function initTutorial() {
   tkTutReplayEnsureEnabled();
 }
 
+/* ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 ====
+   · state.logs(최근 50줄)는 화면용으로 그대로 두고, 별도 state.actionHistory에 1턴~엔딩 행동 로그를 최대 800건 누적한다.
+   · buildReplayReportText(): 헤더(버전·시나리오·세력·난이도·진행 턴·결과·보유 성·금·정예·대업·정책·장수) + 1턴→N턴 전체 행동 로그.
+   · 피클 미니앱: tk_replay_report 저장 후 정적 prompt: 링크(삼국 패권전 리플레이 확인)로 전송(피클 전송 시트).
+   · 웹/브라우저: 클립보드 복사(실패 시 직접 복사 시트) + .txt 파일 저장 버튼 + 안내 토스트. */
+function tkActionHistoryPush(text, type) {
+  if (!state) return;
+  if (!Array.isArray(state.actionHistory)) state.actionHistory = [];
+  const turn = Number(state.turn) || 1;
+  let year = null, season = '';
+  try { year = getYearForTurn(state.scenarioId, turn); } catch (e) { year = null; }
+  try { season = getSeasonWord(turn); } catch (e) { season = ''; }
+  state.actionHistory.push({ turn, year, season, text: String(text == null ? '' : text), type: type || '' });
+  if (state.actionHistory.length > TK_ACTION_HISTORY_MAX) state.actionHistory.splice(0, state.actionHistory.length - TK_ACTION_HISTORY_MAX);
+}
+
+// 로그 중요도 — 큰 값일수록 핵심. 리포트가 길면 낮은 등급부터 생략한다.
+//  0 잡음(턴 세수 요약·초반 지원·소액 정산) · 1 AI 내부 운영 알림 · 2 보조 상세(전투 수치·장수 성장·부장 잔류) · 3 핵심 행동·교전·점령·외교·정책·대업·장수
+function tkReplayLogTier(text) {
+  const t = String(text || '');
+  if (/^(🌸|☀️|🍁|❄️)\s/.test(t) && t.indexOf('세수 +') >= 0) return 0;
+  if (t.indexOf('[🌱 ') === 0) return 0;
+  if (/^\[🤝 화친 (지불|수령)\]/.test(t)) return 0;
+  if (t.indexOf('[🛡️ 예비 장수 복귀]') === 0) return 0;
+  if (t.indexOf('[🏛️ 대업 효과]') === 0) return 0;
+  if (t.indexOf('[해상제국 위업]') === 0) return 0;
+  if (t.indexOf('[AI]') === 0) return 1;
+  if (/^\[(🛡️ 요충지 수비 집결|⚔️ 요충지 수복 집결|👑 수도 수비 보강|👑 수도 수복 집결|👑 수도 수비 징병|🛡️ 원정군 방어 전환|공성 병기 제작|📜 AI 정책|🤝 AI 외교 연합|🤝 AI 양면전 화친)\]/.test(t)) return 1;
+  if (t.indexOf('[전투 수치]') === 0) return 2;
+  if (t.indexOf('[⭐ 장수 성장]') === 0) return 2;
+  if (t.indexOf('[🛡️ 부장 잔류]') === 0) return 2;
+  return 3;
+}
+
+function tkReplayStatusLabel() {
+  if (!state) return '진행 중';
+  if (!state.gameOver) return '진행 중';
+  return /멸망|패배/.test(String(state.endTitle || '')) ? '패배' : '승리';
+}
+
+function tkReplayBuildSummary() {
+  const sc = SCENARIOS.find(s => s.id === state.scenarioId) || null;
+  const pf = FACTIONS[state.player] || { name: String(state.player || '-') };
+  const df = DIFFICULTIES.find(d => d.id === state.difficultyId) || { id: state.difficultyId, name: String(state.difficultyId || '-'), short: String(state.difficultyId || '-') };
+  const owned = state.nodes.filter(n => n.owner === state.player);
+  const koreaTotal = state.nodes.filter(n => n.region === 'korea').length;
+  const koreaHeld = owned.filter(n => n.region === 'korea').length;
+  let eastAsia = null;
+  try { eastAsia = getEastAsiaHegemonyStatus(state.player); } catch (e) { eastAsia = null; }
+  const sumOf = k => owned.reduce((s, n) => s + (Number(n[k]) || 0), 0);
+  const chief = owned.filter(n => n.general).length;
+  const deputy = owned.filter(n => n.deputy).length;
+  const reserveList = (state.generalReserve && Array.isArray(state.generalReserve[state.player])) ? state.generalReserve[state.player] : [];
+  const projName = id => { const d = projectDefOf(id, state); return d ? d.name : String(id); };
+  const projectsDone = (state.completedProjects || []).map(projName);
+  const buildsDone = (state.completedBuilds || []).map(projName);
+  const policies = [];
+  ['eco_1', 'eco_2', 'eco_3', 'mil_1', 'mil_2', 'mil_3'].forEach(key => {
+    const c = getPolicyChoice(state.player, key);
+    if (!c) return;
+    const def = POLICY_DEFS[key];
+    const o = (def && def.options) ? def.options[c] : null;
+    policies.push((def ? def.stageLabel : key) + ' ' + (o ? o.name : c));
+  });
+  return {
+    version: TK_GAME_VERSION,
+    scenarioId: state.scenarioId || '',
+    scenarioName: sc ? sc.name : String(state.scenarioId || '-'),
+    startYear: sc ? sc.startYear : null,
+    playerId: state.player || '',
+    playerName: pf.name || String(state.player || '-'),
+    difficultyId: state.difficultyId || '',
+    difficultyName: df.name || '',
+    status: tkReplayStatusLabel(),
+    endTitle: state.endTitle || '',
+    turn: state.turn,
+    koreaHeld, koreaTotal,
+    ownedTotal: owned.length,
+    eastAsiaCoreHeld: eastAsia ? eastAsia.heldCount : 0,
+    eastAsiaCoreNeed: eastAsia ? eastAsia.need : 0,
+    eastAsiaAchieved: !!(eastAsia && eastAsia.achieved),
+    gold: state.gold, ap: state.ap, maxAp: state.maxAp,
+    troops: sumOf('troops'), elite: sumOf('elite'), special: sumOf('special'),
+    projectsDone, buildsDone,
+    activeProject: state.activeProject ? { id: state.activeProject.id, name: state.activeProject.name, left: state.activeProject.left } : null,
+    policies,
+    generals: { chief, deputy, reserve: reserveList.length, total: chief + deputy + reserveList.length }
+  };
+}
+
+// actionHistory(1턴→N턴)를 턴별로 묶어 minTier 이상만 남긴 본문을 만든다.
+function tkReplayCompose(hist, minTier) {
+  const groups = [];
+  let cur = null;
+  (hist || []).forEach(e => {
+    if (!e || typeof e !== 'object' || typeof e.text !== 'string') return;
+    if (!cur || cur.turn !== e.turn) {
+      cur = { turn: e.turn, year: e.year, season: e.season, items: [] };
+      groups.push(cur);
+    }
+    cur.items.push(e);
+  });
+  const out = [];
+  const entries = [];
+  let shown = 0, omitted = 0;
+  groups.forEach(g => {
+    const keep = g.items.filter(e => tkReplayLogTier(e.text) >= minTier);
+    const skipped = g.items.length - keep.length;
+    omitted += skipped;
+    if (!keep.length) return;
+    const yTxt = (g.year != null) ? (g.year + '년 ') : '';
+    out.push('── ' + g.turn + '턴 · ' + yTxt + (g.season || '') + ' ──');
+    keep.forEach(e => { out.push('• ' + e.text); entries.push(e); shown++; });
+    if (skipped > 0) out.push('  … (이 턴 ' + skipped + '건 생략)');
+  });
+  return { text: out.join('\n'), shown, omitted, entries: entries, turns: groups.length };
+}
+
+function tkReplayBuildReport() {
+  if (!state) return { text: '', summary: null, mode: 'empty', shown: 0, omitted: 0, actionCount: 0, shownEntries: [] };
+  const s = tkReplayBuildSummary();
+  const hist = Array.isArray(state.actionHistory) ? state.actionHistory.filter(e => e && typeof e === 'object' && typeof e.text === 'string') : [];
+  const lines = [];
+  lines.push('📜 「삼국 패권전」 리플레이 · 행동 로그 (' + TK_GAME_VERSION + ')');
+  lines.push('• 시나리오: ' + s.scenarioName + ' [' + s.scenarioId + (s.startYear ? ' · ' + s.startYear + '년 시작' : '') + ']');
+  lines.push('• 세력: ' + s.playerName + ' · 난이도: ' + s.difficultyName + ' [' + s.difficultyId + ']');
+  let curYear = null, curSeason = '';
+  try { curYear = getYearForTurn(state.scenarioId, state.turn); curSeason = getSeasonWord(state.turn); } catch (e) {}
+  const nowTxt = (curYear != null ? curYear + '년 ' : '') + curSeason + ' · ' + state.turn + '턴';
+  lines.push('• 진행: 1~' + state.turn + '턴 (현재 ' + nowTxt + ') · 결과: ' + s.status + (s.endTitle ? ' — ' + s.endTitle : ''));
+  lines.push('• 보유 성: ' + s.koreaHeld + '/' + s.koreaTotal + '성 (한반도·요동) · 전체 ' + s.ownedTotal + '성' + (s.eastAsiaCoreNeed ? ' · 동북아 제패 핵심 ' + s.eastAsiaCoreHeld + '/' + s.eastAsiaCoreNeed + (s.eastAsiaAchieved ? ' ✅' : '') : ''));
+  lines.push('• 금 ' + s.gold + ' · 정예 ' + fmtTroops(s.elite) + '명 · 특수 ' + fmtTroops(s.special) + '명 · 총병력 ' + fmtTroops(s.troops) + '명 · AP ' + s.ap + '/' + s.maxAp);
+  lines.push('• 대업: 분기 완료 ' + (s.projectsDone.length ? s.projectsDone.join('·') : '없음') + ' · 건설 완료 ' + (s.buildsDone.length ? s.buildsDone.join('·') : '없음') + ' · 진행 중 ' + (s.activeProject ? s.activeProject.name + ' (남은 ' + s.activeProject.left + '턴)' : '없음'));
+  lines.push('• 정책: ' + (s.policies.length ? s.policies.join(' · ') : '채택 없음'));
+  lines.push('• 장수: 주장 ' + s.generals.chief + '명 · 부장 ' + s.generals.deputy + '명 · 예비 ' + s.generals.reserve + '명 (총 ' + s.generals.total + '명)');
+  let mode = 'empty', comp = { text: '', shown: 0, omitted: 0, entries: [] };
+  if (hist.length) {
+    comp = tkReplayCompose(hist, 0);
+    mode = 'full';
+    if (comp.text.length > TK_REPLAY_FULL_MAX) { comp = tkReplayCompose(hist, 2); mode = 'compact'; }
+    if (comp.text.length > TK_REPLAY_COMPACT_MAX) { comp = tkReplayCompose(hist, 3); mode = 'essential'; }
+  }
+  lines.push('');
+  if (!hist.length) {
+    lines.push('행동 로그 기록이 없습니다 (구 세이브로 불러온 판 — 다음 행동부터 기록됩니다).');
+  } else {
+    const modeTxt = mode === 'full' ? '전체' : (mode === 'compact' ? '세수·AI 내부 알림 생략' : '핵심 위주 정리');
+    lines.push('▼ 1~' + state.turn + '턴 행동 로그 — ' + comp.shown + '/' + hist.length + '건 표시 · ' + modeTxt + (comp.omitted ? ' · ' + comp.omitted + '건 생략' : ''));
+    lines.push(comp.text);
+  }
+  lines.push('');
+  lines.push('— 총 ' + hist.length + '건 누적 중 ' + comp.shown + '건 표시 · ' + comp.omitted + '건 생략 —');
+  return { text: lines.join('\n'), summary: s, mode, shown: comp.shown, omitted: comp.omitted, actionCount: hist.length, shownEntries: comp.entries };
+}
+
+function buildReplayReportText() {
+  const rep = tkReplayBuildReport();
+  return rep.text || '';
+}
+
+function tkReplayBuildPayload() {
+  const rep = tkReplayBuildReport();
+  let generatedAt = '';
+  try { generatedAt = new Date().toISOString(); } catch (e) {}
+  return {
+    kind: 'tk_replay_report',
+    version: TK_GAME_VERSION,
+    generatedAt,
+    mode: rep.mode,
+    summary: rep.summary,
+    actionCount: rep.actionCount,
+    shownCount: rep.shown,
+    omittedCount: rep.omitted,
+    actions: rep.shownEntries,
+    text: rep.text
+  };
+}
+
+// tk_replay_report 저장 — 요약 + 구조화 데이터(actions) + 리포트 텍스트(피클이 mini-app state get 으로 읽는다)
+function tkReplaySaveReport() {
+  try {
+    const payload = tkReplayBuildPayload();
+    try { localStorage.setItem(TK_REPLAY_STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+    return payload;
+  } catch (e) { return null; }
+}
+
+let tkReplayToastTimerId = null;
+function tkReplayShowToast(msg) {
+  const el = document.getElementById('tk-fs-toast');
+  if (!el) return;
+  el.textContent = msg;
+  if (el.classList) el.classList.add('is-on');
+  if (tkFsToastTimer) clearTimeout(tkFsToastTimer);
+  if (tkReplayToastTimerId) clearTimeout(tkReplayToastTimerId);
+  tkReplayToastTimerId = setTimeout(() => { if (el.classList) el.classList.remove('is-on'); tkReplayToastTimerId = null; }, 3200);
+}
+
+// 피클 앱(안드로이드 웹뷰 · 데스크탑 Electron) 안에서 열렸는지 — 웹/웨일 브라우저에서는 prompt: 스킴 이동을 막고 클립보드 복사로 안내한다
+function tkReplayIsMiniApp() {
+  try {
+    if (typeof window !== 'undefined' && window) {
+      if (window.__PICKLE_MINIAPP__ || window.pickleMiniApp) return true;
+    }
+    const ua = (typeof navigator !== 'undefined' && navigator && navigator.userAgent) ? String(navigator.userAgent) : '';
+    if (/Pickle/i.test(ua)) return true;
+    if (/;\s*wv\)/i.test(ua)) return true;   // Android WebView (피클 앱 미니앱 화면)
+    if (/Electron/i.test(ua)) return true;    // 데스크탑 앱 미니앱 화면
+  } catch (e) {}
+  return false;
+}
+
+function tkReplayCopyFallback(text) {
+  const ov = document.getElementById('replay-copy-overlay');
+  const ta = document.getElementById('replay-copy-text');
+  if (ta) ta.value = String(text == null ? '' : text);
+  if (ov && ov.classList) ov.classList.remove('hidden');
+  if (ta) {
+    try { ta.focus(); } catch (e) {}
+    try { ta.select(); } catch (e) {}
+  }
+  tkReplayShowToast('복사가 막혀요 — 열린 글을 길게 눌러 직접 복사해 주세요');
+}
+
+function tkReplayCopyText(text) {
+  const t = String(text == null ? '' : text);
+  let p = null;
+  try {
+    if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      p = navigator.clipboard.writeText(t);
+    }
+  } catch (e) { p = null; }
+  if (p && typeof p.then === 'function') {
+    p.then(() => { tkReplayShowToast('✅ 복사 완료! 채팅창에 붙여넣어 주세요'); })
+     .catch(() => { tkReplayCopyFallback(t); });
+  } else {
+    tkReplayCopyFallback(t);
+  }
+}
+
+function tkReplayDownload() {
+  if (!state) return null;
+  const payload = tkReplaySaveReport();
+  const text = payload ? payload.text : buildReplayReportText();
+  const fname = '삼국패권전_리플레이_' + (state.scenarioId || 'game') + '_' + (state.turn || 1) + '턴.txt';
+  let saved = false;
+  try {
+    if (typeof Blob === 'function' && typeof URL !== 'undefined' && URL && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fname; a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      if (a.parentNode) a.parentNode.removeChild(a);
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+      saved = true;
+    }
+  } catch (e) { saved = false; }
+  if (!saved) {
+    try {
+      const a2 = document.createElement('a');
+      a2.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+      a2.download = fname;
+      document.body.appendChild(a2);
+      a2.click();
+      if (a2.parentNode) a2.parentNode.removeChild(a2);
+      saved = true;
+    } catch (e2) {}
+  }
+  tkReplayShowToast('💾 리플레이 .txt 파일로 저장했어요');
+  return { filename: fname, saved: saved };
+}
+
+// 보내기 버튼 공통 — ① 항상 tk_replay_report 저장 ② 피클 미니앱은 정적 prompt: 링크가 그대로 열려 전송 시트를 띄운다 ③ 웹은 복사 + 안내 토스트
+function tkReplaySend(ev) {
+  const payload = tkReplaySaveReport();
+  const mini = tkReplayIsMiniApp();
+  if (!mini && ev && typeof ev.preventDefault === 'function') ev.preventDefault();   // 웹: prompt: 스킴 이동 차단
+  if (mini) {
+    tkReplayShowToast('📤 리플레이를 저장했어요 — 열린 시트에서 전송해 주세요');
+    return;
+  }
+  tkReplayCopyText(payload ? payload.text : buildReplayReportText());
+}
+
+function initReplayShare() {
+  ['btn-replay-info', 'btn-replay-end'].forEach(id => {
+    const a = document.getElementById(id);
+    if (a) a.onclick = tkReplaySend;
+  });
+  ['btn-replay-dl-info', 'btn-replay-dl-end'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.onclick = () => tkReplayDownload();
+  });
+  const sel = document.getElementById('replay-copy-select');
+  if (sel) sel.onclick = () => {
+    const ta = document.getElementById('replay-copy-text');
+    if (!ta) return;
+    try { ta.focus(); } catch (e) {}
+    try { ta.select(); } catch (e) {}
+    tkReplayShowToast('전체 선택됐어요 — 복사 버튼을 눌러 주세요');
+  };
+  const close = document.getElementById('replay-copy-close');
+  if (close) close.onclick = () => {
+    const ov = document.getElementById('replay-copy-overlay');
+    if (ov && ov.classList) ov.classList.add('hidden');
+  };
+}
+
 initNodeDetail();
 initSubTabs();
 initCommandPanel();
 initV90Ui();
 initTutorial();
+initReplayShare();
 initProjectSubTabs();
 initPolicySubTabs();
 ensurePactState();
