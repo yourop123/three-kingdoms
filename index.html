@@ -4643,7 +4643,7 @@ function renderMap() {
     // v9.7f: 성 마커 높이만큼 이름표를 위로 올린다(성 지붕·깃발과 글자가 겹치지 않게)
     const lfsC = n.id === selId ? SEL_LABEL_FS : LABEL_FS;
     const cTopH = castleMetrics(n, false, narrowMap, _hiCap, isZoomedOut).topH;
-    const w = Math.max(28, (n.isHangang ? 3 : n.name.split('(')[0].length) * LABEL_FS);   // v9.7h: 충돌 상자 폭을 실제 그려지는 짧은 이름(괄호 앞) 길이로 — 760×700 등 좁은 화면에서 소문(의성) 같은 짧은 이름 라벨이 부당하게 숨지 않게
+    const w = Math.max(28, (n.isHangang ? 3 : n.name.length) * LABEL_FS);
     const bx = n.x - w / 2, by = n.y - cTopH - 1.4 - lfsC * 0.80, bw = w, bh = lfsC * 0.95;
     const collides = labelBoxes.some(b => bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y);
     if (!collides || n.id === selId) {
