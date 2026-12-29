@@ -3203,6 +3203,24 @@ function aiPersonalityFor(ai, scenarioId) {
   if (ai === 'yusong') return AI_PERSONALITY.namjo;
   return AI_PERSONALITY[ai] || null;
 }
+// ==== 57차 패치 (v9.8b): 6세기(551년) 한정 — 고구려 남·북 양면 위기 고증 보정 ====
+//  551년 진흥왕 즉위 무렵 고구려는 남쪽 한강 유역으로 나선 신라(551~553년 한강 공세)와
+//  북쪽 거란·말갈, 요서의 북제·북주(6c 의 china) 견제에 동시에 맞섰다. 이 양면 위기를 6c 시나리오에서만 반영한다.
+//  · 대상 4세력(북제·북주=china · 거란=khitan · 말갈=mohe · 신라=silla)이 6c 에서 고구려(goguryeo) 소유 거점을
+//    더 적극적으로 노린다 — ① 공세 확률 +atkAdd ② 고구려 상대 승산 임계값 +oddsAdd(음수=공격적)
+//    ③ 고구려 상대 목표 점수 +goalBonus. 4c·5c_early·5c 에서는 null(기존 그대로).
+//  · 수치 버프 없음: 기존 성향·공식 위에 판단 가중치만 얹는다.
+const AI_6C_PRESSURE = {
+  china:  { atkAdd: 0.12, oddsAdd: -0.15, goalBonus: 20, focusFoes: ['goguryeo'], label: '북제·북주 요동 압박' },
+  khitan: { atkAdd: 0.18, oddsAdd: -0.08, goalBonus: 16, focusFoes: ['goguryeo'], label: '거란 북방 압박' },
+  mohe:   { atkAdd: 0.18, oddsAdd: -0.08, goalBonus: 16, focusFoes: ['goguryeo'], label: '말갈 북방 압박' },
+  silla:  { atkAdd: 0.10, oddsAdd: -0.06, goalBonus: 14, focusFoes: ['goguryeo'], label: '신라 북진 압박' }
+};
+function ai6cPressure(ai, scenarioId) {
+  const sid = scenarioId || (typeof state !== 'undefined' && state ? state.scenarioId : '');
+  if (sid !== '6c') return null;
+  return AI_6C_PRESSURE[ai] || null;
+}
 // 전쟁 판단 성향 — 1칸 공격·해로·강행군 승산 임계값 (opts: sea, march, early, multiFront, distant, crisis)
 function aiWarOdds(pers, opts) {
   const o = opts || {};
@@ -3217,13 +3235,18 @@ function aiWarOdds(pers, opts) {
   }
   if (o.distant) base += (w.distantOddsAdd || 0);
   if (o.crisis && pers && pers.crisis) base += (o.sea && typeof pers.crisis.seaOddsAdd === 'number') ? pers.crisis.seaOddsAdd : (pers.crisis.oddsAdd || 0);
+  if (o.sixC && typeof o.sixC.oddsAdd === 'number') base += o.sixC.oddsAdd;   // v9.8b: 6c 한정 고구려 압박 보정(음수=공격적)
   return Math.round(base * 100) / 100;
 }
 // 전략 목표 가중치 — 목표 점수(1칸 공격 정렬·강행군·소모 공격·후방 수송 우선순위)에 더한다.
-// ctx: { northStable, grown, sea, distant }
+// ctx: { northStable, grown, sea, distant, sixC }
 function aiGoalWeight(pers, target, ctx) {
-  if (!pers || !pers.goal || !target) return 0;
-  const g = pers.goal, c = ctx || {};
+  if (!target) return 0;
+  const c = ctx || {};
+  // v9.8b (57차): 6c 한정 고구려 압박 목표 가중치 — 성향이 없는 거란·말갈(pers null)에도 적용
+  const press6 = (c.sixC && c.sixC.focusFoes && c.sixC.focusFoes.indexOf(target.owner) >= 0) ? (c.sixC.goalBonus || 0) : 0;
+  if (!pers || !pers.goal) return press6;
+  const g = pers.goal;
   let s = 0;
   if (g.primary && g.primary.indexOf(target.id) >= 0) s += (g.primaryBonus || 0);
   if (g.secondary && g.secondary.indexOf(target.id) >= 0) {
@@ -3241,7 +3264,7 @@ function aiGoalWeight(pers, target, ctx) {
   if (g.rivalFoes && g.rivalFoes.indexOf(target.owner) >= 0) s += (g.rivalBonus || 0);
   if (c.distant && g.distantPenalty) s += g.distantPenalty;
   if (c.rebelCore) s += 20;   // 5c 내전 중 반란군 국내성 — 어느 세력이든 우선 수복(고구려 AI 내전 수습)
-  return s;
+  return s + press6;
 }
 // 상황별 전략 전환 퀵 판정 — 수도 위협/상실·영토 상실 (외교 수락·역제안 판단에 사용 · endTurn 내부는 core 위협까지 포함해 더 정밀하게 판정)
 function aiCrisisQuick(fid) {
@@ -3329,14 +3352,73 @@ const GREAT_PROJECTS = {
       effect: '매 턴 금 +35 · 수도 정예 +25' }
   ]
 };
+// ==== 57차 패치 (v9.8b): 6세기(551년 진흥왕) 전용 국가 대업 — 고증 준수 ====
+//  · 551년 진흥왕 시점의 실제 역사 대업으로만 구성한다 (7세기 수·당 정벌·천리장성 등 제외).
+//    - 고구려: 평양 장안성 축조(552) · 요동 방어선 보수(안시·요동·비암) / 분기 한강 유역 탈환 · 북제·북주 외교·북방 견제
+//    - 백제: 사비 도성 중흥(538~) · 능사·불교 중흥 / 분기 한강 수복·남하 견제 · 대왜·진(남조) 해상 외교
+//    - 신라: 황룡사 창건(553) · 화랑도 정비 / 분기 한강·당항성 경영 · 삼국 정립 공세 (나제동맹 심화 제외)
+//  · 4c·5c_early·5c 는 기존 GREAT_PROJECTS 그대로. 6c 만 이 표(GREAT_PROJECTS_6C)를 쓴다.
+//  · 기존 대업 id·효과·구 세이브 호환 유지: projectDefOf 가 두 표를 모두 검색하므로 6c 구 세이브의 완료·진행 대업도 살아 있다.
+const PROJECT_ZONE_HANGANG_NORTH = ['hangang', 'gukwon', 'gwanmi', 'cheollyeong'];   // 고구려 한강 유역 탈환 축
+const PROJECT_ZONE_LIAODONG = ['liaodong', 'ansi', 'bisa', 'geonan', 'hyeondo'];       // 요동 방어선 5성
+const PROJECT_ZONE_NORTH_6C = ['buyeo', 'khitan', 'mohe', 'hyeondo', 'liaodong', 'ansi', 'gungnae', 'ogol', 'jolbon', 'geonan', 'bisa'];
+const GREAT_PROJECTS_6C = {
+  goguryeo: [
+    { id: 'gog6c_hangang_retake', branch: 'A', name: '한강 유역 탈환', cost: 380, turns: 4,
+      desc: '한강 유역(한강·국원성·관미성·철령) 출진 공격 +12% · 한강 보유 시 매 턴 금 +25',
+      effect: '한강 유역 공세 +12% · 한강 보유 시 턴당 금 +25' },
+    { id: 'gog6c_north_guard', branch: 'B', name: '북제·북주 외교·북방 견제', cost: 400, turns: 5,
+      desc: '북방(거란·말갈·부여·요동·안시·국내·오골·졸본·현도·건안·비사) 출진 공격 +10% · 유목 저항 5→2턴 · 북방 점령 시 정예 +75',
+      effect: '북방 공세 +10% · 유목 저항 2턴 · 북방 점령 정예 +75' },
+    { id: 'gog6c_janganseong', kind: 'build', name: '평양 장안성 축조', cost: 400, turns: 4,
+      desc: '평양 장안성 축조(552) → 새 도성 방어선 구축 → 한반도 거점 방어 보강 상한 +15%p(35→50%) · 수도 평양성 수성 시 방어 +10%',
+      effect: '한반도 방어 상한 50% · 수도 수성 +10%' },
+    { id: 'gog6c_liaodong_defense', kind: 'build', name: '요동 방어선 보수', cost: 340, turns: 4,
+      desc: '안시·요동·백암 방어선 정비(게임 내 요동 5성: 요동·안시·비사·건안·현도) → 요동 5성 방어 +12% · 그 일대 방어 보강 상한 +10%p(35→45%)',
+      effect: '요동 5성 방어 +12% · 방어 상한 45%' }
+  ],
+  baekje: [
+    { id: 'baek6c_hangang_restore', branch: 'A', name: '한강 수복·남하 견제', cost: 380, turns: 4,
+      desc: '한강 일대(한강·관미·당진·국원·웅진) 출진 공격 +12% · 한강 보유 시 매 턴 금 +25',
+      effect: '한강 일대 공세 +12% · 한강 보유 시 턴당 금 +25' },
+    { id: 'baek6c_sea_diplomacy', branch: 'B', name: '대왜·진(남조) 해상 외교', cost: 400, turns: 5,
+      desc: '해로 출진 유지비 면제 · 해로 출진 공격 +10% · 탐라·왜 교역 수입 +25%',
+      effect: '해로 유지비 0 · 해로 공격 +10% · 해상 교역 +25%' },
+    { id: 'baek6c_sabi_restore', kind: 'build', name: '사비 도성 중흥', cost: 360, turns: 4,
+      desc: '성왕 사비 천도(538) 이후 도성 중흥 → 매 턴 금 +45 · 한강 일대(한강·관미·당진·국원·웅진) 방어 +10%',
+      effect: '매 턴 금 +45 · 한강 일대 방어 +10%' },
+    { id: 'baek6c_neungsa_buddhism', kind: 'build', name: '능사·불교 중흥', cost: 320, turns: 4,
+      desc: '능사 창건 등 불교 진흥 → 매 턴 금 +35 · 수도 사비성 정예 +25',
+      effect: '매 턴 금 +35 · 수도 정예 +25' }
+  ],
+  silla: [
+    { id: 'silla6c_hangang_manage', branch: 'A', name: '한강·당항성 경영', cost: 380, turns: 4,
+      desc: '한강 유역(한강·국원·당항·관미) 출진 공격 +10% · 한강 보유 시 매 턴 금 +25 · 한강 일대 방어 보강 상한 +10%p(35→45%)',
+      effect: '한강 경영 +10% · 한강 보유 시 턴당 금 +25' },
+    { id: 'silla6c_three_kingdoms', branch: 'B', name: '삼국 정립 공세', cost: 400, turns: 5,
+      desc: '한반도 적 거점 출진 +8% · 점령 시 정예 +60 · 점령 직후 방어 보호 +20%→+35%',
+      effect: '한반도 공세 +8% · 점령 정예 +60 · 신규 점령 방어 +35%' },
+    { id: 'silla6c_hwangnyongsa', kind: 'build', name: '황룡사 창건', cost: 420, turns: 5,
+      desc: '황룡사 창건(553) → 매 턴 금 +45 · 수도 서라벌 방어 +10%',
+      effect: '매 턴 금 +45 · 수도 방어 +10%' }
+  ]
+};
+// 화랑도 정비는 4c·5c 와 같은 대업(기존 hwarang 정의·효과 재사용) — 6c 신라 건설 대업 2번째
+GREAT_PROJECTS_6C.silla.push((GREAT_PROJECTS.silla || []).find(p => p.id === 'hwarang'));
 const GREAT_PROJECT_MAX = 1;   // v8.2: 분기 대업은 한 판에 1개만 택1
 const BUILD_PROJECT_MAX = 2;   // v8.4: 건설 대업은 분기와 별개로 나라당 2개 모두 완공 가능
-const BUILD_PROJECT_IDS = ['taehak', 'stele', 'buddhism', 'chiljido', 'hwarang', 'cheomseongdae'];
+const BUILD_PROJECT_IDS = ['taehak', 'stele', 'buddhism', 'chiljido', 'hwarang', 'cheomseongdae',
+  'gog6c_janganseong', 'gog6c_liaodong_defense', 'baek6c_sabi_restore', 'baek6c_neungsa_buddhism', 'silla6c_hwangnyongsa'];
 // 구 세이브 호환: 건설형이 아닌 옛 대업 id만 분기 대업으로 매핑 (건설형은 completedBuilds로 이전)
 const LEGACY_PROJECT_MAP = {
   pyongyang_plan: 'gog_south_capital', sea_trade: 'baek_sea_empire', yullyeong: 'silla_naje_deep'
 };
 const PROJECT_ZONE_HANGANG = ['hangang', 'gwanmi', 'dangjin', 'gukwon', 'ungjin'];
+function projectTableFor(fid, sid) {
+  const s = (sid !== undefined) ? sid : ((typeof state !== 'undefined' && state && state.scenarioId) || '');
+  if (s === '6c' && GREAT_PROJECTS_6C[fid]) return GREAT_PROJECTS_6C[fid];
+  return GREAT_PROJECTS[fid] || [];
+}
 function projectDefOf(id, st) {
   if (!id) return null;
   const fids = ['goguryeo', 'baekje', 'silla'];
@@ -3344,11 +3426,15 @@ function projectDefOf(id, st) {
     const p = (GREAT_PROJECTS[fids[i]] || []).find(x => x.id === id);
     if (p) return p;
   }
+  for (let i = 0; i < fids.length; i++) {
+    const p = (GREAT_PROJECTS_6C[fids[i]] || []).find(x => x.id === id);
+    if (p) return p;
+  }
   return null;
 }
-function projectListFor(fid) { return (GREAT_PROJECTS[fid] || []).filter(p => !p.legacy); }   // 분기 대업 2갈래(A·B)
+function projectListFor(fid) { return projectTableFor(fid).filter(p => !p.legacy && p.branch); }   // 분기 대업 2갈래(A·B) · v9.8b: 6c 는 6세기 전용 표
 function isBuildProject(id) { return BUILD_PROJECT_IDS.indexOf(id) >= 0; }
-function buildListFor(fid) { return (GREAT_PROJECTS[fid] || []).filter(p => p.kind === 'build'); }   // v8.4: 건설 대업 2개
+function buildListFor(fid) { return projectTableFor(fid).filter(p => p.kind === 'build'); }   // v8.4: 건설 대업 2개 (v9.8b: 6c 는 6세기 전용 표)
 function hasProj(id) {
   return !!(state && ((Array.isArray(state.completedProjects) && state.completedProjects.indexOf(id) >= 0) ||
     (Array.isArray(state.completedBuilds) && state.completedBuilds.indexOf(id) >= 0)));   // v8.4: 분기 완료·건설 완료 둘 다 인식
@@ -3410,6 +3496,13 @@ function projAtkMult(from, target, sea) {
   // v9.6.10: 태학 설립은 공격 보정 제거 → 내정·양성형(징병·정예 -15% · 세수 +15 · 정예 승격 2곳)
   if (hasProj('stele') && !sea) m *= 1.12;
   if (hasProj('hwarang')) m *= 1.12;
+  // v9.8b (57차): 6세기(551년) 전용 대업 효과 — 분기 규칙 효과
+  if (hasProj('gog6c_hangang_retake') && target && PROJECT_ZONE_HANGANG_NORTH.indexOf(target.id) >= 0) m *= 1.12;   // 고구려: 한강 유역 탈환
+  if (hasProj('gog6c_north_guard') && target && PROJECT_ZONE_NORTH_6C.indexOf(target.id) >= 0) m *= 1.10;   // 고구려: 북방 견제
+  if (hasProj('baek6c_hangang_restore') && target && PROJECT_ZONE_HANGANG.indexOf(target.id) >= 0) m *= 1.12;   // 백제: 한강 수복
+  if (hasProj('baek6c_sea_diplomacy') && sea) m *= 1.10;   // 백제: 해상 외교 — 해로 +10%
+  if (hasProj('silla6c_hangang_manage') && target && ['hangang', 'gukwon', 'dangjin', 'gwanmi'].indexOf(target.id) >= 0) m *= 1.10;   // 신라: 한강·당항성 경영
+  if (hasProj('silla6c_three_kingdoms') && target && target.region === 'korea') m *= 1.08;   // 신라: 삼국 정립 공세
   return m;
 }
 function projDefMult(node) {
@@ -3417,6 +3510,11 @@ function projDefMult(node) {
   let m = 1;
   if (hasProj('baek_hangang_fortress') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) m *= 1.10;
   if (hasProj('hwarang')) m *= 1.12;   // v8.4 건설 대업: 화랑도 정비 — 아군 방어 +12%
+  // v9.8b (57차): 6세기 전용 건설 대업 — 방어 효과
+  if (hasProj('gog6c_janganseong') && node.id === 'pyongyang') m *= 1.10;   // 고구려: 평양 장안성 — 수도 수성 +10%
+  if (hasProj('gog6c_liaodong_defense') && PROJECT_ZONE_LIAODONG.indexOf(node.id) >= 0) m *= 1.12;   // 고구려: 요동 방어선 5성 +12%
+  if (hasProj('baek6c_sabi_restore') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) m *= 1.10;   // 백제: 사비 도성 중흥 — 한강 일대 +10%
+  if (hasProj('silla6c_hwangnyongsa') && node.id === 'seorabeol') m *= 1.10;   // 신라: 황룡사 — 수도 서라벌 +10%
   return m;
 }
 function projDefCapFor(fid, node) {
@@ -3424,6 +3522,10 @@ function projDefCapFor(fid, node) {
   if (!state || fid !== state.player || !node) return cap;
   if (hasProj('gog_south_capital') && node.region === 'korea') cap += 15;
   if (hasProj('baek_hangang_fortress') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) cap += 15;
+  // v9.8b (57차): 6세기 전용 대업 — 방어 보강 상한
+  if (hasProj('gog6c_janganseong') && node.region === 'korea') cap += 15;
+  if (hasProj('gog6c_liaodong_defense') && PROJECT_ZONE_LIAODONG.indexOf(node.id) >= 0) cap += 10;
+  if (hasProj('silla6c_hangang_manage') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) cap += 10;
   return cap;
 }
 function projCaptureEliteBonus(target) {
@@ -3431,10 +3533,13 @@ function projCaptureEliteBonus(target) {
   let e = 0;
   if (hasProj('silla_north_march')) e += 12;
   if (hasProj('gog_north_cavalry') && (target.region === 'north' || target.id === 'buyeo')) e += 15;
+  // v9.8b (57차): 6세기 전용 대업 — 점령 정예 보상
+  if (hasProj('gog6c_north_guard') && (target.region === 'north' || target.id === 'buyeo')) e += 15;
+  if (hasProj('silla6c_three_kingdoms')) e += 12;
   return e;
 }
-function projNomadResistTurns() { return hasProj('gog_north_cavalry') ? 2 : 5; }
-function projCaptureProtectCap(base) { return hasProj('silla_north_march') ? 35 : base; }
+function projNomadResistTurns() { return (hasProj('gog_north_cavalry') || hasProj('gog6c_north_guard')) ? 2 : 5; }
+function projCaptureProtectCap(base) { return (hasProj('silla_north_march') || hasProj('silla6c_three_kingdoms')) ? 35 : base; }
 
 let state = null;
 let tkHangangAccOpen = false;   // v8.4: 한강·승리 조건 1줄 아코디언 열림 상태(기본 접힘)
@@ -3554,6 +3659,7 @@ function getAdjacent(nodeId) {
 function getNavalCost(fromNode, sea) {
   if (!sea) return 0;
   if (hasProj('baek_sea_empire')) return 0;   // v8.2 대업: 해상 제국 — 해로 출진 유지비 면제
+  if (hasProj('baek6c_sea_diplomacy')) return 0;   // v9.8b 6세기 대업: 대왜·진(남조) 해상 외교 — 해로 유지비 면제
   const pf = FACTIONS[state.player];
   if (pf.navalUpkeep <= 0) return 0;
   let mult = 1.0;
@@ -3574,6 +3680,7 @@ function navalNote(fromNode, sea) {
   if (state.tamnaFriendly === state.player) parts.push('탐라 우호 유지비 50%↓');
   if (hasPolicy(state.player, 'mil_3', 'A')) parts.push('해로 기동 유지비 -30%');
   if (hasProj('baek_sea_empire')) parts.push('해상 제국 유지비 면제');
+  if (hasProj('baek6c_sea_diplomacy')) parts.push('해상 외교 유지비 면제');   // v9.8b 6세기 대업
   return parts.join(' · ');
 }
 
@@ -8114,7 +8221,7 @@ function endTurn() {
   const tamnaNode = state.nodes.find(n => n.id === 'tamna');
   const dipGoldMult = polDipGoldMult(state.player);   // 10차 패치: eco_3 B 교역·조공 진흥 — 외교·조공·복속 금 수입 +15%
   // v8.2 대업: 백제 「해상 제국」 — 탐라·왜 해상 교역 수입 +25%
-  const projTradeMult = hasProj('baek_sea_empire') ? 1.25 : 1.0;
+  const projTradeMult = (hasProj('baek_sea_empire') || hasProj('baek6c_sea_diplomacy')) ? 1.25 : 1.0;   // v9.8b: 6c 해상 외교도 해상 교역 +25%
   const tamnaTrade = tamnaNode ? Math.round((state.tamnaFriendly === state.player && tamnaNode.owner === 'tamna' ? 25 : (tamnaNode.owner === state.player ? 12 : 0)) * dipGoldMult * projTradeMult) : 0;
   const waOwned = state.nodes.filter(n => n.owner === state.player && n.region === 'wa').length;
   const waTrade = Math.round(waOwned * 30 * projTradeMult);
@@ -8136,6 +8243,13 @@ function endTurn() {
   if (hasProj('buddhism')) projGold += 45;
   if (hasProj('cheomseongdae')) projGold += 35;
   if (hasProj('taehak')) projGold += TAEHAK_TAX_BONUS;   // v9.6.10: 태학 설립 — 매 턴 세수 +15 (고정 · 수도 상실·세제 배율 밖)
+  // v9.8b (57차): 6세기 전용 대업 — 매 턴 국고
+  if (hasProj('gog6c_hangang_retake') && playerHasHg) projGold += 25;   // 고구려: 한강 유역 탈환 — 한강 보유 시 +25
+  if (hasProj('baek6c_hangang_restore') && playerHasHg) projGold += 25;   // 백제: 한강 수복 — 한강 보유 시 +25
+  if (hasProj('baek6c_sabi_restore')) projGold += 45;   // 백제: 사비 도성 중흥
+  if (hasProj('baek6c_neungsa_buddhism')) projGold += 35;   // 백제: 능사·불교 중흥
+  if (hasProj('silla6c_hangang_manage') && playerHasHg) projGold += 25;   // 신라: 한강·당항성 경영 — 한강 보유 시 +25
+  if (hasProj('silla6c_hwangnyongsa')) projGold += 45;   // 신라: 황룡사 창건
   const seaTradeMult = 1.0;   // v8.2: 구 해상 교역 대업(+25% 일괄)은 백제 「해상 제국」 규칙 효과(해상 교역 +25%)로 대체
 
   const ssn = getSeason(state.turn);
@@ -8476,8 +8590,8 @@ function endTurn() {
       else addLog(`[🏛️ 국가 대업 완성!] 「${doneName}」이(가) 완수되었습니다${effTxt} (다른 분기 대업은 잠김)`, 'hangang');
     }
   }
-  // v8.4 건설 대업: 첨성대·국학 건립 — 매 턴 수도 정예 +25(내부 +5)
-  if (hasProj('cheomseongdae')) {
+  // v8.4 건설 대업: 첨성대·국학 건립 · v9.8b 6세기 대업 능사·불교 중흥 — 매 턴 수도 정예 +25(내부 +5)
+  if (hasProj('cheomseongdae') || hasProj('baek6c_neungsa_buddhism')) {
     const capNode = (typeof playerCapitalNode === 'function' ? playerCapitalNode() : null) || state.nodes.find(n => n.owner === state.player);
     if (capNode) capNode.elite += 5;
   }
@@ -8590,6 +8704,7 @@ function endTurn() {
 
     const base = aiTable[ai] || { label:'독자형', atk:0.25, def:0.75, eco:0.65, dip:0.50 };
     const aiPers = aiPersonalityFor(ai, state.scenarioId);   // v9.8a: 국가별 AI 성향 (6대 세력 · 중립 소국 null)
+    const aiPress6 = ai6cPressure(ai, state.scenarioId);   // v9.8b: 6c 한정 고구려 압박(북제·북주·거란·말갈·신라)
     if (!state.aiModes) state.aiModes = {};
     let mode = state.aiModes[ai];
 
@@ -8823,7 +8938,7 @@ function endTurn() {
     const aiStartCnt = _scenDef ? Object.keys(_scenDef.owners).filter(k => _scenDef.owners[k] === ai).length : aiNodes.length;
     const aiLosingGround = aiNodes.length < aiStartCnt;
     // v9.8a: 국가별 AI 성향 — 신라 성장 판정 · 고구려 북방(요동) 안정 판정
-    const aiSillaGrown = ai === 'silla' && (aiNodes.length >= aiStartCnt + 2 || (state.turn >= 8 && aiNodes.length > aiStartCnt));
+    const aiSillaGrown = ai === 'silla' && (state.scenarioId === '6c' || aiNodes.length >= aiStartCnt + 2 || (state.turn >= 8 && aiNodes.length > aiStartCnt));   // v9.8b: 6c 진흥왕 신라는 한강·가야 보유로 시작 = 이미 성장 상태
     const aiIsSillaEarly = ai === 'silla' && !aiSillaGrown;
     const aiNorthStable = ai === 'goguryeo' ? ((state.nodes.find(n => n.id === 'liaodong') || {}).owner === 'goguryeo') : false;
     // v9.6.11 (44차 패치): 이번 턴 기준 '적에게 빼앗긴 전략 요충지' 집합 — 아래 요충지 블록에서 채우고, aiAttackFrom 결산·목표 점수에서도 쓴다
@@ -9056,10 +9171,11 @@ function endTurn() {
       crisis: aiCrisisMode && !(target && ((aiCapLost && target.id === aiCapId) || aiLostStrategicSet.has(target.id))),
       early: aiIsSillaEarly,
       multiFront: aiMultiFront,
-      distant: !!(aiHomeRegion && target && target.region !== aiHomeRegion)
+      distant: !!(aiHomeRegion && target && target.region !== aiHomeRegion),
+      sixC: (aiPress6 && target && aiPress6.focusFoes.indexOf(target.owner) >= 0) ? aiPress6 : null   // v9.8b: 6c 한정 고구려 압박 승산 보정
     });
-    // v9.8a: 목표 가중치 문맥 (northStable · grown · sea · distant)
-    const aiGoalCtx = (t, seaEdge) => ({ northStable: aiNorthStable, grown: aiSillaGrown, sea: !!seaEdge, distant: !!(aiHomeRegion && t && t.region !== aiHomeRegion), rebelCore: !!(t && t.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') });
+    // v9.8a: 목표 가중치 문맥 (northStable · grown · sea · distant · v9.8b: sixC)
+    const aiGoalCtx = (t, seaEdge) => ({ northStable: aiNorthStable, grown: aiSillaGrown, sea: !!seaEdge, distant: !!(aiHomeRegion && t && t.region !== aiHomeRegion), rebelCore: !!(t && t.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active'), sixC: aiPress6 });
 
     const isNeutralF = NEUTRAL_FACTIONS.has(ai);
     let effectiveAtk = base.atk + (isNeutralF ? (diff.neutralAggro ? 0.35 : 0) : diff.atkBoost);
@@ -9071,6 +9187,7 @@ function endTurn() {
     // v9.8a: 성향 4축 — 신라 초반 다면전 회피(공세 확률↓·전선 상한 1) · 위기 시 공세 축소(단, 잃은 수도 수복은 예외)
     if (aiIsSillaEarly && aiMultiFront && aiPers && aiPers.war && aiPers.war.earlyMultiFrontChanceMult) atkChance *= aiPers.war.earlyMultiFrontChanceMult;
     if (aiCrisisMode && aiPers && aiPers.crisis && !aiCapLost) atkChance *= (aiPers.crisis.chanceMult || 1);
+    if (aiPress6) atkChance = Math.min(0.95, atkChance + aiPress6.atkAdd);   // v9.8b: 6c 한정 — 고구려 압박 세력의 공세 확률 ↑
 
     // 3) 6차 패치: AI 행동력(AP) 루프 — 전선 징병(1AP·금) → 공격(1AP) → 방어 보강(1AP·금 30)
     //    · 공격 성향 판정은 기존과 같이 턴당 1회, 공격은 기존 maxFronts(중국 3·그 외 2) 안에서 1회당 AP 1 소모
@@ -9555,7 +9672,7 @@ function endTurn() {
               const seaM = !!(e1.sea || e2.sea);
               const ratioM = (aiAtkEst(strong, tg, seaM) * AI_MARCH_MULT) / Math.max(1, aiDefEst(tg, strong));
               const capRecapM = aiCapLost && tg.id === aiCapId;
-              const marchOddsM = aiWarOdds(aiPers, { march: true, early: aiIsSillaEarly, multiFront: aiMultiFront, crisis: aiCrisisMode, distant: !!(aiHomeRegion && tg.region !== aiHomeRegion) });   // v9.8a: 성향별 강행군 승산 임계값
+              const marchOddsM = aiWarOdds(aiPers, { march: true, early: aiIsSillaEarly, multiFront: aiMultiFront, crisis: aiCrisisMode, distant: !!(aiHomeRegion && tg.region !== aiHomeRegion), sixC: (aiPress6 && aiPress6.focusFoes.indexOf(tg.owner) >= 0) ? aiPress6 : null });   // v9.8a: 성향별 강행군 승산 임계값 · v9.8b: 6c 고구려 압박 보정
               if (capRecapM ? ratioM < AI_CAPITAL_RECAPTURE_RATIO : ratioM < marchOddsM) continue;
               if (!capRecapM && captureProtectBonus(tg) > 0 && !((aiStrikesByTarget[tg.id] || 0) === 0 && ratioM >= AI_PROTECTED_SINGLE_RATIO)) continue;   // 점령 직후 보호 성은 턴당 1회·확실한 승산만
               const scM = marchScore(tg, seaM);
@@ -10138,7 +10255,7 @@ function startGreatProject(pid) {
   if (!state || state.activeProject) return;
   if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 대업을 시작할 수 없다
   ensureGreatProjects(state);
-  const list = GREAT_PROJECTS[state.player] || [];
+  const list = projectTableFor(state.player, state.scenarioId);   // v9.8b: 6c 는 6세기 전용 대업 목록(4c·5c_early·5c 는 기존 그대로)
   const done = new Set(state.completedProjects || []);
   const doneBuilds = new Set(state.completedBuilds || []);
   const p = list.find(x => x.id === pid);
