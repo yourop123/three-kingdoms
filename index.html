@@ -1258,9 +1258,19 @@ svg.tk-tut-map-layer.is-on { display: block; }
 .tk-tut-ring-base { fill: none; stroke-width: 2.8; stroke-dasharray: 5 4; opacity: .95; }
 .tk-tut-ring-pulse { fill: none; stroke-width: 3.2; transform-box: fill-box; transform-origin: center; animation: tkTutNodePulse 1.4s ease-out infinite; }
 @keyframes tkTutNodePulse { 0% { transform: scale(.65); opacity: .95; } 70% { transform: scale(1.9); opacity: .15; } 100% { transform: scale(2.15); opacity: 0; } }
-/* 정보 탭 튜토리얼 다시 보기 */
-.tut-replay-row { margin-top: 8px; }
-.tut-replay-btn { width: 100%; min-height: 44px; font-size: 0.80rem; }
+/* ==== 50차 패치 (v9.7d): 정보 탭 튜토리얼 다시 보기 — 클릭·터치 안정화 + 금빛 대비 강조 ==== */
+/* 게임 종료 때 일괄 비활성에 잠겼다가 새 게임에서 풀리지 않던 버튼 — 비활성처럼 어둡지 않게 금빛 테두리·글자로 강조 */
+.tut-replay-row { margin-top: 9px; padding-bottom: 2px; position: relative; z-index: 1; }
+.tut-replay-btn {
+  width: 100%; min-height: 46px; font-size: 0.84rem; font-weight: 800; letter-spacing: .01em;
+  background: linear-gradient(180deg, #4f3d22 0%, #33281a 100%);
+  border: 1px solid #e8c06a; color: #ffe7ae;
+  box-shadow: inset 0 1px 0 rgba(255,235,200,.18), 0 2px 10px rgba(0,0,0,.4);
+  text-shadow: 0 1px 0 rgba(0,0,0,.45);
+  touch-action: manipulation; -webkit-tap-highlight-color: rgba(244,211,94,.28);
+}
+.tut-replay-btn:active { transform: scale(.97); background: #5a4624; }
+.tut-replay-btn:focus-visible { outline: 2px solid #ffe3a3; outline-offset: 2px; }
 /* HUD 🎬 연출 OFF 상태 표시 (v9.7b): 끄면 버튼에 OFF 배지 — 왜 연출이 안 보이는지 오해 방지 */
 .hud-ic#btn-fx-toggle { position: relative; }
 .hud-ic#btn-fx-toggle[aria-pressed="false"]::after {
@@ -5738,6 +5748,9 @@ const TK_ACTION_BTN_IDS = [
   'act-diplomacy', 'act-south-china', 'act-wa', 'act-tamna', 'act-split-coalition', 'act-vassal'
 ];
 const TK_GAME_OVER_BTN_LABEL = '🏆 게임 종료 — 새 시나리오 시작';
+// v9.7d (50차 패치): 게임 종료 때 '#command-panel .btn' 일괄 비활성에 함께 잠겼지만 행동 버튼이 아니라 게임이 다시 시작되면 되살려야 하는 정적 버튼
+//  — #btn-tut-replay(정보 탭 🎓 튜토리얼 다시 보기)가 disabled로 남아 눌러도 아무 반응이 없던 문제의 원인
+const TK_GAMEOVER_RESTORE_BTN_IDS = ['btn-tut-replay', 'more-btn-node-mil', 'more-btn-node-dev'];
 // 둘러보기(종료 모달을 닫고 지도·로그만 보는 상태)에서는 플레이 행동을 모두 잠그다
 function tkEndTourLocked() { return !!(state && state.gameOver && state.endTour); }
 function applyGameOverUi() {
@@ -5776,6 +5789,14 @@ function applyGameOverUi() {
     TK_ACTION_BTN_IDS.forEach(id => {
       const b = document.getElementById(id);
       if (!b) return;
+      if (typeof b.removeAttribute === 'function') b.removeAttribute('aria-disabled');
+      else if (b.setAttribute) b.setAttribute('aria-disabled', 'false');
+    });
+    // v9.7d: 게임 종료 때 일괄 비활성에 잠겼던 비-행동 버튼(튜토리얼 다시 보기·더보기)도 되살린다
+    TK_GAMEOVER_RESTORE_BTN_IDS.forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.disabled = false;
       if (typeof b.removeAttribute === 'function') b.removeAttribute('aria-disabled');
       else if (b.setAttribute) b.setAttribute('aria-disabled', 'false');
     });
@@ -11660,42 +11681,50 @@ function tkTutPosition() {
 }
 function tkTutApplyStep() {
   if (!tkTutOpen) return;
-  const steps = tkTutSteps();
-  tkTutStep = Math.max(0, Math.min(steps.length - 1, Number(tkTutStep) || 0));
-  const st = steps[tkTutStep];
-  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  const setHtml = (id, v) => { const el = document.getElementById(id); if (el) el.innerHTML = v; };
-  setTxt('tk-tut-badge', `${tkTutStep + 1} / ${steps.length}`);
-  setTxt('tk-tut-tag', st.tag);
-  setTxt('tk-tut-title', st.title);
-  setHtml('tk-tut-text', st.text);
-  setHtml('tk-tut-legend', (st.legend || []).map(x => `<span class="tk-tut-leg"><i style="background:${x.c};"></i>${x.t}</span>`).join(''));
-  setHtml('tk-tut-dots', steps.map((_, i) => `<i class="${i === tkTutStep ? 'is-on' : ''}"></i>`).join(''));
-  const prev = document.getElementById('tk-tut-prev');
-  if (prev) prev.disabled = tkTutStep === 0;
-  const next = document.getElementById('tk-tut-next');
-  if (next) next.textContent = tkTutStep === steps.length - 1 ? '완료 ✓' : '다음 →';
-  if (st.target === 'map-goal') {
-    if (!tkTutSavedView) tkTutSavedView = { mapScale, mapTx, mapTy };
-    tkTutFitGoalMap();
-  } else {
-    tkTutRestoreView();
-  }
-  tkTutRenderMapHighlights();
-  tkTutPosition();
+  try {
+    const steps = tkTutSteps();
+    tkTutStep = Math.max(0, Math.min(steps.length - 1, Number(tkTutStep) || 0));
+    const st = steps[tkTutStep] || {};
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const setHtml = (id, v) => { const el = document.getElementById(id); if (el) el.innerHTML = v; };
+    setTxt('tk-tut-badge', `${tkTutStep + 1} / ${steps.length}`);
+    setTxt('tk-tut-tag', st.tag);
+    setTxt('tk-tut-title', st.title);
+    setHtml('tk-tut-text', st.text);
+    setHtml('tk-tut-legend', (st.legend || []).map(x => `<span class="tk-tut-leg"><i style="background:${x.c};"></i>${x.t}</span>`).join(''));
+    setHtml('tk-tut-dots', steps.map((_, i) => `<i class="${i === tkTutStep ? 'is-on' : ''}"></i>`).join(''));
+    const prev = document.getElementById('tk-tut-prev');
+    if (prev) prev.disabled = tkTutStep === 0;
+    const next = document.getElementById('tk-tut-next');
+    if (next) next.textContent = tkTutStep === steps.length - 1 ? '완료 ✓' : '다음 →';
+    // v9.7d: 폴드 해상도·일부 브라우저에서 지도 시점 맞춤·스포트라이트 배치가 예외를 내도 카드·단계 진행은 계속된다
+    try {
+      if (st.target === 'map-goal') {
+        if (!tkTutSavedView) tkTutSavedView = { mapScale, mapTx, mapTy };
+        tkTutFitGoalMap();
+      } else {
+        tkTutRestoreView();
+      }
+    } catch (e) {}
+    try { tkTutRenderMapHighlights(); } catch (e) {}
+    try { tkTutPosition(); } catch (e) {}
+  } catch (e) {}
 }
 function tkTutStart(stepIdx, opts) {
   if (!state) return false;
   tkTutOpen = true;
-  tkTutStep = Math.max(0, Math.min(TK_TUT_STEP_COUNT - 1, Number(stepIdx) || 0));
-  tkTutSavedView = { mapScale, mapTx, mapTy };
-  const ov = document.getElementById('tk-tut');
-  if (ov) { if (ov.classList) ov.classList.add('is-open'); ov.setAttribute('aria-hidden', 'false'); }
-  if (typeof closeTkDrawer === 'function') closeTkDrawer();
-  if (typeof closeLogPanel === 'function') closeLogPanel();
-  if (typeof closeTkLegend === 'function') closeTkLegend();
-  tkTutApplyStep();
-  if (typeof syncTkBackGuard === 'function') syncTkBackGuard();
+  try {
+    tkTutStep = Math.max(0, Math.min(TK_TUT_STEP_COUNT - 1, Number(stepIdx) || 0));
+    tkTutSavedView = { mapScale, mapTx, mapTy };
+    const ov = document.getElementById('tk-tut');
+    if (ov) { if (ov.classList) ov.classList.add('is-open'); if (typeof ov.setAttribute === 'function') ov.setAttribute('aria-hidden', 'false'); }
+    // v9.7d: 서랍·로그·범례 닫기나 단계 적용이 각각 예외를 내도 오버레이는 뜨고 나머지는 계속 진행
+    try { if (typeof closeTkDrawer === 'function') closeTkDrawer(); } catch (e) {}
+    try { if (typeof closeLogPanel === 'function') closeLogPanel(); } catch (e) {}
+    try { if (typeof closeTkLegend === 'function') closeTkLegend(); } catch (e) {}
+    try { tkTutApplyStep(); } catch (e) {}
+    try { if (typeof syncTkBackGuard === 'function') syncTkBackGuard(); } catch (e) {}
+  } catch (e) {}
   return true;
 }
 function tkTutGo(idx) { if (!tkTutOpen) return; tkTutStep = idx; tkTutApplyStep(); }
@@ -11734,6 +11763,34 @@ function tkTutOnResize() {
   if (tkTutStep === 0) tkTutFitGoalMap();
   tkTutPosition();
 }
+// ==== 50차 패치 (v9.7d): 정보 탭 '🎓 튜토리얼 다시 보기' 클릭·터치 안정화 ====
+//  · 원인: 게임 종료(showEnd → applyGameOverUi) 때 '#command-panel .btn' 일괄 비활성에 #btn-tut-replay 도 잠겨,
+//          새 시나리오를 시작해도 disabled 가 풀리지 않아 눌러도 클릭이 아예 발생하지 않았다(비활성처럼 어두운 모습).
+//  · 대책: applyGameOverUi 해제 분기에서 되살림(TK_GAMEOVER_RESTORE_BTN_IDS) + 게임 중 disabled 감시(MutationObserver),
+//          문서 레벨 클릭 위임(캡처)으로 이중 연결 + 중복 실행 가드(같은 이벤트 표시·짧은 간격).
+let tkTutReplayLastAt = 0;
+function tkTutReplayEnsureEnabled() {
+  const btn = document.getElementById('btn-tut-replay');
+  if (!btn) return null;
+  if (btn.disabled && !(state && state.gameOver)) {
+    btn.disabled = false;
+    if (typeof btn.removeAttribute === 'function') btn.removeAttribute('aria-disabled');
+    else if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-disabled', 'false');
+  }
+  return btn;
+}
+function tkTutReplayFromInfo(e) {
+  if (e) {
+    if (e.__tkTutReplayHandled) return true;   // 같은 클릭 이벤트의 이중 처리(문서 위임 + 직접 onclick) 방지
+    e.__tkTutReplayHandled = true;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+  }
+  const now = (typeof Date.now === 'function') ? Date.now() : 0;
+  if (now && tkTutReplayLastAt && now - tkTutReplayLastAt < 300) return true;   // 짧은 간격 중복 실행 방지
+  tkTutReplayLastAt = now;
+  tkTutReplayEnsureEnabled();
+  return tkTutStart(0);
+}
 function initTutorial() {
   const prev = document.getElementById('tk-tut-prev');
   if (prev) prev.onclick = () => tkTutPrev();
@@ -11742,9 +11799,26 @@ function initTutorial() {
   const skip = document.getElementById('tk-tut-skip');
   if (skip) skip.onclick = () => tkTutSkip();
   const replay = document.getElementById('btn-tut-replay');
-  if (replay) replay.onclick = () => tkTutStart(0);
+  if (replay) replay.onclick = (e) => tkTutReplayFromInfo(e);
+  // v9.7d: 문서 레벨 클릭 위임(캡처) — 직접 onclick 이 어떤 타이밍에 놓쳐도 #btn-tut-replay 클릭을 잡는다(중복 실행 가드 포함)
+  if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', e => {
+      const t = e && e.target;
+      const hit = (t && typeof t.closest === 'function') ? t.closest('#btn-tut-replay') : null;
+      if (!hit) return;
+      tkTutReplayFromInfo(e);
+    }, true);
+  }
+  // v9.7d: 게임 종료 일괄 비활성에 잠긴 채 남지 않게 감시 — 게임 중(gameOver 아님)이면 즉시 되살린다
+  try {
+    if (typeof MutationObserver === 'function' && replay) {
+      const mo = new MutationObserver(() => { tkTutReplayEnsureEnabled(); });
+      mo.observe(replay, { attributes: true, attributeFilter: ['disabled'] });
+    }
+  } catch (e) {}
   window.addEventListener('resize', tkTutOnResize);
   if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', tkTutOnResize);
+  tkTutReplayEnsureEnabled();
 }
 
 initNodeDetail();
