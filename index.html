@@ -1463,7 +1463,9 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <button class="btn" id="act-transfer">병력 이동 (수송)</button>
               <!-- v9.6.9 (41차 패치): 거점 철수 — 불가 사유는 버튼 부제로 표시 · 가능 시 인접 아군 성 선택 모달 -->
               <button class="btn btn-retreat" id="act-retreat" type="button">🏃 거점 철수 (AP 1)</button>
-              <button type="button" class="more-btn" id="more-btn-node-mil" aria-expanded="false" aria-controls="node-more-mil" data-label="더보기 · 군사" data-desc="▼ 더보기 — 진형(대형) 프리셋 3종(🛡️ 방진 · 🏹 사격진 · 🐎 돌격진), 병종 편제 전환, 긴급 의용군·봉수, 일괄 징병, 용병." onclick="toggleMoreGroup('mil')"><span class="more-caret" id="more-caret-mil">▾</span> 더보기 (7) <span class="more-sub">진형 3종 · 편제 전환 · 의용군 · 일괄 징병 · 용병</span></button>
+              <!-- v9.7e (51차 패치): 공성 병기 제작 — 내정 더보기에서 군사 탭 기본 버튼으로 이동 · 군사 더보기의 안 쓰는 버튼 3종 제거 -->
+              <button class="btn" id="act-siegegear" style="border-color:#b5654d;color:#f6c3aa;">공성 병기 제작 (금 45~55)</button>
+              <button type="button" class="more-btn" id="more-btn-node-mil" aria-expanded="false" aria-controls="node-more-mil" data-label="더보기 · 군사" data-desc="▼ 더보기 — 진형(대형) 프리셋 3종(🛡️ 방진 · 🏹 사격진 · 🐎 돌격진), 병종 편제 전환." onclick="toggleMoreGroup('mil')"><span class="more-caret" id="more-caret-mil">▾</span> 더보기 (4) <span class="more-sub">진형 3종 · 편제 전환</span></button>
               <div class="more-group hidden" id="node-more-mil">
                 <button class="btn" id="act-unittype">병종 편제 전환 (금 10)</button>
                 <div class="form-line" id="sel-formation-line">진형: -</div>
@@ -1472,23 +1474,19 @@ svg.tk-tut-map-layer.is-on { display: block; }
                   <button class="btn" id="act-form-volley">🏹 사격진</button>
                   <button class="btn" id="act-form-charge">🐎 돌격진</button>
                 </div>
-                <button class="btn" id="act-militia">긴급 의용군·봉수 (금 45)</button>
-                <button class="btn" id="act-mass-recruit">일괄 징병 3성 (금 90)</button>
-                <button class="btn" id="act-mercenary">용병 +125 (AP0·금 150)</button>
               </div>
             </div>
           </div>
           <div class="tk-subpanel hidden" id="node-sub-panel-dev" role="tabpanel">
-            <!-- v8.3 ③: 민호 확충·방어 보강·장수 등용 3개 기본 + ▾ 더보기(공성 약화·공성 병기) -->
+            <!-- v8.3 ③: 민호 확충·방어 보강·장수 등용 + ⇄ 주장·부장 교대 기본 + ▾ 더보기(공성 약화) — v9.7e: 공성 병기 제작은 군사 탭 기본 버튼으로 이동 -->
             <div class="tk-action-grid">
               <button class="btn" id="act-develop">민호 확충 (금 40)</button>
               <button class="btn" id="act-fortify">방어 보강 +12% (금 30)</button>
               <button class="btn" id="act-general">장수 등용 (금 30)</button>
               <button class="btn" id="act-swap-general">⇄ 주장·부장 교대</button>
-              <button type="button" class="more-btn" id="more-btn-node-dev" aria-expanded="false" aria-controls="node-more-dev" data-label="더보기 · 내정" data-desc="▼ 더보기 — 공성 약화(적 성곽 방어 -20%·수비 병력 -10%) · 공성 병기 제작(🛡️ 충차 · 🪨 투석기)." onclick="toggleMoreGroup('dev')"><span class="more-caret" id="more-caret-dev">▾</span> 더보기 (2) <span class="more-sub">공성 약화 · 공성 병기</span></button>
+              <button type="button" class="more-btn" id="more-btn-node-dev" aria-expanded="false" aria-controls="node-more-dev" data-label="더보기 · 내정" data-desc="▼ 더보기 — 공성 약화(적 성곽 방어 -20%·수비 병력 -10%)." onclick="toggleMoreGroup('dev')"><span class="more-caret" id="more-caret-dev">▾</span> 더보기 (1) <span class="more-sub">공성 약화</span></button>
               <div class="more-group hidden" id="node-more-dev">
                 <button class="btn" id="act-siege" style="border-color:#9e4a3d;color:#f3b5ab;">공성 약화 (금 40)</button>
-                <button class="btn" id="act-siegegear" style="border-color:#b5654d;color:#f6c3aa;">공성 병기 제작 (금 45~55)</button>
               </div>
             </div>
           </div>
@@ -1526,15 +1524,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <div class="admin-head">국가 행정 · 전시명령</div>
               <button class="btn" id="act-extra-ap">⚡ 긴급 군령 +1AP (금 65)</button>
               <button class="btn" id="act-warchest">🔥 전군 보급·방어 (AP0·금 280)</button>
-              <!-- v8.9: 세제·치안·내분 수습 행정 버튼 (그동안 자리만 있던 행정·조세 소탭 로직 구현) -->
-              <div class="admin-head" style="margin-top:4px;">세제·치안·내분 수습</div>
-              <div class="tk-action-grid" id="admin-tax-grid">
-                <button class="btn" id="act-tax-heavy">💸 징세 강화 (AP 1)</button>
-                <button class="btn" id="act-tax-light">🕊️ 감세·민심 (AP 1)</button>
-                <button class="btn" id="act-security">🛡️ 치안 순찰 (금 25)</button>
-                <button class="btn" id="act-noble">🤝 내분 수습 (금 40)</button>
-              </div>
-              <div class="form-line" id="admin-tax-status" aria-live="polite">세제·치안 상태 없음 (정상)</div>
+              <!-- v9.7e (51차 패치): 세제·치안·내분 수습 4버튼과 상태줄 제거 (귀족 내분·반란 이벤트 확률은 그대로) -->
             </div>
           </div>
           <!-- v8.4: 🤝 대외 외교 소탭 — 북조(후연·북위)·남조(동진·유송)·왜·탐라 교역·외교와 반패권 연합 이간질 -->
@@ -2143,7 +2133,7 @@ const POLICY_DEFS = {
     id: 'eco_1', tree: 'eco', stage: 1, stageLabel: '내정 1단계', cost: POLICY_COSTS.eco_1,
     options: {
       A: { key: 'A', name: '조세 정비', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 거점 세수 기반 수입이 5% 는다.' },
-      B: { key: 'B', name: '축성 절감', effect: '방어 보강·의용군 비용 -20%', desc: '방어 보강(금 30→24)·긴급 의용군(금 45→36) 비용 -20%.' }
+      B: { key: 'B', name: '축성 절감', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.' }
     }
   },
   eco_2: {
@@ -2156,7 +2146,7 @@ const POLICY_DEFS = {
   eco_3: {
     id: 'eco_3', tree: 'eco', stage: 3, stageLabel: '내정 3단계', cost: POLICY_COSTS.eco_3,
     options: {
-      A: { key: 'A', name: '중앙 집권', effect: '실질 세수 +4% · 귀족 내분·치안 비용·위험 -30%', desc: '실질 세수 +4% · 고구려 귀족 내분·반란 확률 -30% · 내분 회유(40→30)·진압 비용 완화.' },
+      A: { key: 'A', name: '중앙 집권', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 고구려 귀족 내분·반란 확률 -30% · 내분 회유(40→30)·진압 비용 완화.' },
       B: { key: 'B', name: '교역·조공 진흥', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.' }
     }
   },
@@ -2170,7 +2160,7 @@ const POLICY_DEFS = {
   mil_2: {
     id: 'mil_2', tree: 'mil', stage: 2, stageLabel: '군사 2단계', cost: POLICY_COSTS.mil_2,
     options: {
-      A: { key: 'A', name: '모병 개혁', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병(일괄 징병 포함) 금 비용 -5 (징병 35→30 · 일괄 징병 30→25). AI는 최소 20금 유지.' },
+      A: { key: 'A', name: '모병 개혁', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.' },
       B: { key: 'B', name: '정예 편제', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.' }
     }
   },
@@ -2351,7 +2341,6 @@ function polEcoTaxMult(fid) {
   return m;
 }
 function polFortifyCost(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_1', 'B') ? Math.round(FORTIFY_COST * 0.8) : FORTIFY_COST; }
-function polMilitiaCost(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_1', 'B') ? Math.round(45 * 0.8) : 45; }
 function polAutoReinforce(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_2', 'A') ? 1 : 0; }
 function polTransferGold(tier, fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_2', 'B') ? Math.max(5, tier.gold - 5) : tier.gold; }
 function polCentralized(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_3', 'A'); }
@@ -2360,8 +2349,8 @@ function polAtkMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'A')
 function polDefMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 1.03 : 1; }   // v8.0: 수성 교리 +4% → +3% 미세 조정
 function polDefLossMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 0.92 : 1; } // v8.0: 손실 -12% → -8% 미세 조정
 // ==== v9.6.10 (43차 패치): 태학 설립 리워크 상수 (A안: 내정·양성형 — 고구려 플레이어 완공 시) ====
-const TAEHAK_RECRUIT_DISCOUNT = 0.15;   // 징병·정예 모집 비용 -15% (일반 징병·일괄 징병·정예 모집)
-const TAEHAK_RECRUIT_FLOOR = 20;        // 일반 징병·일괄 징병 최저 비용 (금) — mil_2 A 모병 개혁 중복 할인 하한 (예: 35→30→25 · 일괄 30→25→20)
+const TAEHAK_RECRUIT_DISCOUNT = 0.15;   // 징병·정예 모집 비용 -15% (일반 징병·정예 모집)
+const TAEHAK_RECRUIT_FLOOR = 20;        // 일반 징병 최저 비용 (금) — mil_2 A 모병 개혁 중복 할인 하한 (예: 35→30→25)
 const TAEHAK_ELITE_FLOOR = 35;          // 정예 모집 최저 비용 (금) — mil_2 B 정예 편제 중복 할인 하한 (예: 55→47→37)
 const TAEHAK_TAX_BONUS = 15;            // 턴당 세수 +15금 (매 턴 국고, 고정)
 const TAEHAK_PROMOTE_NODES = 2;         // 매 턴 정예 승격 2곳 (정식 수도 + 최전선 거점 1곳)
@@ -2387,12 +2376,6 @@ function polRecruitCost(fid) {
   const taeDisc = taehakActive(fid) ? Math.round(35 * TAEHAK_RECRUIT_DISCOUNT) : 0;   // v9.6.10 태학: 35→30
   const polDisc = hasPolicy(fid, 'mil_2', 'A') ? 5 : 0;
   return Math.max(TAEHAK_RECRUIT_FLOOR, 35 - taeDisc - polDisc);
-}
-function polMassRecruitCost(fid) {
-  fid = polOf(fid);
-  const taeDisc = taehakActive(fid) ? Math.round(30 * TAEHAK_RECRUIT_DISCOUNT) : 0;   // v9.6.10 태학: 30→25
-  const polDisc = hasPolicy(fid, 'mil_2', 'A') ? 5 : 0;
-  return Math.max(TAEHAK_RECRUIT_FLOOR, 30 - taeDisc - polDisc);
 }
 function polEliteCost(fid) {
   fid = polOf(fid);
@@ -3061,7 +3044,7 @@ const GREAT_PROJECTS = {
     // v8.4: 건설 대업(kind: 'build') — 분기 선택과 별개로 나라당 2개 모두 완공 가능
     // v9.6.10 (43차 패치): 태학 설립 리워크 (A안: 내정·양성형) — 공격 보정 제거 · 징병·정예 -15% · 턴당 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 1곳)
     { id: 'taehak', legacy: true, kind: 'build', name: '태학 설립', cost: 420, turns: 5,
-      desc: '유학·병법 인재 육성 → 징병·정예 모집 비용 -15%(최저 일반·일괄 징병 금 20 · 정예 금 35) · 매 턴 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 거점 1곳)',
+      desc: '유학·병법 인재 육성 → 징병·정예 모집 비용 -15%(최저 징병 금 20 · 정예 금 35) · 매 턴 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 거점 1곳)',
       effect: '징병·정예 -15% · 세수 +15 · 정예 승격 2곳' },
     { id: 'stele', legacy: true, kind: 'build', name: '광개토왕릉비 건립', cost: 480, turns: 5,
       desc: '고구려 천하관 확립 → 육군(해로 제외) 공격력 +12%',
@@ -3276,7 +3259,6 @@ function loadState() {
       });
       ensureGreatProjects(parsed);
       ensurePactState(parsed);
-      ensureAdminState(parsed);   // v8.9: 세제·치안·내분 수습 필드 호환
       ensureAntiHegemonState(parsed);   // v8.11: 반패권 연합 2턴 연속 카운터(antiHegemonStreak) 호환
       ensureCapitalState(parsed);   // v8.15: 수도 상실 페널티(capitalLoss)·수도 함락 보상 쿨타임(capitalRewardAt) 호환
       ensureRaidState(parsed);      // v9.6.8: 소모 공격(타격 후 회군) 면역(raidCooldown) 없는 구 세이브 호환
@@ -3440,8 +3422,8 @@ function startNewGame(scenId, facId) {
     civilWarMethod: null, civilWarResolvedTurn: 0, civilWarFollowupTurn: 0, civilWarSiege: false, civilWarAttacked: false,
     marriageSteps: { rite: false, marriageWait: -1, marriageDone: false, byoldo: false },
     kingApBonus: 0, northBoost: false, southDebuffTurns: 0,
-    gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, mercUsedThisTurn: false, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
-    nobleUnrestCooldown: 0, taxMode: null, taxModeTurns: 0, taxCooldown: 0, securityTurns: 0, noblePacifyTurns: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {},
+    gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
+    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {},
     vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id,
     aiModes: { goguryeo: null, baekje: null, silla: null, china: null, yusong: null, gaya: null },
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
@@ -3455,7 +3437,6 @@ function startNewGame(scenId, facId) {
   ensureCityPopCaps(state);
   ensureGreatProjects(state);
   ensurePactState(state);
-  ensureAdminState(state);
   ensureAntiHegemonState(state);
   ensureCapitalState(state);
   ensureRaidState(state);   // v9.6.8: 소모 공격(타격 후 회군) 3턴 면역 — state.raidCooldown 기본값 {}
@@ -4743,8 +4724,7 @@ function renderFactionPowerBox() {
       + `</div></div>`;
   }).join('');
   box.innerHTML = `<div class="power-head"><span class="power-head-title">📊 국가별 파워 랭킹</span><span class="power-head-sub">${headSub}</span></div>`
-    + `<div class="power-list">${rowsHtml}</div>`
-    + `<div class="power-note">종합 = 군사력 + 경제력 · 군사 (병력+정예×1.6+특수×1.8)×장수·보강 · 경제 세수×10+거점×25+국고(한강 +40) · 병력 ×5 표시 · ▲▼ 직전 턴 대비 순위</div>`;
+    + `<div class="power-list">${rowsHtml}</div>`;   // v9.7e (51차 패치): 랭킹 아래 산식 안내줄(.power-note) 삭제
 }
 
 // v8.9 UI 정리: 정보·퀘스트 [📊 파워] 소탭 맨 아래 '🏛️ 대업·내정 현황' 요약 줄은 상단 바·대업 탭과 완전 중복이라 화면에서 삭제
@@ -5416,7 +5396,6 @@ function render() {
   const pEliteCost = polEliteCost(state.player);
   const pSpecCost = polSpecialCost(state.player);
   const pFortCost = polFortifyCost(state.player);
-  const pMilitiaCost = polMilitiaCost(state.player);
   const pSiegeCost = polSiegeCost(state.player);
   const pTransferMin = hasPolicy(state.player, 'eco_2', 'B') ? 5 : 10;
   const atPopCap = isMine && selRoom <= 0;
@@ -5496,8 +5475,6 @@ function render() {
   const selDefCap = projDefCapFor(state.player, sel);   // v8.2: 대업 분기(방어 상한 +15%p) 반영
   document.getElementById('act-fortify').disabled = !isMine || state.ap < 1 || state.gold < pFortCost || sel.defBonus >= selDefCap;
   document.getElementById('act-fortify').textContent = sel.defBonus >= selDefCap ? `방어 보강 완료 (상한 ${selDefCap}%)` : `방어 보강 +${FORTIFY_GAIN}% (금 ${pFortCost})`;
-  document.getElementById('act-militia').textContent = atPopCap ? `긴급 의용군 (인구 상한 ${fmtTroops(selCap)})` : `긴급 의용군·봉수 (금 ${pMilitiaCost})`;
-  document.getElementById('act-militia').disabled = !isMine || state.ap < 1 || state.gold < pMilitiaCost || selRoom <= 0;
 
   const adjToMine = !isMine && getAdjacent(sel.id).some(e => {
     const nb = state.nodes.find(n => n.id === e.id);
@@ -5545,19 +5522,7 @@ function render() {
     }
   }
 
-  const frontNodes = state.nodes.filter(n => n.owner === state.player && getAdjacent(n.id).some(e => state.nodes.find(x => x.id === e.id).owner !== state.player));
-  const frontRoomNodes = frontNodes.filter(n => cityPopRoom(n) > 0);
-  const massBtn = document.getElementById('act-mass-recruit');
-  if (massBtn) {
-    const pickCnt = Math.min(3, frontRoomNodes.length);
-    massBtn.textContent = pickCnt ? `일괄 징병 ${pickCnt}성 (금 ${pickCnt * polMassRecruitCost(state.player)})` : (frontNodes.length ? '일괄 징병 (전선 인구 상한)' : '일괄 징병 (전선 없음)');
-    massBtn.disabled = state.ap < 1 || pickCnt === 0 || state.gold < polMassRecruitCost(state.player);
-  }
-  const mercBtn = document.getElementById('act-mercenary');
-  if (mercBtn) {
-    mercBtn.textContent = (isMine && selRoom <= 0) ? '용병 (인구 상한)' : (state.mercUsedThisTurn ? '용병 고용 완료 (턴당 1회)' : `용병 +${fmtTroops(25)} (AP0·금 150)`);
-    mercBtn.disabled = !isMine || !!state.mercUsedThisTurn || state.gold < 150 || selRoom <= 0;
-  }
+  const frontRoomNodes = state.nodes.filter(n => n.owner === state.player && cityPopRoom(n) > 0 && getAdjacent(n.id).some(e => state.nodes.find(x => x.id === e.id).owner !== state.player));
   const wcBtn = document.getElementById('act-warchest');
   if (wcBtn) {
     const wcCd = state.warchestCooldown || 0;
@@ -5569,34 +5534,6 @@ function render() {
   if (apBtn) {
     apBtn.textContent = state.extraApUsedThisTurn ? '⚡ 군령 발동 완료 (턴당 1회)' : '⚡ 긴급 군령 +1AP (금 65)';
     apBtn.disabled = !!state.extraApUsedThisTurn || state.gold < 65;
-  }
-  // v8.9: 세제·치안·내분 수습 버튼·상태줄
-  const admStatusEl = document.getElementById('admin-tax-status');
-  if (admStatusEl) admStatusEl.textContent = adminStatusText();
-  const taxCool = state.taxCooldown || 0;
-  const taxHeavyBtn = document.getElementById('act-tax-heavy');
-  if (taxHeavyBtn) {
-    const actv = (state.taxModeTurns || 0) > 0 && state.taxMode === 'heavy';
-    taxHeavyBtn.textContent = actv ? `💸 징세 강화 중 (${state.taxModeTurns}턴)` : (taxCool > 0 ? `💸 징세 강화 (${taxCool}턴 쿨)` : '💸 징세 강화 (AP 1)');
-    taxHeavyBtn.disabled = state.ap < 1 || taxCool > 0 || actv;
-  }
-  const taxLightBtn = document.getElementById('act-tax-light');
-  if (taxLightBtn) {
-    const actv = (state.taxModeTurns || 0) > 0 && state.taxMode === 'light';
-    taxLightBtn.textContent = actv ? `🕊️ 감세·민심 중 (${state.taxModeTurns}턴)` : (taxCool > 0 ? `🕊️ 감세·민심 (${taxCool}턴 쿨)` : '🕊️ 감세·민심 (AP 1)');
-    taxLightBtn.disabled = state.ap < 1 || taxCool > 0 || actv;
-  }
-  const secBtn = document.getElementById('act-security');
-  if (secBtn) {
-    const left = state.securityTurns || 0;
-    secBtn.textContent = left > 0 ? `🛡️ 치안 순찰 중 (${left}턴)` : `🛡️ 치안 순찰 (금 ${ADMIN_SECURITY_COST})`;
-    secBtn.disabled = state.ap < 1 || state.gold < ADMIN_SECURITY_COST || left > 0;
-  }
-  const nobleBtn = document.getElementById('act-noble');
-  if (nobleBtn) {
-    const left = state.noblePacifyTurns || 0;
-    nobleBtn.textContent = left > 0 ? `🤝 내분 수습 중 (${left}턴)` : `🤝 내분 수습 (금 ${ADMIN_NOBLE_COST})`;
-    nobleBtn.disabled = state.ap < 1 || state.gold < ADMIN_NOBLE_COST || left > 0;
   }
   const splitBtn = document.getElementById('act-split-coalition');
   if (splitBtn) {
@@ -5742,9 +5679,8 @@ const TK_ACTION_BTN_IDS = [
   'act-attack', 'act-end-turn',
   'act-recruit', 'act-elite', 'act-special', 'act-transfer', 'act-retreat',
   'act-unittype', 'act-form-shield', 'act-form-volley', 'act-form-charge',
-  'act-militia', 'act-mass-recruit', 'act-mercenary',
   'act-develop', 'act-fortify', 'act-general', 'act-swap-general', 'act-siege', 'act-siegegear',
-  'act-extra-ap', 'act-warchest', 'act-tax-heavy', 'act-tax-light', 'act-security', 'act-noble',
+  'act-extra-ap', 'act-warchest',
   'act-diplomacy', 'act-south-china', 'act-wa', 'act-tamna', 'act-split-coalition', 'act-vassal'
 ];
 const TK_GAME_OVER_BTN_LABEL = '🏆 게임 종료 — 새 시나리오 시작';
@@ -7256,59 +7192,9 @@ const AI_GEAR_GOLD_RESERVE = 40;     // 병기 제작 뒤 국고 여유
 const AI_GEAR_COOLDOWN = 3;          // AI 한 나라는 3턴에 1개만 공성 병기를 만든다 (국고·AP 소모 억제)
 const AI_DEF_ELITE_SCALE = 1.4 / 1.5; // AI 방어 추정·결산의 정예 가중을 플레이어 공식(1.5 기준)에 맞춰 환산
 
-// ==== 19차 패치 (v8.9): 🏛️ 행정·조세 — 세제·치안·내분 수습 ====
-const ADMIN_TAX_TURNS = 3;             // 세제·치안·내분 수습 효과 지속 턴
-const ADMIN_TAX_COOLDOWN = 3;          // 세제 변경 쿨타임(턴)
-const ADMIN_TAX_HEAVY_MULT = 1.20;     // 징세 강화: 3턴간 세수 +20%
-const ADMIN_TAX_LIGHT_MULT = 0.90;     // 감세·민심: 3턴간 세수 -10%
-const ADMIN_TAX_HEAVY_RISK = 1.4;      // 징세 강화 중 반란·내분 위험 ×1.4
-const ADMIN_TAX_LIGHT_RISK = 0.5;      // 감세·민심 중 반란·내분 위험 ×0.5
-const ADMIN_SECURITY_COST = 25;        // 치안 순찰: AP 1 · 금 25
-const ADMIN_SECURITY_RISK = 0.3;       // 치안 순찰 중 반란 위험 ×0.3
-const ADMIN_NOBLE_COST = 40;           // 내분 수습(귀족 회유): AP 1 · 금 40
-const ADMIN_NOBLE_RISK = 0.4;          // 내분 수습 중 반란 위험 ×0.4 · 귀족 내분 확률 0
-function ensureAdminState(st) {
-  const s = st || state;
-  if (!s) return;
-  if (s.taxMode !== 'heavy' && s.taxMode !== 'light') s.taxMode = null;
-  ['taxModeTurns', 'taxCooldown', 'securityTurns', 'noblePacifyTurns'].forEach(k => { if (typeof s[k] !== 'number' || isNaN(s[k])) s[k] = 0; });
-}
-// 현재 세제 배율(세수) — 턴 세수 계산에 곱한다
-function adminTaxMult() {
-  if (!state) return 1;
-  if ((state.taxModeTurns || 0) > 0 && state.taxMode === 'heavy') return ADMIN_TAX_HEAVY_MULT;
-  if ((state.taxModeTurns || 0) > 0 && state.taxMode === 'light') return ADMIN_TAX_LIGHT_MULT;
-  return 1;
-}
-// 반란 위험 배율 (치안 순찰·세제·내분 수습 합산)
-function adminRebelRiskMult() {
-  if (!state) return 1;
-  let m = 1;
-  if (state.taxMode === 'heavy' && (state.taxModeTurns || 0) > 0) m *= ADMIN_TAX_HEAVY_RISK;
-  if (state.taxMode === 'light' && (state.taxModeTurns || 0) > 0) m *= ADMIN_TAX_LIGHT_RISK;
-  if ((state.securityTurns || 0) > 0) m *= ADMIN_SECURITY_RISK;
-  if ((state.noblePacifyTurns || 0) > 0) m *= ADMIN_NOBLE_RISK;
-  return m;
-}
-// 귀족 내분 확률 배율 — 내분 수습 중이면 0(완전 억제)
-function adminNobleRiskMult() {
-  if (!state) return 1;
-  let m = 1;
-  if (state.taxMode === 'heavy' && (state.taxModeTurns || 0) > 0) m *= ADMIN_TAX_HEAVY_RISK;
-  if (state.taxMode === 'light' && (state.taxModeTurns || 0) > 0) m *= ADMIN_TAX_LIGHT_RISK;
-  if ((state.noblePacifyTurns || 0) > 0) m *= 0;
-  return m;
-}
-// 현재 행정 상태 한 줄 요약 (버튼 설명줄·상태줄용)
-function adminStatusText() {
-  if (!state) return '세제·치안 상태 없음 (정상)';
-  const parts = [];
-  if ((state.taxModeTurns || 0) > 0) parts.push(`${state.taxMode === 'heavy' ? '💸 징세 강화 (세수 +20% · 위험 ×1.4)' : '🕊️ 감세·민심 (세수 -10% · 위험 ×0.5)'} ${state.taxModeTurns}턴`);
-  if ((state.securityTurns || 0) > 0) parts.push(`🛡️ 치안 순찰 (반란 위험 ×0.3) ${state.securityTurns}턴`);
-  if ((state.noblePacifyTurns || 0) > 0) parts.push(`🤝 내분 수습 (귀족 내분 억제 · 반란 위험 ×0.4) ${state.noblePacifyTurns}턴`);
-  if ((state.taxCooldown || 0) > 0) parts.push(`세제 변경 쿨타임 ${state.taxCooldown}턴`);
-  return parts.length ? parts.join(' · ') : '세제·치안 상태 없음 (정상)';
-}
+// v9.7e (51차 패치): v8.9 행정·조세(세제·치안·내분 수습) 4버튼 제거 — ADMIN_* 상수·ensureAdminState·
+//  adminTaxMult/adminRebelRiskMult/adminNobleRiskMult/adminStatusText 삭제. 반란·귀족 내분 이벤트 확률은
+//  버튼 없이도 기존 기본값(배율 1) 그대로 계산된다.
 
 function endTurn() {
   if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 턴을 넘길 수 없다
@@ -7322,19 +7208,8 @@ function endTurn() {
   Object.keys(state.retreatCooldown).forEach(fid => { if (!(Number(state.retreatCooldown[fid]) > state.turn)) delete state.retreatCooldown[fid]; });
   ensureGeneralReserveState(state);
   Object.keys(state.generalReserve).forEach(fid => { deployReservedGenerals(fid); });
-  // v8.9: 행정(세제·치안·내분 수습) — 이번 턴 계산에 쓸 배율을 먼저 잡고 지속 턴을 감소시킨다(3턴 세수에 정확히 3회 적용)
-  ensureAdminState();
-  const admTaxModeNow = (state.taxModeTurns > 0) ? state.taxMode : null;
-  const admTaxMultNow = adminTaxMult();
-  const admRebelMultNow = adminRebelRiskMult();
-  const admNobleMultNow = adminNobleRiskMult();
-  if (state.taxModeTurns > 0) { state.taxModeTurns -= 1; if (state.taxModeTurns === 0) state.taxMode = null; }
-  if (state.taxCooldown > 0) state.taxCooldown -= 1;
-  if (state.securityTurns > 0) state.securityTurns -= 1;
-  if (state.noblePacifyTurns > 0) state.noblePacifyTurns -= 1;
   state.lastAttackedIds = [];
   state.lastTurnAlerts = [];
-  state.mercUsedThisTurn = false;
   state.extraApUsedThisTurn = false;
   state.maxAp = calcMaxAp();
   state.ap = state.maxAp;
@@ -7381,7 +7256,7 @@ function endTurn() {
   // v8.15: 수도 상실 페널티 — 3턴간 전체 세수 -12% (수복 시 즉시 해제, 무한 중첩 없이 갱신)
   ensureCapitalState(state);
   const capTaxMultNow = capitalTaxMult(state.player, state.turn);
-  const grossIncomeBase = Math.round(income * pf.incomeMult * seaTradeMult * ssn.ecoMult * ecoPenalty * polEcoTaxMult(state.player) * admTaxMultNow) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * 25 * dipGoldMult) + tamnaTrade + waTrade + projGold;
+  const grossIncomeBase = Math.round(income * pf.incomeMult * seaTradeMult * ssn.ecoMult * ecoPenalty * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * 25 * dipGoldMult) + tamnaTrade + waTrade + projGold;
   const grossIncome = capTaxMultNow < 1 ? Math.round(grossIncomeBase * capTaxMultNow) : grossIncomeBase;
   const adminCut = baseAdminFee + Math.round(grossIncome * ecoTaxRate);
   // 6차 패치: 광개토 편(5c_early) 고구려 초반 세수 +30금 — 턴 종료 기준 1~5턴 한정(후반 스노우볼 없음)
@@ -7397,8 +7272,6 @@ function endTurn() {
   }
   if (earlyGoguBonus > 0) addLog(`[🌱 광개토 편 초반 지원] 고구려 초반 군비 +${earlyGoguBonus}금 (1~${EARLY_GOGU_TURNS}턴 한정)`, 'good');
   if (earlySillaBonus > 0) addLog(`[🌱 신라 초반 지원] 신라 초반 군비 +${earlySillaBonus}금 (1~${EARLY_SILLA_TURNS}턴 한정)`, 'good');
-  if (admTaxModeNow === 'heavy') addLog(`[🏛️ 세제 · 징세 강화] 이번 턴 세수 ×${ADMIN_TAX_HEAVY_MULT} (반란·내분 위험 ×${ADMIN_TAX_HEAVY_RISK} · 남은 ${state.taxModeTurns}턴)`, '');
-  else if (admTaxModeNow === 'light') addLog(`[🏛️ 세제 · 감세·민심] 이번 턴 세수 ×${ADMIN_TAX_LIGHT_MULT} (반란·내분 위험 ×${ADMIN_TAX_LIGHT_RISK} · 남은 ${state.taxModeTurns}턴)`, '');
   if (waOwned === 2) addLog('[해상제국 위업] 왜(倭) 전역을 장악해 막대한 해상 교역 수익(+60금)을 거둡니다!', 'hangang');
 
   if ((state.southDebuffTurns || 0) > 0) state.southDebuffTurns -= 1;
@@ -8958,7 +8831,7 @@ function endTurn() {
     if (n.owner !== state.player) continue;
     const tot = n.troops + n.elite + (n.special || 0);
     if (tot < 60) {
-      const prob = (tot < 35 ? 0.40 : 0.10) * rebelThreatMult * admRebelMultNow;
+      const prob = (tot < 35 ? 0.40 : 0.10) * rebelThreatMult;   // v9.7e: 치안·세제 배율 제거 (기본값 1 그대로)
       if (Math.random() < prob) {
         showPoliticalEvent(`🔥 ${n.name} 치안 공백 반란 발발! (주둔 ${fmtTroops(tot)}명)`,
           `${n.name}의 수비 병력이 너무 적어 호족과 유민이 반란을 일으켰습니다! 방치하면 거점이 이탈합니다.`, [
@@ -9047,7 +8920,7 @@ function endTurn() {
   const bribeNoble = centralized ? 30 : 40;
   const crackNoble = centralized ? 15 : 20;
   // 4차 패치: 고구려 귀족 내분은 발생 후 3턴간 재발하지 않는다 (광개토 편 초반 매턴 연속 발생 방지)
-  if (state.player === 'goguryeo' && (state.nobleUnrestCooldown || 0) <= 0 && roll < (playerHasHg ? 0.14 : 0.30) * (centralized ? 0.7 : 1) * admNobleMultNow && myNodes.length > 0) {
+  if (state.player === 'goguryeo' && (state.nobleUnrestCooldown || 0) <= 0 && roll < (playerHasHg ? 0.14 : 0.30) * (centralized ? 0.7 : 1) && myNodes.length > 0) {
     state.nobleUnrestCooldown = NOBLE_UNREST_COOLDOWN;
     const target = myNodes[Math.floor(Math.random() * myNodes.length)];
     showPoliticalEvent('고구려 귀족 내분 발생!', `왕권과 귀족 세력 간의 갈등이 ${target.name}에서 불거졌습니다. 어떻게 대응할까요?`, [
@@ -9061,7 +8934,7 @@ function endTurn() {
       }}
     ]);
     return;
-  } else if (state.player === 'baekje' && !playerHasHg && roll < 0.28 * (centralized ? 0.7 : 1) * Math.max(admNobleMultNow, admRebelMultNow) && myNodes.length > 0) {
+  } else if (state.player === 'baekje' && !playerHasHg && roll < 0.28 * (centralized ? 0.7 : 1) && myNodes.length > 0) {
     showPoliticalEvent('지방 호족 세력 반발!', '한강 상실의 여파로 지방 호족들이 세금 납부를 거부하고 있습니다.', [
       { label: '세금 일부 감면 (금 -35)', desc: '호족 요구를 수용해 국고 35를 포기하고 안정을 택합니다.', apply: () => {
         state.gold = Math.max(0, state.gold - 35); addLog('[호족 타협] 금 -35 감면으로 반발을 무마했습니다.', '');
@@ -9240,18 +9113,6 @@ document.getElementById('act-fortify').onclick = () => {
   n.fortified = true;
   addPolicyStat(state.player, 'fortifies');   // 10차 패치: 방어 보강 카운터
   addLog(`${n.name} 성벽 보강 (+${gained}% · 현재 +${n.defBonus}% / 상한 ${fCap}%) — 격퇴 시 아군 피해 -30%`, 'good');
-  saveState(); render();
-};
-
-document.getElementById('act-militia').onclick = () => {
-  const n = state.nodes.find(x => x.id === state.selectedNodeId);
-  const cost = polMilitiaCost(state.player);   // 10차 패치: eco_1 B 축성 절감 → 45→36
-  const room = cityPopRoom(n);
-  if (!n || n.owner !== state.player || state.ap < 1 || state.gold < cost || room <= 0) return;
-  const gain = Math.min(25, room);
-  state.gold -= cost; state.ap -= 1;
-  n.troops += gain; const gained = raiseDef(n, 10, projDefCapFor(state.player, n));
-  addLog(`[긴급 의용군·봉수] ${n.name} 임시병 +${fmtTroops(gain)}${gain < 25 ? ' (인구 상한까지 부분 충원)' : ''} · 방어 +${gained}% (현재 +${n.defBonus}%)`, 'good');
   saveState(); render();
 };
 
@@ -9564,7 +9425,7 @@ function subtabDotState() {
     const devBase = (state.player === 'silla' && !hasHangang(state.player)) ? 50 : 40;
     const devCost = doneSet.has('yullyeong') ? Math.max(20, devBase - 10) : devBase;
     devCan = state.ap >= 1 && state.gold >= devCost && devCount < CITY_DEV_MAX;
-    milNeed = nodeGarrison(sel) < 60;   // 반란 주의(내부 60 = 300명 미만) — 징병·의용군이 필요한 거점
+    milNeed = nodeGarrison(sel) < 60;   // 반란 주의(내부 60 = 300명 미만) — 징병이 필요한 거점
   }
   out['node-mil'] = milNeed;
   out['node-dev'] = devCan;
@@ -9572,8 +9433,7 @@ function subtabDotState() {
   const cwActive = state.scenarioId === '5c' && state.player === 'goguryeo' && state.civilWarStatus === 'active';
   out['info-power'] = false;
   out['info-quest'] = (!!nextQ && (nextQ.turn - state.turn) <= 3) || cwActive;
-  out['admin-tax'] = (state.ap < 1 && !state.extraApUsedThisTurn && state.gold >= 65) ||
-    (state.ap >= 1 && state.nodes.some(n => n.owner === state.player && nodeGarrison(n) < 60) && (state.securityTurns || 0) <= 0 && state.gold >= ADMIN_SECURITY_COST);   // v8.9: 반란 위험 거점이 있고 치안 순찰 가능할 때도 ●
+  out['admin-tax'] = (state.ap < 1 && !state.extraApUsedThisTurn && state.gold >= 65);   // v9.7e: 세제·치안·내분 수습 배지 제거 — 긴급 군령만
   out['admin-diplo'] = false;              // v8.4: 🤝 대외 외교 — 상시 가능한 교역 버튼뿐이라 ● 없음
   out['admin-neighbor'] = diploActionable();   // v8.4: 🚩 화친·복속 — 기존 admin-diplo 배지(화친·복속) 이동
   out['admin-hegemon'] = hegemonActionable();
@@ -9914,28 +9774,6 @@ function getNextVassal() {
   return pool.find(v => !state.vassals.includes(v)) || null;
 }
 
-document.getElementById('act-mass-recruit').onclick = () => {
-  const mcost = polMassRecruitCost(state.player);   // 10차 패치: mil_2 A 모병 개혁 → 30→25
-  if (state.ap < 1 || state.gold < mcost) return;
-  const fronts = state.nodes
-    .filter(n => n.owner === state.player && cityPopRoom(n) > 0 && getAdjacent(n.id).some(e => state.nodes.find(x => x.id === e.id).owner !== state.player))
-    .sort((a, b) => nodeGarrison(a) - nodeGarrison(b));
-  if (!fronts.length) return;
-  const afford = Math.min(3, fronts.length, Math.floor(state.gold / mcost));
-  if (afford <= 0) return;
-  state.ap -= 1;
-  state.gold -= afford * mcost;
-  const picked = fronts.slice(0, afford);
-  const gains = picked.map(n => Math.min(35, cityPopRoom(n)));
-  picked.forEach((n, i) => { n.troops += gains[i]; });
-  if (gains.every(g => g === 35)) {
-    addLog(`[일괄 징병] 전선 ${picked.map(n => n.name).join('·')} 각 +${fmtTroops(35)}명 징병 (금 -${afford * mcost})`, 'good');
-  } else {
-    addLog(`[일괄 징병] 전선 ${picked.map((n, i) => `${n.name} +${fmtTroops(gains[i])}명`).join('·')} 징병 (인구 상한까지 부분 충원 · 금 -${afford * mcost})`, 'good');
-  }
-  saveState(); render();
-};
-
 document.getElementById('act-warchest').onclick = () => {
   if ((state.warchestCooldown || 0) > 0 || state.gold < 280) return;
   const fronts = state.nodes.filter(n => n.owner === state.player && cityPopRoom(n) > 0 && getAdjacent(n.id).some(e => state.nodes.find(x => x.id === e.id).owner !== state.player)).slice(0, 4);
@@ -9975,18 +9813,6 @@ document.getElementById('act-split-coalition').onclick = () => {
   );
 };
 
-document.getElementById('act-mercenary').onclick = () => {
-  const n = state.nodes.find(x => x.id === state.selectedNodeId);
-  const room = cityPopRoom(n);
-  if (!n || n.owner !== state.player || state.mercUsedThisTurn || state.gold < 150 || room <= 0) return;
-  const gain = Math.min(25, room);
-  state.gold -= 150;
-  state.mercUsedThisTurn = true;
-  n.elite += gain;
-  addLog(`[용병 고용] ${n.name}에 정예 용병 +${fmtTroops(gain)} 즉시 배치${gain < 25 ? ' (인구 상한까지 부분 충원)' : ''} (AP 0 · 금 -150)`, 'hangang');
-  saveState(); render();
-};
-
 document.getElementById('act-extra-ap').onclick = () => {
   if (state.extraApUsedThisTurn || state.gold < 65) return;
   state.gold -= 65;
@@ -9995,42 +9821,6 @@ document.getElementById('act-extra-ap').onclick = () => {
   addLog('[⚡ 긴급 군령] 금 65를 풀어 이번 턴 행동력(AP) +1을 추가 확보했습니다!', 'hangang');
   saveState(); render();
 };
-
-// ==== 19차 패치 (v8.9): 🏛️ 행정·조세 — 세제·치안·내분 수습 버튼 ====
-function adminApplyTax(mode) {
-  ensureAdminState();
-  if (state.ap < 1 || (state.taxCooldown || 0) > 0) return false;
-  if (mode !== 'heavy' && mode !== 'light') return false;
-  if ((state.taxModeTurns || 0) > 0 && state.taxMode === mode) return false;
-  state.ap -= 1;
-  state.taxMode = mode;
-  state.taxModeTurns = ADMIN_TAX_TURNS;
-  state.taxCooldown = ADMIN_TAX_COOLDOWN;
-  if (mode === 'heavy') addLog(`[🏛️ 징세 강화] ${ADMIN_TAX_TURNS}턴간 세수 +${Math.round((ADMIN_TAX_HEAVY_MULT - 1) * 100)}% · 반란·귀족 내분 위험 ×${ADMIN_TAX_HEAVY_RISK} (AP 1 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴)`, 'hangang');
-  else addLog(`[🏛️ 감세·민심] ${ADMIN_TAX_TURNS}턴간 세수 -${Math.round((1 - ADMIN_TAX_LIGHT_MULT) * 100)}% · 반란·귀족 내분 위험 ×${ADMIN_TAX_LIGHT_RISK} (AP 1 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴)`, 'good');
-  saveState(); render();
-  return true;
-}
-function adminPatrolSecurity() {
-  ensureAdminState();
-  if (state.ap < 1 || state.gold < ADMIN_SECURITY_COST || (state.securityTurns || 0) > 0) return false;
-  state.ap -= 1; state.gold -= ADMIN_SECURITY_COST; state.securityTurns = ADMIN_TAX_TURNS;
-  addLog(`[🛡️ 치안 순찰] ${ADMIN_TAX_TURNS}턴간 반란 위험 ×${ADMIN_SECURITY_RISK} (AP 1 · 금 ${ADMIN_SECURITY_COST})`, 'good');
-  saveState(); render();
-  return true;
-}
-function adminPacifyNobles() {
-  ensureAdminState();
-  if (state.ap < 1 || state.gold < ADMIN_NOBLE_COST || (state.noblePacifyTurns || 0) > 0) return false;
-  state.ap -= 1; state.gold -= ADMIN_NOBLE_COST; state.noblePacifyTurns = ADMIN_TAX_TURNS;
-  addLog(`[🤝 내분 수습·귀족 회유] ${ADMIN_TAX_TURNS}턴간 귀족 내분 억제 · 반란 위험 ×${ADMIN_NOBLE_RISK} (AP 1 · 금 ${ADMIN_NOBLE_COST})`, 'good');
-  saveState(); render();
-  return true;
-}
-document.getElementById('act-tax-heavy').onclick = () => adminApplyTax('heavy');
-document.getElementById('act-tax-light').onclick = () => adminApplyTax('light');
-document.getElementById('act-security').onclick = () => adminPatrolSecurity();
-document.getElementById('act-noble').onclick = () => adminPacifyNobles();
 
 document.getElementById('act-vassal').onclick = () => {
   const next = getNextVassal();
@@ -11002,22 +10792,22 @@ let tkLastSelId = null;
 // ==== 12차 패치 (v8.1): 4탭 내부 소탭 (2단 계층) ====
 // 각 상위 탭의 소탭 목록 — 버튼은 buildSubTabs()가 이 정의로 만든다 (탭 이름은 여기 한 곳만 고치면 된다).
 // 비활성 소탭은 DOM에서 지우지 않고 .hidden으로만 숨긴다 (기존 테스트·스크립트가 id로 직접 접근).
-// v8.3 ⑤: 버튼에 보이는 label은 아이콘 + 2~3글자로 짧게, 원래 이름은 full(data-label·설명줄·title)에 그대로 둔다. desc도 그대로 유지.
+// v9.7e (51차 패치): desc를 한 줄 짧은 명사 나열 + 괄호로 정리 (접두어·마침표·설명문장·● 안내 제거 — 390px 설명줄에서 잘리지 않게)
 const TK_SUBTAB_DEFS = {
   node: [
-    { id: 'mil', panel: 'node-sub-panel-mil', label: '⚔️ 군사', full: '⚔️ 군사', desc: '⚔️ 군사 소탭 — 징병 +200 · 정예 +100 · 특수병종 · 편제 전환 · 진형 프리셋 3종(🛡️ 방진·🏹 사격진·🐎 돌격진) · 병력 이동(수송) · 긴급 의용군·봉수 · 일괄 징병 · 용병. ⚔️ 출진과 턴 종료는 소탭 바깥 아래에 항상 고정.' },
-    { id: 'dev', panel: 'node-sub-panel-dev', label: '🏛️ 내정', full: '🏛️ 내정·방어', desc: '🏛️ 내정·방어 소탭 — 민호 확충 · 방어 보강 · 장수 등용 · 공성 약화 · 공성 병기 제작(충차·투석기). 선택한 거점에서 민호 확충(금 40 · AP 1 · 최대 5회)이 가능하면 ● 표시.' }
+    { id: 'mil', panel: 'node-sub-panel-mil', label: '⚔️ 군사', full: '⚔️ 군사', desc: '징병·정예·특수 (일반·정예·특수) · 진형 · 수송 · 공성 병기' },
+    { id: 'dev', panel: 'node-sub-panel-dev', label: '🏛️ 내정', full: '🏛️ 내정·방어', desc: '민호 확충 · 방어 보강 · 장수 (주장·부장) · 공성 약화' }
   ],
   info: [
     // v8.4: 정보·퀘스트는 [📊 파워 | 📜 퀘스트] 2소탭 — 🏛️ 대업·내정 소탭은 제거하고 요약은 📊 파워 맨 아래 얇은 줄로
-    { id: 'power', panel: 'info-sub-panel-power', label: '📊 파워', full: '📊 파워·현황', desc: '📊 파워·현황 소탭 — 국가별 파워 랭킹(군사력·경제력·종합 점수, 직전 턴 대비 순위 변화) + 맨 아래 대업·내정 요약(분기 1·건설 2·정책 채택·거점/전선·복속·국고).' },
-    { id: 'quest', panel: 'info-sub-panel-quest', label: '📜 퀘스트', full: '📜 퀘스트·목표', desc: '📜 퀘스트·목표 소탭 — 한강·승리 조건(1줄 아코디언, 탭하면 상세), 다음 시대 퀘스트 배너, 시대 퀘스트 전체 일정, 목표 거점과 현재 점령 상태. 3턴 이내 임박 퀘스트나 내전 수습 중이면 ● 표시.' }
+    { id: 'power', panel: 'info-sub-panel-power', label: '📊 파워', full: '📊 파워·현황', desc: '파워 랭킹 (군사력·경제력·종합) · 대업 요약' },
+    { id: 'quest', panel: 'info-sub-panel-quest', label: '📜 퀘스트', full: '📜 퀘스트·목표', desc: '승리 조건 · 시대 퀘스트 · 목표 거점' }
   ],
   admin: [
-    { id: 'tax', panel: 'admin-sub-panel-tax', label: '🏛️ 행정', full: '🏛️ 행정·조세', desc: '🏛️ 행정·조세 소탭 — ⚡ 긴급 군령(+1AP), 🔥 전군 보급·방어. 세제·치안·내분 행정 명령은 다음 패치에서 이 소탭에 추가됩니다.' },
-    { id: 'diplo', panel: 'admin-sub-panel-diplo', label: '🤝 대외', full: '🤝 대외 외교', desc: '🤝 대외 외교 소탭 — 화북(북조)·남조(유송)·왜·탐라 교역·외교와 반패권 연합 이간질. 화친·복속은 🚩 화친·복속 소탭.' },
-    { id: 'neighbor', panel: 'admin-sub-panel-diplo-neighbor', label: '🚩 화친·복속', full: '🚩 화친·복속', desc: '🚩 화친·복속 소탭 — 삼한(고구려·백제·신라)·가야·북조(중국)·남조(유송)와 화친(5턴 불가침 · 동시 1건 · 턴당 금 20~40 · 2턴 후 파기 가능 · 파기 페널티 · 종료 후 3턴 쿨타임), 가야 철기 교역, 주변 세력 복속과 복속 현황·나제동맹 발효 안내. 화친 제안·파기나 복속이 가능하면 ● 표시.' },
-    { id: 'hegemon', panel: 'admin-sub-panel-hegemon', label: '👑 패권', full: '👑 패권·조공', desc: '👑 패권·조공 소탭 — 패권국 전용 황금 패널. 패권 조건을 갖추면 세력을 골라 📜 책봉과 💰 조공을 고릅니다. 지금 실행 가능한 책봉·조공 대상이 있으면 ● 표시.' }
+    { id: 'tax', panel: 'admin-sub-panel-tax', label: '🏛️ 행정', full: '🏛️ 행정·조세', desc: '긴급 군령 (+1AP) · 전군 보급·방어' },
+    { id: 'diplo', panel: 'admin-sub-panel-diplo', label: '🤝 대외', full: '🤝 대외 외교', desc: '화북·남조·왜·탐라 교역·외교 · 연합 이간질' },
+    { id: 'neighbor', panel: 'admin-sub-panel-diplo-neighbor', label: '🚩 화친·복속', full: '🚩 화친·복속', desc: '화친 (5턴 불가침) · 철기 교역 · 복속 · 나제동맹' },
+    { id: 'hegemon', panel: 'admin-sub-panel-hegemon', label: '👑 패권', full: '👑 패권·조공', desc: '책봉 · 조공' }
   ]
 };
 const TK_SUBTAB_TABS = Object.keys(TK_SUBTAB_DEFS);
@@ -11115,7 +10905,6 @@ const TK_BTN_DESC = {
   'act-general': `랜덤 장수를 등용해 장수 2슬롯에 임명합니다 (AP 1 · 금 30).\n⚔️ 주장(출격 담당)이 비면 주장, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비면 부장 — 둘 다 차면 등용 불가.\n같은 세력이 이미 보유한 장수(배치된 주장·부장·예비 장수)와 같은 이름은 다시 뽑히지 않으며, 이름 조합이 모두 소진되면 등용할 수 없습니다.\n⚔️ 주장: 공·방 +10~17% + 고유 특성 · 승전 시 점령지 이동 · 패배 시 35% 포로(금 55로 석방).\n🛡️ 부장: 방어에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외 · 주장이 출격해도 성에 잔류 · 합산 방어 상한 +35%.\n승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
   'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 맞바꿉니다 (AP·금 소모 0).\n누가 출격하고 누가 성을 지킬지 고를 때 · 주장·부장 중 한 명만 있어도 가능.`,
   'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 채택 시 금 24.',
-  'act-militia': () => `긴급 의용군 +${fmtTroops(25)}명 + 봉수 방어 +10%(상한 35%) 즉시 확보 (AP 1 · 금 ${polMilitiaCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'eco_1', 'B') ? '\n📜 축성 절감 적용: 금 45→36.' : ''),
   'act-siege': `인접 적 지역 성곽 방어 -20% · 수비 병력 -10% (최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40).\n조건: 방어 보너스 있는 적 성 · 인접 아군 병력 ${fmtTroops(20)}명 초과.\n📜 공성 전술 채택 시 금 30 · 성곽 15% 이상 상대에 공격력 +5%.`,
   'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 -8%p + 수비 8%↓(최소 ${fmtTroops(20)}명).\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
@@ -11123,14 +10912,8 @@ const TK_BTN_DESC = {
   'act-form-charge': `🐎 돌격진 (창2 : 궁2 : 기6) — 공격·궁병 상대 강점: 공격 +5% · 기병의 궁병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-attack': `선택한 지역에서 인접 적 지역으로 출진 (AP 1 · 2칸 강행군은 AP 2·공격력 -18%).\n아군 지역은 병력 ${fmtTroops(21)}명 이상 필요.\n비율 3단: 50% 절반(일반·정예·특수 50%) / 75% 표준(기본: 일반 75%·정예 80%·특수 85%) / 90% 총공격(일반·정예·특수 90%).\n출발 성 최소 수비 일반 ${fmtTroops(MIN_GARRISON_REMAIN)}명 잔류.\n해로: 수군 보정(백제 +25% · 유송/왜 +15% · 탐라 +10%) · 유지비(기본 금 20 · 백제 금 10) · ⚓수군 기지 출진 시 유지비 50%↓.\n📜 정책: 공격 교리 +4% · 수성 교리(방어 +3%·손실 -8%) · 해로 기동(해로 유지비 -30%·해로 공격 +5%) · 공성 전술(공성 약화 금 40→30·성곽 15%↑ 상대 +5%).\n주요 5개국 AI도 같은 규칙(AP 2 · 공격력 -18% · 공성 병기 장착 성 불가)으로 2칸 강행군을 씁니다.`,
   // v9.4: AI 강행군 안내 문구 추가
-  'act-mass-recruit': () => `전선 최대 3곳에 일반 병력 +${fmtTroops(35)}씩 징병 (지역당 금 ${polMassRecruitCost(state && state.player)} · AP 1).\n인구 상한에 닿은 지역은 건너뛰고 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 30→25.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 30→25${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polMassRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : ''),
-  'act-mercenary': `선택한 아군 지역에 정예 용병 +${fmtTroops(25)}를 즉시 배치 (AP 0 · 금 150 · 턴당 1회). 인구 상한 이상이면 고용할 수 없고, 상한까지 부분 배치됩니다.`,
   'act-warchest': `전선 최대 4곳에 정예 +${fmtTroops(12)} · 방어 +8% 일괄 보급 (AP 0 · 금 280 · 2턴 쿨타임).\n인구 상한에 닿은 전선은 제외 · 상한까지 부분 보급.`,
   'act-extra-ap': '금 65로 이번 턴 행동력(AP) +1을 추가 확보 (턴당 1회).',
-  'act-tax-heavy': `💸 징세 강화 — ${ADMIN_TAX_TURNS}턴간 세수 +${Math.round((ADMIN_TAX_HEAVY_MULT - 1) * 100)}%\n반란·귀족 내분 위험 ×${ADMIN_TAX_HEAVY_RISK} · AP 1 · 금 0 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴.`,
-  'act-tax-light': `🕊️ 감세·민심 — ${ADMIN_TAX_TURNS}턴간 세수 -${Math.round((1 - ADMIN_TAX_LIGHT_MULT) * 100)}%\n반란·귀족 내분 위험 ×${ADMIN_TAX_LIGHT_RISK} · AP 1 · 금 0 · 세제 변경 쿨타임 ${ADMIN_TAX_COOLDOWN}턴.`,
-  'act-security': `🛡️ 치안 순찰 — ${ADMIN_TAX_TURNS}턴간 병력 300명 미만 거점의 반란 위험 ×${ADMIN_SECURITY_RISK}\nAP 1 · 금 ${ADMIN_SECURITY_COST}.`,
-  'act-noble': `🤝 내분 수습·귀족 회유 — ${ADMIN_TAX_TURNS}턴간 귀족 내분 발생 완전 억제 · 반란 위험 ×${ADMIN_NOBLE_RISK}\nAP 1 · 금 ${ADMIN_NOBLE_COST}.`,
   'act-diplomacy': () => {
     const cn = (state && state.chinaName) || '중국';
     return `화북 정권(${cn})과 교역해 금 +30(신라 +20, 한강 보유 시 +20 더)을 얻습니다 (AP 1 · 3턴 쿨타임). 요구 성수(신라 12~13성, 그 외 13~14성) 이상이고 중국이 2성 이하이면 항복을 받아내 남은 중국 거점을 넘겨받습니다. 단, 동북아 제패는 평양성 또는 한강 중 1곳과 대륙 핵심 4거점 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 달성됩니다. 📜 교역·조공 진흥 채택 시 외교 금 수입 +15%.`;
@@ -11517,7 +11300,7 @@ function tkTutSteps() {
     },
     {
       tag: '내정', title: '세수 · 징병 · 행정', target: 'tk-rail',
-      text: `<b>거점</b> 탭 → 징병(+200)·장수 등용(금 30) · <b>행정</b> 탭 → 징세·감세·치안·내분 수습.<br><b>대업</b> 탭 → 정책·대업으로 금과 병력을 키웁니다.`,
+      text: `<b>거점</b> 탭 → 징병(+200)·장수 등용(금 30) · <b>행정</b> 탭 → ⚡ 긴급 군령·🔥 전군 보급.<br><b>대업</b> 탭 → 정책·대업으로 금과 병력을 키웁니다.`,
       legend: []
     },
     {
