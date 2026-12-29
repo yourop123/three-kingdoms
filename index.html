@@ -325,6 +325,8 @@ svg.tk-fx-layer text {
 .city-pop-line { margin: -1px 0 7px; padding: 5px 8px; border-radius: 6px; background: #211b16; border: 1px solid #352e25; font-size: 0.74rem; line-height: 1.35; color: #c9bda9; word-break: keep-all; overflow-wrap: normal; white-space: normal; }
 .city-pop-line.is-over { color: #ffd9d4; background: #3a1916; border-color: #8a3129; font-weight: 700; }
 .city-pop-line .pop-part { display: inline-block; white-space: nowrap; }
+/* v9.8g (62차 패치): 장수 특성·정예/특수병종 줄은 긴 효과 문구가 좁은 서랍(폴드 760)에서도 줄바꿈되도록 nowrap 해제 */
+.general-trait-line .pop-part, #sel-elite-comp .pop-part { display: inline; white-space: normal; }
 /* v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율을 버튼 안 둘째 줄로 표시(작고 정돈 · 단어 중간 깨짐·넘침 없음) */
 .tk-action-grid .btn[data-sub]::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 0.6rem; font-weight: 700; line-height: 1.05; color: #d6a449; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* v9.6.9 (41차 패치): 거점 철수 버튼 — 군사 소탭 2열 그리드 전체 폭 · 붉은 강조 · 불가 사유(부제)는 읽히게 · 비활성도 사유가 보이도록 opacity 완화 */
@@ -775,6 +777,7 @@ svg.tk-fx-layer text {
 .gs-stat { color: #f0cc70; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gs-trait { display: block; color: #d9ccb9; font-size: 0.7rem; margin-top: 1px; }
 .gs-trait.gs-none { color: #8d8271; }
+.gs-trait-live { display: block; color: #f0cc70; font-size: 0.68rem; margin-top: 1px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .gs-note { display: block; color: #9fb6c9; font-size: 0.68rem; margin-top: 1px; }
 .gs-empty-txt { color: #8d8271; }
 .gs-combo { grid-column: 1 / -1; padding: 4px 7px; border-radius: 6px; background: #1c1712; border: 1px solid #352e25; color: #c9bda9; font-size: 0.7rem; line-height: 1.35; }
@@ -2809,35 +2812,104 @@ const UNIQUE_ELITES = {
   }
 };
 function uniqueElitesOf(owner) { return UNIQUE_ELITES[owner] || null; }
-// 공격 측 정예 전력 배율 (육로: 1차 정예 + 돌격진 추가 / 해로: 2차 정예의 해상 보정만)
-function uniqueAtkEliteMult(owner, sea, formation) {
-  const u = UNIQUE_ELITES[owner];
-  if (!u) return 1;
-  if (sea) return 1 + (u.secondary.seaElite || 0);
-  let m = 1 + (u.primary.atkElite || 0);
-  if (formation === 'charge') m += (u.primary.chargeExtra || 0);
+// ==== v9.8g (62차 패치): 정예·특수병종 개성화 — 3국 외 세력 단일 정예(FACTION_ELITE_TRAITS) + 특수병종 5종(SPECIAL_UNIT_EFFECTS) ====
+// · 3국 고유 정예 2단(UNIQUE_ELITES 60:40)은 v8.9 그대로. 3국 외 세력의 정예 1종은 공격·방어·해상·돌격 보정을 받는다
+//   (절제된 수치 — 전투 공식·AI 공격/방어 추정이 같은 헬퍼를 쓴다).
+// · 특수병종은 플레이어 전용 현지 병종(거점당 상한 30)에만 적용 — 특수병 전력 1.8배(공)·1.6배(방)에 더해
+//   공격(atkSpecPct)·방어(defSpecMult)·해로(seaAtkPct)·공성(siegeCutPct)·돌격진(chargeExtra) 보정.
+const FACTION_ELITE_TRAITS = {
+  china:  { name: '중원 정예군', tag: 'spear', role: '대군', atkElite: 0.04, effect: '공격 시 정예 전력 +4% (중원 대군)' },
+  yusong: { name: '강남 수군', tag: 'archer', role: '해상', seaAtkPct: 8, effect: '해로 출진 시 공격력 +8%' },
+  gaya:   { name: '가야 철기군', tag: 'spear', role: '철갑', defElite: 1.55, effect: '방어 시 정예 ×1.55 (타국 1.5)' },
+  tamna:  { name: '탐라 수군', tag: 'archer', role: '해전', seaAtkPct: 10, effect: '해로 출진 시 공격력 +10%' },
+  wa:     { name: '왜 상륙보병', tag: 'spear', role: '상륙', seaAtkPct: 8, atkElite: 0.04, effect: '해로 출진 시 공격력 +8% · 육로 공격 시 정예 전력 +4%' },
+  khitan: { name: '거란 기마궁수', tag: 'cavalry', role: '기마궁수', atkElite: 0.06, chargeExtra: 0.06, effect: '공격 시 정예 전력 +6% · 돌격진이면 +6% 추가' },
+  mohe:   { name: '말갈 산악돌격대', tag: 'spear', role: '산악 돌격', atkElite: 0.06, defBonusPct: 3, effect: '공격 시 정예 전력 +6% · 방어 시 성 방어 +3%' },
+  buyeo:  { name: '부여 기마대', tag: 'cavalry', role: '기마', atkElite: 0.05, effect: '공격 시 정예 전력 +5%' },
+  rebel:  { name: '호족 반란군', tag: 'spear', role: '농성', defElite: 1.55, effect: '방어 시 정예 ×1.55 (타국 1.5)' }
+};
+function factionEliteTraitOf(owner) { return FACTION_ELITE_TRAITS[owner] || null; }
+const SPECIAL_UNIT_EFFECTS = {
+  '왜 상륙보병': { name: '왜 상륙보병', tag: 'spear', role: '상륙', seaAtkPct: 12, defSpecMult: 1.7, effect: '해로 출진 시 공격력 +12% · 방어 시 특수병 ×1.7 (타국 1.6)' },
+  '거란 기마궁수': { name: '거란 기마궁수', tag: 'cavalry', role: '기마궁수', atkSpecPct: 12, chargeExtra: 8, effect: '공격 시 특수병 전력 +12% · 돌격진이면 +8% 추가' },
+  '말갈 산악돌격대': { name: '말갈 산악돌격대', tag: 'spear', role: '산악 돌격', atkSpecPct: 8, siegeCutPct: 5, effect: '공격 시 특수병 전력 +8% · 공성 시 적 성곽 방어 5%p 상쇄' },
+  '가야 철갑기병': { name: '가야 철갑기병', tag: 'cavalry', role: '철갑 기병', atkSpecPct: 8, defSpecMult: 1.8, effect: '공격 시 특수병 전력 +8% · 방어 시 특수병 ×1.8 (타국 1.6)' },
+  '탐라 해전대': { name: '탐라 해전대', tag: 'archer', role: '해전', seaAtkPct: 15, defSpecMult: 1.7, effect: '해로 출진 시 공격력 +15% · 방어 시 특수병 ×1.7 (타국 1.6)' }
+};
+SPECIAL_UNIT_EFFECTS['말갈 돌격대'] = SPECIAL_UNIT_EFFECTS['말갈 산악돌격대'];   // 구 이름 별칭
+function specialUnitEffectOf(name) { return (name && SPECIAL_UNIT_EFFECTS[name]) || null; }
+// 특수병 효과는 플레이어 전용 현지 병종 — node.special > 0 & 내 거점일 때만
+function specialEffectForNode(node) {
+  if (!state || !node || node.owner !== state.player || !(Number(node.special) || 0)) return null;
+  return specialUnitEffectOf(getUnlockedSpecialName());
+}
+// 공격 측 특수병 전력 배율 (특수병 1.8배에 곱 · 육로 돌격진이면 chargeExtra 추가)
+function specialAtkMultFor(node, sea) {
+  const e = specialEffectForNode(node);
+  if (!e) return 1;
+  let m = 1 + (e.atkSpecPct || 0) / 100;
+  if (!sea && node.formation === 'charge' && e.chargeExtra) m += e.chargeExtra / 100;
   return m;
 }
-// 해로 출진 전체 공격력 배율 (백제 정예수군 +12%)
-function uniqueAtkFlatMult(owner, sea) {
-  const u = UNIQUE_ELITES[owner];
-  if (!u || !sea) return 1;
-  return 1 + (u.secondary.seaAtkPct || 0) / 100;
+// 해로 출진 전체 공격력 배율 (특수병 해상 보정)
+function specialSeaAtkMultFor(node, sea) {
+  const e = sea ? specialEffectForNode(node) : null;
+  return e ? 1 + (e.seaAtkPct || 0) / 100 : 1;
 }
-// 방어 시 정예 1기당 전력 (타국 1.5 / 백제 1.6 / 신라 1.75)
+// 공성 시 적 성곽 방어 상쇄(%p)
+function specialSiegeCutFor(node) {
+  const e = specialEffectForNode(node);
+  return (e && e.siegeCutPct) || 0;
+}
+// 방어 시 특수병 1기당 전력 (기본 1.6 · 특수병 효과 defSpecMult)
+function nodeSpecialDefMult(node) {
+  const e = specialEffectForNode(node);
+  return (e && e.defSpecMult) || 1.6;
+}
+// 공격 측 정예 전력 배율 (3국 2단: 육로 1차 정예 + 돌격진 추가 / 해로 2차 정예의 해상 보정 · 그 외 세력: 단일 정예)
+function uniqueAtkEliteMult(owner, sea, formation) {
+  const u = UNIQUE_ELITES[owner];
+  if (u) {
+    if (sea) return 1 + (u.secondary.seaElite || 0);
+    let m = 1 + (u.primary.atkElite || 0);
+    if (formation === 'charge') m += (u.primary.chargeExtra || 0);
+    return m;
+  }
+  const fe = FACTION_ELITE_TRAITS[owner];
+  if (!fe) return 1;
+  if (sea) return 1 + (fe.seaElite || 0);
+  let m = 1 + (fe.atkElite || 0);
+  if (formation === 'charge') m += (fe.chargeExtra || 0);
+  return m;
+}
+// 해로 출진 전체 공격력 배율 (3국 백제 정예수군 +12% · 그 외 세력 해상 정예)
+function uniqueAtkFlatMult(owner, sea) {
+  if (!sea) return 1;
+  const u = UNIQUE_ELITES[owner];
+  if (u) return 1 + (u.secondary.seaAtkPct || 0) / 100;
+  const fe = FACTION_ELITE_TRAITS[owner];
+  return fe ? 1 + (fe.seaAtkPct || 0) / 100 : 1;
+}
+// 방어 시 정예 1기당 전력 (타국 1.5 / 백제 1.6 / 신라 1.75 · 그 외 세력 defElite)
 function uniqueDefEliteMult(owner) {
   const u = UNIQUE_ELITES[owner];
-  return (u && u.primary.defElite) ? u.primary.defElite : 1.5;
+  if (u) return (u.primary.defElite) ? u.primary.defElite : 1.5;
+  const fe = FACTION_ELITE_TRAITS[owner];
+  return (fe && fe.defElite) ? fe.defElite : 1.5;
 }
-// 방어 시 추가 성 방어력(%p) — 고구려 조의선인 +10
+// 방어 시 추가 성 방어력(%p) — 고구려 조의선인 +10 · 그 외 세력 defBonusPct
 function uniqueDefBonusPct(owner) {
   const u = UNIQUE_ELITES[owner];
-  return (u && u.secondary.defBonusPct) || 0;
+  if (u) return (u.secondary.defBonusPct) || 0;
+  const fe = FACTION_ELITE_TRAITS[owner];
+  return (fe && fe.defBonusPct) || 0;
 }
 // 방어 격퇴 시 아군 손실 배율 — 신라 서당 0.85
 function uniqueDefLossMult(owner) {
   const u = UNIQUE_ELITES[owner];
-  return (u && u.secondary.defLossMult) || 1;
+  if (u) return (u.secondary.defLossMult) || 1;
+  const fe = FACTION_ELITE_TRAITS[owner];
+  return (fe && fe.defLossMult) || 1;
 }
 // 방어 격퇴 시 회복 정예 — 신라 서당 +3
 function uniqueRepelEliteGain(owner) {
@@ -2850,6 +2922,7 @@ function uniqueRepelEliteGain(owner) {
 // 정예 방어 = uniqueDefEliteMult(고구려 1.5 · 백제 1.6 · 신라 1.75). 고구려 조의선인 성 방어 +10%는 설명줄에 함께 안내한다.
 function unitMultParts(owner) {
   const u = UNIQUE_ELITES[owner] || null;
+  const fe = FACTION_ELITE_TRAITS[owner] || null;
   const fmt = n => String(Number(Number(n).toFixed(2)));
   const eliteAtk = fmt(1.6 * uniqueAtkEliteMult(owner, false, null));
   const eliteDef = fmt(uniqueDefEliteMult(owner));
@@ -2857,7 +2930,7 @@ function unitMultParts(owner) {
   const chargeExtra = (u && u.primary.chargeExtra) ? ` · 돌격진 +${Math.round(u.primary.chargeExtra * 100)}%` : '';
   const eliteNote = u
     ? `${u.primary.name} 포함 — 육로 정예 공격 ×${eliteAtk} (해로 공 1.6${chargeExtra}) · 방어 정예 ×${eliteDef}${castleDefPct ? ` · ${u.secondary.name} 성 방어 +${castleDefPct}%` : ''}`
-    : '정예 공 1.6 · 방 1.5 기준';
+    : (fe ? `${fe.name} — ${fe.effect}` : '정예 공 1.6 · 방 1.5 기준');
   return {
     owner, normal: '1.0', eliteAtk, eliteDef,
     specialAtk: '1.8', specialDef: '1.6',
@@ -2871,6 +2944,66 @@ function unitMultParts(owner) {
 function unitMultHelpNote(owner) {
   const p = unitMultParts(owner);
   return ` 현재 국가 병종 배율 — 일반 ${p.normal} · 정예 ${p.eliteSub} · 특수 ${p.specialSub}${p.castleDefPct ? ` (${UNIQUE_ELITES[owner].secondary.name} 성 방어 +${p.castleDefPct}% 별도)` : ''}.`;
+}
+// v9.8g: 특수병종 해금 시 효과 안내 한 줄 (도움말·버튼 부제용)
+function specialUnitHelpNote() {
+  if (!state) return '';
+  const nm = getUnlockedSpecialName();
+  const e = specialUnitEffectOf(nm);
+  return e ? ` 특수병종 [${nm}] — ${e.effect}.` : '';
+}
+// v9.8g: 정예 편성 문구 — 3국 2단(60:40) + 3국 외 세력 단일 정예
+function eliteCompTextAll(owner) {
+  if (UNIQUE_ELITES[owner]) return eliteCompText(owner);
+  const fe = FACTION_ELITE_TRAITS[owner];
+  if (!fe) return '';
+  return `${fe.name}(${UNIT_TYPES[fe.tag].name}·${fe.role}) 100%`;
+}
+// v9.8g: 정예 효과 한 줄 — 3국 2단 / 그 외 세력 단일
+function eliteEffectText(owner) {
+  const u = UNIQUE_ELITES[owner];
+  if (u) return `${u.primary.name} ${u.primary.effect} / ${u.secondary.name} ${u.secondary.effect}`;
+  const fe = FACTION_ELITE_TRAITS[owner];
+  return fe ? `${fe.name} ${fe.effect}` : '';
+}
+// v9.8g: 전투 로그·공격 모달용 정예 공격 효과 (해로면 해상 특수 효과를 앞세우고, 돌격진 추가는 적용 중 표시)
+function eliteAtkNote(owner, sea, formation) {
+  const u = UNIQUE_ELITES[owner];
+  if (u) return uniqueEliteNote(owner, sea, formation);
+  const fe = FACTION_ELITE_TRAITS[owner];
+  if (!fe) return '';
+  const extra = (formation === 'charge' && fe.chargeExtra) ? ` (돌격진 +${Math.round(fe.chargeExtra * 100)}% 적용 중)` : '';
+  return `${fe.name} ${fe.effect}${extra}`;
+}
+// v9.8g: 전투 로그용 정예 방어 효과 (방어 보정 중심)
+function eliteDefNote(owner) {
+  const u = UNIQUE_ELITES[owner];
+  if (u) {
+    const bits = [`${u.primary.name} 방어 정예 ×${u.primary.defElite || 1.5}`];
+    if (u.secondary.defBonusPct) bits.push(`${u.secondary.name} 성 방어 +${u.secondary.defBonusPct}%`);
+    if (u.secondary.defLossMult) bits.push(`${u.secondary.name} 손실 -${Math.round((1 - u.secondary.defLossMult) * 100)}%`);
+    if (u.secondary.repelElite) bits.push(`${u.secondary.name} 격퇴 정예 +${u.secondary.repelElite}`);
+    return bits.join(' · ');
+  }
+  const fe = FACTION_ELITE_TRAITS[owner];
+  if (!fe) return '';
+  const bits = [];
+  bits.push(`방어 정예 ×${fe.defElite || 1.5}`);
+  if (fe.defBonusPct) bits.push(`성 방어 +${fe.defBonusPct}%`);
+  bits.push(fe.effect);
+  return `${fe.name} ${bits.join(' · ')}`;
+}
+// v9.8g: 공격 모달용 플레이어 고유 유닛 한 줄 — 정예(3국 2단·그 외 단일) + 특수병종 효과
+function playerUnitModalNote(owner, sea, formation, elite, special) {
+  const parts = [];
+  const eNote = eliteAtkNote(owner, sea, formation);
+  if (eNote) parts.push(eNote);
+  if (special > 0 && state && owner === state.player) {
+    const nm = getUnlockedSpecialName();
+    const se = specialUnitEffectOf(nm);
+    if (se) parts.push(`${nm} ${se.effect}`);
+  }
+  return parts.length ? ` · 고유 유닛: ${parts.join(' / ')}` : '';
 }
 // 정예 편성 문구 (예: 개마무사(기병·돌격) 60% · 조의선인(창병·수성) 40%)
 function eliteCompText(owner) {
@@ -5423,7 +5556,7 @@ function computeFactionPowers(opts) {
     let b = byFaction[n.owner];
     if (!b) { b = byFaction[n.owner] = { nodes: [], count: 0, income: 0, hangang: false }; }
     b.nodes.push(n); b.count += 1;
-    if ((n.nomadResistTurns || 0) <= 0) b.income += (Number(n.income) || 0);
+    b.income += nodeEffectiveIncome(n);   // v9.8g: 내정 특성(주둔 성 세수 +N%) 반영 — 유목 저항 중이면 0
     if (n.id === 'hangang') b.hangang = true;
   });
   const rows = Object.keys(byFaction).map(fid => {
@@ -6245,16 +6378,22 @@ function render() {
   // v8.9: 고유 유닛 편성(정예 60:40)·고유 효과 / 장수 고유 특성 줄
   const eliteCompEl = document.getElementById('sel-elite-comp');
   if (eliteCompEl) {
-    const ue = uniqueElitesOf(sel.owner);
-    if (ue && sel.elite > 0) {
-      eliteCompEl.style.display = '';
-      eliteCompEl.innerHTML = `<span class="pop-part">🛡️ 정예 편성: ${eliteCompText(sel.owner)}</span><br><span class="pop-part">· ${ue.primary.name} ${ue.primary.effect} / ${ue.secondary.name} ${ue.secondary.effect}</span>`;
-    } else { eliteCompEl.style.display = 'none'; eliteCompEl.innerHTML = ''; }
+    // v9.8g (62차 패치): 정예·특수병종 개성 — 3국 2단 고유 정예 + 3국 외 세력 단일 정예 + 플레이어 특수병종 효과를 거점 카드에 표시
+    const eComp = eliteCompTextAll(sel.owner);
+    const eEff = eliteEffectText(sel.owner);
+    const spName = (sel.special > 0 && sel.owner === state.player) ? getUnlockedSpecialName() : null;
+    const spEff = specialUnitEffectOf(spName);
+    let eliteHtml = '';
+    if (eComp && sel.elite > 0) eliteHtml += `<span class="pop-part">🛡️ 정예 편성: ${eComp}</span><br><span class="pop-part">· ${eEff}</span>`;
+    if (spEff) eliteHtml += (eliteHtml ? '<br>' : '') + `<span class="pop-part">🏹 특수병종: ${spName}(${UNIT_TYPES[spEff.tag].name}·${spEff.role}) ${fmtTroops(sel.special)} — ${spEff.effect}</span>`;
+    if (eliteHtml) { eliteCompEl.style.display = ''; eliteCompEl.innerHTML = eliteHtml; }
+    else { eliteCompEl.style.display = 'none'; eliteCompEl.innerHTML = ''; }
   }
   const genTraitEl = document.getElementById('sel-general-trait');
   if (genTraitEl) {
     const gt = generalTraitText(sel.general);
-    if (gt) { genTraitEl.style.display = ''; genTraitEl.innerHTML = `<span class="pop-part">⭐ 장수 특성: ${gt}</span>`; }
+    const gtLive = generalTraitActiveSummary(sel);
+    if (gt) { genTraitEl.style.display = ''; genTraitEl.innerHTML = `<span class="pop-part">⭐ 장수 특성: ${gt}</span>` + (gtLive ? `<br><span class="pop-part">· 적용 수치: ${gtLive}</span>` : ''); }
     else { genTraitEl.style.display = 'none'; genTraitEl.innerHTML = ''; }
   }
   // v9.6: 장수 2슬롯 카드 — ⚔️ 주장(출격) · 🛡️ 부장(수비 · 출격 시 성 잔류) + 합산 방어 보정 한 줄
@@ -6271,7 +6410,7 @@ function render() {
       const grChief = generalGrowthInfo(sel.general);
       gsChiefBodyEl.innerHTML = `<span class="gs-name">${sel.general.name}</span> <span class="gs-stat gs-stat-main">주둔 공방 +${grChief.power}%</span>` +
         `<span class="gs-growth">${generalGrowthLine(sel.general, 'general')}</span>` +
-        (gtChief ? `<span class="gs-trait">${gtChief}</span>` : '<span class="gs-trait gs-none">고유 특성 없음 — 주둔 공방만 반영</span>');
+        (gtChief ? `<span class="gs-trait">${gtChief}</span><span class="gs-trait-live">적용 수치: ${generalTraitActiveSummary(sel)}</span>` : '<span class="gs-trait gs-none">고유 특성 없음 — 주둔 공방만 반영</span>');
     } else {
       gsChiefBodyEl.innerHTML = sel.deputy ? '<span class="gs-empty-txt">없음 — ⇄ 교대로 부장을 주장으로 승격 가능</span>' : '<span class="gs-empty-txt">없음 — 장수 등용 시 주장으로 임명</span>';
     }
@@ -6285,7 +6424,9 @@ function render() {
     }
     if (gsComboEl) gsComboEl.textContent = generalDefSummaryText(sel);
   }
-  document.getElementById('sel-income').textContent = `+${sel.income}`;
+  const selIncomeEff = nodeEffectiveIncome(sel);
+  const selIncomePct = generalTraitIncomePct(sel);
+  document.getElementById('sel-income').textContent = `+${selIncomeEff}${selIncomePct ? ` (장수 특성 +${selIncomePct}%)` : ''}`;
   const totalSel = nodeGarrison(sel);
   const selCap = cityPopCapOf(sel);
   const selRoom = cityPopRoom(sel);
@@ -6307,7 +6448,7 @@ function render() {
   // v8.3 ②: 거점 요약 한 줄(⚔️ 병력 · 💰 세수 · 🛡️ 방어) — 상세(장수·병종·특성·인구 상한)는 ▾ 상세 아코디언 안
   const sumTroops = document.getElementById('sum-troops');
   if (sumTroops) { sumTroops.textContent = fmtTroops(totalSel); sumTroops.classList.toggle('is-over', selExcess > 0); }
-  const sumIncome = document.getElementById('sum-income'); if (sumIncome) sumIncome.textContent = `+${sel.income}`;
+  const sumIncome = document.getElementById('sum-income'); if (sumIncome) sumIncome.textContent = `+${selIncomeEff}`;
   const sumDef = document.getElementById('sum-def'); if (sumDef) sumDef.textContent = `+${sel.defBonus}%`;
   const secTag = isMine ? (totalSel < 35 ? ' · ⚠️반란위험(40%)' : (totalSel < 60 ? ' · 치안주의(10%)' : ' · 안정')) : '';
   const trSt = isMine && (sel.trainStack || 0) > 0 ? ` · 🔥훈련 ${sel.trainStack}/3` : '';
@@ -7330,6 +7471,9 @@ function chooseAttackTarget(from) {
     [...targets.slice(0, 8).map(({ node: target, sea, hop, apCost, marchMult }) => {
       const eliteTraitBonus = uniqueAtkEliteMult(state.player, sea, from.formation);   // v8.9 고유 정예 개편 (개마무사·싸울아비·화랑)
       const seaFlatMult = uniqueAtkFlatMult(state.player, sea);                          // v8.9 백제 정예수군 해로 공격 +12%
+      const specAtkMult = specialAtkMultFor(from, sea);                                  // v9.8g 특수병종 개성 (공격)
+      const specSeaMult = specialSeaAtkMultFor(from, sea);                               // v9.8g 특수병종 개성 (해로)
+      const effMarchMult = generalTraitMarchMult(from, marchMult);                       // v9.8g 기동 특성 (강행군)
       const genTraitAtk = generalTraitAtkMult(from, sea);                                // v8.9 장수 고유 특성
       // v8.2: 병종 태그(일반·정예·특수) 가중 상성 + 대형(진형) 보정
       const counterMult = attackCounterMult(from, target, { eliteTraitBonus }, {});
@@ -7339,14 +7483,14 @@ function chooseAttackTarget(from) {
       // 10차 패치: 정책 전투 보정(밀_1 공격/수성 · 밀_3 해로/성곽)을 미리보기에도 동일 적용
       const polAtkProj = polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1);
       const capAtkMultNow = capitalAtkMult(state.player);   // v8.15: 수도 상실 페널티 — 공격력 -5%
-      const estAtk = Math.round((sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * counterMult * atkFormMult * projAtk * ssn.atkMult * marchMult * polAtkProj * capAtkMultNow);
+      const estAtk = Math.round((sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * polAtkProj * capAtkMultNow);
       const naje = getNajeDefense(target, state.player);
       const capProt = captureProtectBonus(target);
       const gearFx = siegeGearEffect(from, target);   // v8.2: 공성 병기 충차·투석기
-      const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from));
+      const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정
       const effTroops = Math.max(0, target.troops - gearFx.troopCut);
       const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-      const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * uniqueDefEliteMult(target.owner) + (target.special || 0) * 1.6) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+      const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * uniqueDefEliteMult(target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
       const verdict = estAtk > estDef * 1.12 ? '🟢 우세' : (estAtk > estDef * 0.9 ? '🟡 팽팽' : '🔴 불리');
       const verdictOdds = `${verdict} (×${attackOddsRatio(estAtk, estDef).toFixed(2)})`;   // v9.6.7 (39차 패치): 승산 등급 옆 예상 공/방 배율
       const navalCost = getNavalCost(from, sea);
@@ -7357,13 +7501,14 @@ function chooseAttackTarget(from) {
       const capNote = capProt > 0 ? ` · 🛡️신규 점령 방어 +${capProt}%` : '';
       const capDefNote = defBio.capital > 0 ? ` · 👑수도 방어 +${CAPITAL_DEF_BONUS}%` : '';
       const defDepNote = target.deputy ? ` · 🛡️부장 ${target.deputy.name} 방어 +${deputyDefBonusPct(target.deputy)}%` : '';   // v9.6: 적 부장 방어 보정 절반
+      const defChiefNote = target.general ? ` · ⚔️적 주장 ${target.general.name}(+${target.general.power}%)${generalTraitOf(target.general) ? ` ${generalTraitText(target.general)}` : ''}` : '';   // v9.8g: 적 주장 특성·효과 수치
       const capLossNote = capAtkMultNow < 1 ? ` · 👑수도 상실 공격 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%` : '';
       const raidCdNote = raidCooldownLeft(target) > 0 ? ` · 🩸소모 공격 면역 (남은 ${raidCooldownLeft(target)}턴)` : '';   // v9.6.8: 타격 후 회군 3턴 쿨타임
       const formNote = ` · 진형 ${atkFormTxt} → ${formationBadge(target)}`;
       const gearNote = gearFx.label ? `\n${gearFx.label}` : '';   // v9.7g: 공성 병기 안내는 새 줄에 온전히(🪨 투석기 줄바꿈 끊김 수정)
       return {
         label: `${target.name} (${getFactionDisplay(target.owner)}) · ${verdictOdds} · ${tag}`,
-        desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)}\n${route} · 적 방어 +${target.defBonus}%${defDepNote}${capNote}${capDefNote}${formNote}${gearNote}${raidCdNote}${seaNote}${najeNote}${capLossNote}`,
+        desc: `예상 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)}\n${route} · 적 방어 +${target.defBonus}%${defDepNote}${defChiefNote}${capNote}${capDefNote}${formNote}${gearNote}${raidCdNote}${seaNote}${najeNote}${capLossNote}`,
         apply: () => launchAttackFromTo(from, target, sea, hop, apCost, marchMult)
       };
     }),
@@ -7427,6 +7572,9 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   const defU = UNIT_TYPES[target.unitType || 'spear'];
   const eliteTraitBonus = uniqueAtkEliteMult(state.player, sea, from.formation);   // v8.9 고유 정예 개편
   const seaFlatMult = uniqueAtkFlatMult(state.player, sea);                          // v8.9 백제 정예수군 해로 공격 +12%
+  const specAtkMult = specialAtkMultFor(from, sea);                                  // v9.8g 특수병종 개성 (공격)
+  const specSeaMult = specialSeaAtkMultFor(from, sea);                               // v9.8g 특수병종 개성 (해로)
+  const effMarchMult = generalTraitMarchMult(from, marchMult);                       // v9.8g 기동 특성 (강행군)
   const genTraitAtk = generalTraitAtkMult(from, sea);                                // v8.9 장수 고유 특성
   const counterMult = attackCounterMult(from, target, { eliteTraitBonus }, {});   // v8.2: 병종 태그 가중 상성 + 대형 보정
   const genMult = from.general ? (1 + from.general.power / 100) : 1.0;
@@ -7441,10 +7589,10 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   const naje = getNajeDefense(target, state.player);
   const capProt = captureProtectBonus(target);
   const gearFx = siegeGearEffect(from, target);   // v8.2: 공성 병기 충차·투석기
-  const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from));
+  const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정
   const effTroops = Math.max(0, target.troops - gearFx.troopCut);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-  const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * defEliteMult + (target.special || 0) * 1.6) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+  const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * defEliteMult + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
 
   const hopLabel = hop === 2 ? `⚡ 강행군(2칸 · AP ${apCost} · 보급 -18%) · ` : '';
   const routeLabel = sea ? `해로 (수군 유지비 금 ${navalCost} · ${navalNote(from, sea)})` : '육로';
@@ -7452,10 +7600,12 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   const capLabel = capProt > 0 ? ` · 🛡️신규 점령 방어 +${capProt}%` : '';
   const capDefLabel = defBio.capital > 0 ? ` · 👑수도 방어 +${CAPITAL_DEF_BONUS}%` : '';
   const defDepLabel = target.deputy ? ` · 🛡️부장 ${target.deputy.name} 방어 +${deputyDefBonusPct(target.deputy)}%` : '';   // v9.6: 적 부장 방어 보정 절반
+  const defChiefLabel = target.general ? ` · ⚔️적 주장 ${target.general.name}(+${target.general.power}%)${generalTraitOf(target.general) ? ` ${generalTraitText(target.general)}` : ''}` : '';   // v9.8g: 적 주장 특성·효과 수치
+  const defUnitLabel = (target.elite > 0 && eliteDefNote(target.owner)) ? ` · 적 정예: ${eliteDefNote(target.owner)}` : '';   // v9.8g: 적 정예 개성
   const capLossLabel = capAtkMultNow < 1 ? ` · 👑수도 상실 공격 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%` : '';
   const formLabel = ` · 진형 ${formationBadge(from)} → ${formationBadge(target)} (${FORMATION_LINE})`;
   const gearLabel = gearFx.label ? ` · ${gearFx.label}` : '';
-  const unitLabel = uniqueElitesOf(state.player) ? ` · 고유 유닛: ${uniqueEliteNote(state.player, sea, from.formation)}` : '';
+  const unitLabel = playerUnitModalNote(state.player, sea, from.formation, from.elite, from.special);   // v9.8g: 정예·특수병종 개성
   const genTraitLabel = generalTraitText(from.general) ? ` · 장수 특성: ${generalTraitText(from.general)}` : '';
   const playerElite = state.player === 'baekje' ? '싸울아비' : (FACTIONS[state.player]?.eliteName?.split('·')[0] || '정예');
   const ambushMult = 0.95 + Math.random() * 0.35;   // v9.5: 비율 버튼으로 모달을 다시 그려도 우회 기습 배율은 고정
@@ -7466,7 +7616,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   const renderAttackTacticModal = (ratioKey) => {
     const plan = calcAttackSend(from, ratioKey);
     const sendNormal = plan.sendNormal, sendElite = plan.sendElite, sendSpec = plan.sendSpec;
-    const estAtk = Math.round((sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * counterMult * atkFormMult * projAtk * ssn.atkMult * marchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
+    const estAtk = Math.round((sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
     const verdict = estAtk > estDef * 1.12 ? '🟢 우세' : (estAtk > estDef * 0.9 ? '🟡 팽팽' : '🔴 불리');
     const verdictOdds = `${verdict} (×${attackOddsRatio(estAtk, estDef).toFixed(2)})`;   // v9.6.7 (39차 패치): 승산 등급 옆 예상 공/방 배율 — 비율 버튼마다 즉시 재계산
     const cNote = (counterMult > 1.02 ? ` · 상성 우위(×${counterMult.toFixed(2)})` : (counterMult < 0.98 ? ` · 상성 불리(×${counterMult.toFixed(2)})` : '')) + (trStk > 0 ? ` · 🔥훈련+${trStk * 8}%` : '');
@@ -7478,7 +7628,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
       : (raidCd > 0 ? ` · 🩸 ${target.name} 소모 공격 면역 (남은 ${raidCd}턴) — 타격 후 회군 선택 불가` : ' · 🩸 공격 목적: 점령 공격(기본) / 타격 후 회군 선택 가능');
     const tacticPrefix = raidMode ? '🩸 타격 후 회군 · ' : '';
     // v9.7b (48차 패치) 글 다이어트: 한 줄 줄글 → 짧은 5줄(구분 기호·수치는 그대로)
-    const tacticDesc = `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}]\n${sendTxt}\n${remainTxt}\n예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdictOdds}${cNote}${capLabel}${capDefLabel}${defDepLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}${raidNote.replace(/^ · /, '\n')}`;
+    const tacticDesc = `${hopLabel}${ssn.name} · ${routeLabel} · [${plan.ratioLabel}]\n${sendTxt}\n${remainTxt}\n예상 전력: 아군 ~${fmtPower(estAtk)} vs 적 ~${fmtPower(estDef)} (${verdictOdds}${cNote}${capLabel}${capDefLabel}${defDepLabel}${defChiefLabel}${defUnitLabel}${najeLabel}${formLabel}${gearLabel}${capLossLabel})${unitLabel}${genTraitLabel}${raidNote.replace(/^ · /, '\n')}`;
     showPoliticalEvent(`${from.name} → ${target.name} 출진 전술 선택`, tacticDesc, [
       { label: `${tacticPrefix}정면 돌격 (공격력 +15% · 피해 ↑)`, desc: raidMode ? '타격 후 회군 — 정면 돌격 뒤 성을 점령하지 않고 본진으로 돌아옵니다.' : '기마·주력 부대로 적 성문을 정면 돌파합니다.', apply: () => executeBattle(from, target, sea, 1.15, 0.65, '정면 돌격', apCost, marchMult, plan.ratioKey, raidMode) },
       { label: `${tacticPrefix}방진 압박 (공격력 기본 · 아군 피해 ↓)`, desc: raidMode ? '타격 후 회군 — 방진 압박 뒤 성을 점령하지 않고 본진으로 돌아옵니다.' : '창병·방진으로 안정적으로 포위 압박합니다.', apply: () => executeBattle(from, target, sea, 1.0, 0.85, '방진 압박', apCost, marchMult, plan.ratioKey, raidMode) },
@@ -8011,36 +8161,53 @@ function getUnlockedSpecialName() {
 }
 
 // ==== 19차 패치 (v8.9): 장수 고유 개인 특성 — 사료의 유명 역사 장수를 일반 장수와 구분 ====
-// 일반 등용 장수(makeVirtualGeneral)는 특성 없음 · 시나리오 시작 역사 장수(historicalByEra) 중 주요 인물에게만 부여.
+// 일반 등용 장수(makeVirtualGeneral)는 특성 없음 · 시나리오 시작 역사 장수(historicalByEra) 주요 인물에게 부여.
 // 효과는 플레이어 공격/방어 계산(chooseAttackTarget·launchAttackFromTo·executeBattle)과 AI의 방어 추정에 동일 반영된다.
+// ==== v9.8g (62차 패치): 장수 고유 특성 개성화 — 역사 장수 39명 전원에게 고유 특성(시대별 시작 장수 중 빠져 있던 15명 보강 ·
+//   겹치던 효과를 전투·내정·공성·수비·기동 역할별 고유 조합으로 분리). 새 축: incomePct(주둔 성 세수 +N%) · marchPct(강행군 공격 페널티 -N%p)
 const GENERAL_TRAITS = {
   // 고구려
   '담덕(광개토)': { id: 'conquest', name: '정복 군주', icon: '⚔️', desc: '공격력 +10% · 점령 시 정예 +4', atkPct: 10, captureElite: 4 },
+  '모두루': { id: 'steward', name: '국정 총괄', icon: '📜', desc: '주둔 성 세수 +12%', incomePct: 12 },
+  '거련': { id: 'southward', name: '남진 책략', icon: '🏰', desc: '공격 시 적 성곽 방어 8%p 상쇄 · 점령 시 금 +12', siegeCutPct: 8, captureGold: 12 },
+  '창조리': { id: 'charge', name: '기병 선봉', icon: '🐎', desc: '돌격진 공격력 +10%', chargeAtkPct: 10 },
+  '사유': { id: 'eastwall', name: '요동 방비', icon: '🛡️', desc: '방어력 +8% · 방어 시 아군 손실 -8%', defPct: 8, defLossMult: 0.92 },
+  '고노자': { id: 'eastconq', name: '요동 공략', icon: '⚔️', desc: '공격력 +6% · 공격 시 적 성곽 방어 6%p 상쇄 · 점령 시 금 +6', atkPct: 6, siegeCutPct: 6, captureGold: 6 },
+  '제우': { id: 'vanguard', name: '남진 선봉', icon: '⚔️', desc: '공격력 +6% · 강행군 공격 페널티 -10%p', atkPct: 6, marchPct: 10 },
+  '재증걸루': { id: 'amrok', name: '압록강 수비', icon: '🛡️', desc: '방어력 +10% · 방어 시 아군 손실 -6%', defPct: 10, defLossMult: 0.94 },
+  '고이만년': { id: 'pyonglord', name: '평양 성주', icon: '🏰', desc: '방어력 +8% · 주둔 성 세수 +8%', defPct: 8, incomePct: 8 },
+  '온달': { id: 'defender', name: '아단성 수비', icon: '🛡️', desc: '방어력 +8% · 방어 시 아군 손실 -6%', defPct: 8, defLossMult: 0.94 },
+  '양성': { id: 'northwest', name: '서북면 방어', icon: '🏰', desc: '방어력 +10% · 점령 시 정예 +2', defPct: 10, captureElite: 2 },
   '고건무': { id: 'ironwall', name: '철벽 수성', icon: '🛡️', desc: '방어력 +12% · 방어 시 아군 손실 -10%', defPct: 12, defLossMult: 0.90 },
   '을지문덕': { id: 'sal', name: '살수 대첩', icon: '🛡️', desc: '방어력 +15% · 방어 시 아군 손실 -15%', defPct: 15, defLossMult: 0.85 },
   '연개소문': { id: 'cheonri', name: '천리장성', icon: '🏰', desc: '방어력 +10% · 공격 시 적 성곽 방어 10%p 상쇄', defPct: 10, siegeCutPct: 10 },
-  '창조리': { id: 'charge', name: '기병 선봉', icon: '🐎', desc: '돌격진 공격력 +10%', chargeAtkPct: 10 },
-  '제우': { id: 'vanguard', name: '남진 선봉', icon: '⚔️', desc: '공격력 +6%', atkPct: 6 },
-  '온달': { id: 'defender', name: '아단성 수비', icon: '🛡️', desc: '방어력 +8%', defPct: 8 },
   // 백제
-  '근구수': { id: 'crownprince', name: '태자 원정', icon: '⚔️', desc: '공격력 +8% · 점령 시 금 +15', atkPct: 8, captureGold: 15 },
-  '막고해': { id: 'admiral', name: '바다의 장수', icon: '⚓', desc: '해로 공격력 +15%', seaAtkPct: 15 },
-  '목라근자': { id: 'fleet', name: '수군 지휘', icon: '⚓', desc: '해로 공격력 +15%', seaAtkPct: 15 },
+  '근초고왕': { id: 'prosper', name: '백제 전성기', icon: '⚔️', desc: '공격력 +8% · 점령 시 금 +20', atkPct: 8, captureGold: 20 },
+  '근구수': { id: 'crownprince', name: '태자 원정', icon: '⚔️', desc: '공격력 +8% · 점령 시 금 +15 · 강행군 공격 페널티 -10%p', atkPct: 8, captureGold: 15, marchPct: 10 },
+  '막고해': { id: 'admiral', name: '바다의 장수', icon: '⚓', desc: '해로 공격력 +15% · 점령 시 금 +8', seaAtkPct: 15, captureGold: 8 },
+  '목라근자': { id: 'fleet', name: '수군 지휘', icon: '⚓', desc: '해로 공격력 +12% · 점령 시 금 +10', seaAtkPct: 12, captureGold: 10 },
   '진무': { id: 'repel', name: '왜 격퇴', icon: '🛡️', desc: '방어력 +10% · 해로 공격력 +10%', defPct: 10, seaAtkPct: 10 },
-  '해구': { id: 'stronghold', name: '호족 장수', icon: '🛡️', desc: '방어력 +10%', defPct: 10 },
-  '곤지': { id: 'envoy', name: '왜국 사신', icon: '⚓', desc: '해로 공격력 +10%', seaAtkPct: 10 },
+  '부여전지': { id: 'ungjin', name: '웅진 경영', icon: '📜', desc: '주둔 성 세수 +10% · 방어력 +4%', incomePct: 10, defPct: 4 },
+  '부여아신': { id: 'ungjindef', name: '웅진 방비', icon: '🏰', desc: '방어력 +8% · 방어 시 아군 손실 -10%', defPct: 8, defLossMult: 0.90 },
+  '해구': { id: 'stronghold', name: '호족 장수', icon: '🛡️', desc: '방어력 +10% · 주둔 성 세수 +6%', defPct: 10, incomePct: 6 },
+  '목협만치': { id: 'hansung', name: '한성 공성', icon: '🏰', desc: '공격 시 적 성곽 방어 10%p 상쇄 · 점령 시 금 +8', siegeCutPct: 10, captureGold: 8 },
+  '곤지': { id: 'envoy', name: '왜국 사신', icon: '⚓', desc: '해로 공격력 +10% · 점령 시 금 +10', seaAtkPct: 10, captureGold: 10 },
   '사택기루': { id: 'restore', name: '사비 중흥', icon: '⚔️', desc: '공격력 +6% · 방어력 +6%', atkPct: 6, defPct: 6 },
+  '연회': { id: 'waenovy', name: '대왜 외교', icon: '📜', desc: '주둔 성 세수 +8% · 해로 공격력 +6%', incomePct: 8, seaAtkPct: 6 },
+  '달기': { id: 'sabidef', name: '사비 방비', icon: '🛡️', desc: '방어력 +6% · 방어 시 아군 손실 -6%', defPct: 6, defLossMult: 0.94 },
   // 신라
-  '김실성': { id: 'wae', name: '왜병 격퇴', icon: '🛡️', desc: '방어력 +10%', defPct: 10 },
   '김내물': { id: 'maripgan', name: '내물마립간', icon: '🛡️', desc: '방어력 +8%', defPct: 8 },
-  '석우로': { id: 'cavalry', name: '기병 선봉', icon: '🐎', desc: '돌격진 공격력 +10%', chargeAtkPct: 10 },
-  '김눌지': { id: 'maripgan2', name: '눌지마립간', icon: '⚔️', desc: '공격력 +6%', atkPct: 6 },
+  '석우로': { id: 'eastcav', name: '기병 돌격', icon: '🐎', desc: '돌격진 공격력 +8% · 점령 시 정예 +2', chargeAtkPct: 8, captureElite: 2 },
+  '김실성': { id: 'wae', name: '왜병 격퇴', icon: '🛡️', desc: '방어력 +10% · 해로 공격력 +6%', defPct: 10, seaAtkPct: 6 },
+  '김눌지': { id: 'maripgan2', name: '눌지마립간', icon: '⚔️', desc: '공격력 +6% · 점령 시 금 +8', atkPct: 6, captureGold: 8 },
+  '박제상': { id: 'loyal', name: '충신의 지략', icon: '📜', desc: '주둔 성 세수 +10% · 강행군 공격 페널티 -10%p', incomePct: 10, marchPct: 10 },
+  '미사흔': { id: 'rescue', name: '구출 작전', icon: '🐎', desc: '방어력 +6% · 강행군 공격 페널티 -10%p', defPct: 6, marchPct: 10 },
+  '김자비': { id: 'royal', name: '왕족 장수', icon: '📜', desc: '주둔 성 세수 +8% · 방어력 +6%', incomePct: 8, defPct: 6 },
   '이사부': { id: 'woosan', name: '우산국 원정', icon: '⚓', desc: '해로 공격력 +15%', seaAtkPct: 15 },
   '김무력': { id: 'gwansan', name: '관산성 대첩', icon: '⚔️', desc: '공격력 +10% · 점령 시 정예 +3', atkPct: 10, captureElite: 3 },
-  '사다함': { id: 'hwarang', name: '화랑 출신', icon: '🐎', desc: '돌격진 공격력 +10%', chargeAtkPct: 10 },
+  '사다함': { id: 'hwarang', name: '화랑 출신', icon: '🐎', desc: '돌격진 공격력 +8% · 강행군 공격 페널티 -10%p', chargeAtkPct: 8, marchPct: 10 },
   '김유신': { id: 'unify', name: '삼국 통일', icon: '⚔️', desc: '공격력 +12% · 점령 시 정예 +4', atkPct: 12, captureElite: 4 },
-  '계백': { id: 'hwangSan', name: '황산벌 결사', icon: '🛡️', desc: '방어력 +12% · 방어 시 아군 손실 -12%', defPct: 12, defLossMult: 0.88 },
-  '근초고왕': { id: 'prosper', name: '백제 전성기', icon: '⚔️', desc: '공격력 +8% · 점령 시 금 +20', atkPct: 8, captureGold: 20 }
+  '계백': { id: 'hwangSan', name: '황산벌 결사', icon: '🛡️', desc: '방어력 +12% · 방어 시 아군 손실 -12%', defPct: 12, defLossMult: 0.88 }
 };
 // ==== 32차 패치 (v9.6): 장수 2슬롯 — ⚔️ 주장(n.general, 출격 담당) + 🛡️ 부장(n.deputy, 성 잔류 수비) ====
 // · 주장: 공격·방어 모두 무력 100% + 고유 특성 전부 (기존과 동일). 승전 시 점령지로 이동, 패배 시 포로 판정.
@@ -8078,7 +8245,9 @@ function generalDefSummaryText(n) {
   const capped = raw > GENERAL_DEF_COMBO_CAP + 1e-9;
   const mult = Math.min(GENERAL_DEF_COMBO_CAP, raw);
   const tr = g ? generalTraitOf(g) : null;
-  const trTxt = (tr && tr.defPct) ? ` · 주장 특성 방어 +${tr.defPct}%` : '';
+  const trTxt = (tr && (tr.defPct || tr.defLossMult))
+    ? ` · 주장 특성${tr.defPct ? ` 방어 +${tr.defPct}%` : ''}${tr.defLossMult ? ` 손실 -${Math.round((1 - tr.defLossMult) * 100)}%` : ''}`
+    : '';   // v9.8g: 특성 방어·손실 수치
   return `🛡️ 장수 방어 ×${mult.toFixed(2)} (주장 +${gPct}%${d ? ` · 부장 +${dPct}%(절반)` : ''}${capped ? ' · 합산 상한 +35% 적용' : ''})${trTxt}`;
 }
 function generalTraitOf(g) { return (g && GENERAL_TRAITS[g.name]) ? GENERAL_TRAITS[g.name] : null; }
@@ -8109,6 +8278,48 @@ function generalTraitTag(g) {
 function generalTraitText(g) {
   const tr = generalTraitOf(g);
   return tr ? `${tr.icon} ${tr.name} — ${tr.desc}` : '';
+}
+// ==== v9.8g (62차 패치): 장수 특성 새 축 — 내정(incomePct: 주둔 성 세수 +N%) · 기동(marchPct: 강행군 2칸 공격 페널티 -N%p) ====
+function generalTraitIncomePct(node) {
+  const tr = node ? generalTraitOf(node.general) : null;
+  return (tr && tr.incomePct) || 0;
+}
+function generalTraitMarchPct(node) {
+  const tr = node ? generalTraitOf(node.general) : null;
+  return (tr && tr.marchPct) || 0;
+}
+// 강행군(2칸 출진) 공격 배율 — 기본 0.82에 특성 marchPct만큼 더한다 (최대 1.0)
+function generalTraitMarchMult(node, marchMult) {
+  const m = Number(marchMult) || 1;
+  if (m >= 1) return m;
+  const pct = generalTraitMarchPct(node);
+  return pct > 0 ? Math.min(1, m + pct / 100) : m;
+}
+// 거점 실질 세수 — 내정 특성(주둔 성 세수 +N%)을 반영한 턴당 금 (유목 저항 중이면 0)
+function nodeEffectiveIncome(node) {
+  if (!node) return 0;
+  if ((node.nomadResistTurns || 0) > 0) return 0;
+  const base = Number(node.income) || 0;
+  const pct = generalTraitIncomePct(node);
+  return pct > 0 ? Math.round(base * (1 + pct / 100)) : base;
+}
+// 장수 카드·거점 카드용 "적용 수치" 한 줄 — 특성의 실제 배율·수치를 한눈에
+function generalTraitActiveSummary(node) {
+  const tr = node ? generalTraitOf(node.general) : null;
+  if (!tr) return '';
+  const f2 = v => (Math.round(v * 100) / 100).toFixed(2);
+  const parts = [];
+  if (tr.atkPct) parts.push(`공격 ×${f2(1 + tr.atkPct / 100)}`);
+  if (tr.chargeAtkPct) parts.push(`돌격진 공격 ×${f2(1 + tr.chargeAtkPct / 100)}${node.formation === 'charge' ? '' : ' (돌격진 시)'}`);
+  if (tr.seaAtkPct) parts.push(`해로 공격 ×${f2(1 + tr.seaAtkPct / 100)}`);
+  if (tr.defPct) parts.push(`방어 ×${f2(1 + tr.defPct / 100)}`);
+  if (tr.defLossMult) parts.push(`방어 손실 -${Math.round((1 - tr.defLossMult) * 100)}%`);
+  if (tr.siegeCutPct) parts.push(`성곽 상쇄 -${tr.siegeCutPct}%p`);
+  if (tr.incomePct) parts.push(`세수 +${tr.incomePct}%`);
+  if (tr.marchPct) parts.push(`강행군 페널티 -${tr.marchPct}%p`);
+  if (tr.captureElite) parts.push(`점령 정예 +${tr.captureElite}`);
+  if (tr.captureGold) parts.push(`점령 금 +${tr.captureGold}`);
+  return parts.join(' · ');
 }
 
 // ==== v9.7g (53차 패치): 장수 성장 수치 시각화 · 🐎 장수 파견(AP 1 · 금 0) · 📋 우리 세력 장수 목록 ====
@@ -8253,7 +8464,7 @@ function openGeneralDispatchModal() {
     const destIcon = c.slot === 'general' ? '⚔️' : '🛡️';
     const fromTxt = c.source.from === 'reserve' ? '🎒 예비 장수' : `${node.name} ${c.source.from === 'general' ? '⚔️ 주장' : '🛡️ 부장'}`;
     const statTxt = c.source.from === 'deputy' ? `방어 +${deputyDefBonusPct(g)}% (무력 +${gr.power}%의 절반)` : `주둔 공방 +${gr.power}%`;
-    const traitTxt = tr ? ` · ${tr.icon} ${tr.name}` : ' · 고유 특성 없음';
+    const traitTxt = tr ? ` · ${tr.icon} ${tr.name} — ${tr.desc}` : ' · 고유 특성 없음';   // v9.8g: 특성 효과 수치까지
     return {
       label: `${srcIcon} ${g.name} → ${c.dest.name} ${destIcon} ${generalSlotRoleLabel(c.slot)}`,
       desc: `${fromTxt} · ${statTxt}${traitTxt} · 승전 누적 +${gr.gained}% · ${c.sea ? '해로 연결 · ' : ''}도착 성 빈 슬롯: ${destIcon} ${generalSlotRoleLabel(c.slot)} (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD})` + (c.source.from === 'general' && node.deputy ? ` · 출발 성에는 부장 ${node.deputy.name}만 남습니다(🎖️ ⇄ 부장 → 주장 승격 가능)` : ''),
@@ -8422,6 +8633,9 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const genMult = from.general ? (1 + from.general.power / 100) : 1.0;
   const defGenMult = nodeDefGenMult(target);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 고유 특성만 (부장 특성 제외)
   const genTraitAtk = generalTraitAtkMult(from, sea);   // v8.9 장수 고유 특성 (공격)
+  const specAtkMult = specialAtkMultFor(from, sea);     // v9.8g 특수병종 개성 (공격)
+  const specSeaMult = specialSeaAtkMultFor(from, sea);  // v9.8g 특수병종 개성 (해로)
+  const effMarchMult = generalTraitMarchMult(from, marchMult);   // v9.8g 기동 특성 (강행군)
 
   const atkU = UNIT_TYPES[from.unitType || 'spear'];
   const defU = UNIT_TYPES[target.unitType || 'spear'];
@@ -8442,7 +8656,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const atkFormMult = formationAtkMult(from), defFormMult = formationDefMult(target);
   // v8.2 공성 병기 (충차·투석기): 성곽 방어 보너스 상쇄 · 투석기 수비 병력 타격
   const gearFx = siegeGearEffect(from, target);
-  const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from));
+  const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정
   if (gearFx.troopCut > 0) {
     const beforeGear = target.troops;
     target.troops = Math.max(20, target.troops - gearFx.troopCut);
@@ -8455,7 +8669,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const cwAltMult = (state.northBoost && isNorthTgt ? 1.20 : 1.0) * ((state.southDebuffTurns || 0) > 0 && isSouthTgt ? 0.82 : 1.0);
   if (target.id === 'gungnae') state.civilWarAttacked = true;
   const capAtkMultNow = capitalAtkMult(state.player);   // v8.15: 수도 상실 페널티 — 아군 공격력 -5% (3턴 · 수복 시 즉시 해제)
-  let atkPower = (sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * tacticMult * counterMult * atkFormMult * projAtk * ssn.atkMult * marchMult * trAtkMult * cwAltMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow;
+  let atkPower = (sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * (sea ? pf.navalBonus : 1.0) * genMult * genTraitAtk * seaFlatMult * specSeaMult * tacticMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trAtkMult * cwAltMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow;
   const naje = getNajeDefense(target, state.player);
   if (naje) {
     state.najeAllianceCount = (state.najeAllianceCount || 0) + 1;
@@ -8463,7 +8677,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   }
   const capProt = captureProtectBonus(target);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-  let defPower = (target.troops + (naje ? naje.reinforce : 0) + target.elite * defEliteMult + (target.special || 0) * 1.6) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
+  let defPower = (target.troops + (naje ? naje.reinforce : 0) + target.elite * defEliteMult + (target.special || 0) * nodeSpecialDefMult(target)) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
   const roll = 0.9 + Math.random() * 0.2;
   const counterTxt = (counterMult > 1.02 ? ` · 상성우위(×${counterMult.toFixed(2)})` : (counterMult < 0.98 ? ` · 상성불리(×${counterMult.toFixed(2)})` : ` · 상성×${counterMult.toFixed(2)}`)) + (trStk > 0 ? ` · 🔥훈련${trStk}스택` : '');
   const seaTxt = sea ? ` · 수군×${pf.navalBonus.toFixed(2)}(유지비 금 ${navalCost})` : '';
@@ -8475,6 +8689,17 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const formTxt = ` · 진형 ${formationBadge(from)}→${formationBadge(target)}(${FORMATION_LINE})`;
   const gearTxt = effDefBonus !== (target.defBonus || 0) ? `→${effDefBonus}%` : '';
   addLog(`[전투 수치] ${ssn.name} 공 ${fmtPower(Math.round(atkPower * roll))} (전술×${tacticMult.toFixed(2)}·장수×${genMult.toFixed(2)}${counterTxt}${seaTxt}${capAtkTxt}) vs 방 ${fmtPower(Math.round(defPower))} (성곽+${target.defBonus}%${gearTxt}${capDefTxt}${capTxt}${capLimitTxt}${formTxt}${najeTxt})`, '');
+  // v9.8g (62차 패치): 정예·특수병종 개성 — 이번 전투에 적용된 정예·특수 효과를 한 줄로 남긴다
+  {
+    const atkUnitBits = [];
+    if (from.elite > 0) { const t = eliteAtkNote(from.owner, sea, from.formation); if (t) atkUnitBits.push('정예 ' + t); }
+    if (from.special > 0) { const se = specialUnitEffectOf(getUnlockedSpecialName()); if (se) atkUnitBits.push('특수 ' + se.name + ' ' + se.effect); }
+    if (atkUnitBits.length) addLog(`[🛡️ 정예·특수] ${from.name} 공격 — ${atkUnitBits.join(' · ')}`, '');
+    const defUnitBits = [];
+    if (target.elite > 0) { const t = eliteDefNote(target.owner); if (t) defUnitBits.push('정예 ' + t); }
+    if (target.special > 0) { const t = nodeSpecialDefMult(target) !== 1.6 ? `특수 ×${nodeSpecialDefMult(target)}` : ''; if (t) defUnitBits.push(t); }
+    if (defUnitBits.length) addLog(`[🛡️ 정예·특수] ${target.name} 방어 — ${defUnitBits.join(' · ')}`, '');
+  }
 
   if (atkPower * roll > defPower) {
     if (isRaid) {
@@ -8887,7 +9112,7 @@ function endTurn() {
   if ((state.aiPactOfferCooldown || 0) > 0) state.aiPactOfferCooldown -= 1;
 
   const myNodes = state.nodes.filter(n => n.owner === state.player);
-  let income = myNodes.reduce((s, n) => s + ((n.nomadResistTurns || 0) > 0 ? 0 : n.income), 0);
+  let income = myNodes.reduce((s, n) => s + nodeEffectiveIncome(n), 0);   // v9.8g: 내정 특성(주둔 성 세수 +N%) 반영
   const tamnaNode = state.nodes.find(n => n.id === 'tamna');
   const dipGoldMult = polDipGoldMult(state.player);   // 10차 패치: eco_3 B 교역·조공 진흥 — 외교·조공·복속 금 수입 +15%
   // v8.2 대업: 백제 「해상 제국」 — 탐라·왜 해상 교역 수입 +25%
@@ -9414,7 +9639,7 @@ function endTurn() {
     const maxE = isNeutralCap ? 35 : 85;
     // 1-a) 세수 × 난이도 배율 − 성당 유지비 5금 = 순수입을 AI 국고에 적립
     if (typeof state.aiGold[ai] !== 'number' || isNaN(state.aiGold[ai])) state.aiGold[ai] = 0;
-    const aiIncomeBase = aiNodes.reduce((s, n) => s + ((n.nomadResistTurns || 0) > 0 ? 0 : (n.income || 0)), 0);
+    const aiIncomeBase = aiNodes.reduce((s, n) => s + nodeEffectiveIncome(n), 0);   // v9.8g: 내정 특성 반영 (AI는 장수 없음 — 같은 함수)
     const aiCapTaxMult = capitalTaxMult(ai, state.turn);   // v8.15: AI 수도 상실 페널티 — 3턴간 세수 -12%
     const aiIncome = Math.round(aiIncomeBase * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용
     // 6차 패치: 광개토 편 고구려 초반 세수 +30금(1~5턴 한정) + 국고 상한(초과분 소멸 — 무한 누적 방지)
@@ -9572,7 +9797,7 @@ function endTurn() {
       const effT = Math.max(0, n.troops - gfx.troopCut);
       const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-      return (effT + (najeF ? najeF.reinforce : 0) + n.elite * uniqueDefEliteMult(n.owner) * AI_DEF_ELITE_SCALE + (n.special || 0) * 1.6) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
+      return (effT + (najeF ? najeF.reinforce : 0) + n.elite * uniqueDefEliteMult(n.owner) * AI_DEF_ELITE_SCALE + (n.special || 0) * nodeSpecialDefMult(n)) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
     };
     // v8.14 (24차 패치): 합동 소모전(선빵)·전선 재배치 판단 도우미
     //   aiCanBreakAny — 이 성이 지금 인접 적 중 한 곳이라도 1타 승산(0.88)으로 뚫을 수 있는지 (재배치 '막힌 성' 판정)
@@ -12708,7 +12933,7 @@ const TK_BTN_DESC = {
   },
   'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   'act-elite': () => `국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
-  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : '') + (state && specialUnitHelpNote() ? '\n' + specialUnitHelpNote().trim() : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
   'act-transfer': () => `연결된 아군 영토로 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20.\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.\n인구 상한 초과 주둔 가능 · 초과분 추가 유지비(20당 금 2).` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
   'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 거점을 포기하고 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST}).\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 ${100 - Math.round(RETREAT_RETURN_NORMAL * 100)}~${100 - Math.round(RETREAT_RETURN_SPECIAL * 100)}%는 이탈 손실).\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다.\n사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임.\n불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · 후방 성(인접 적 거점 없음 — 전선 성만 철수 가능) · AP 부족.\nAI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT}배 · 전선 성만)일 때만 씁니다.`,
