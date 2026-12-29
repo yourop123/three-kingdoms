@@ -1650,7 +1650,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
   <div class="modal">
     <h2>삼국 패권전 시작</h2>
     <div class="setup-guide" id="setup-guide">
-      <p>🎯 <b>승리</b> 삼국 통일 = 한반도·요동 24성 · <b>동북아 제패</b> = 평양성·한강 중 1곳 + 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)</p>
+      <p>🎯 <b>승리</b> 삼국 통일 = 한반도·요동 25성 · <b>동북아 제패</b> = 평양성·한강 중 1곳 + 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)</p>
       <p>🏯 <b>거점을 누르면</b> 서랍에서 <b>징병·내정·수송</b> · 하단 <b>출진</b>·<b>턴 종료</b>로 공격·턴 넘기기</p>
       <p>🗺️ <b>지도</b> 두 손가락으로 확대·축소 · 한 손가락 드래그 · 빈 곳을 탭하면 열린 창이 닫힙니다</p>
     </div>
@@ -1883,10 +1883,7 @@ const AI_GOLD_CAP = 700;                // 주요 AI 세력 국고 보유 상한
 const AI_NEUTRAL_GOLD_CAP = 200;        // 중립 세력 국고 보유 상한
 const EARLY_GOGU_BONUS = 30;            // 5c_early 고구려 초반 세수 +30금/턴
 const EARLY_GOGU_TURNS = 5;             // 1~5턴 한정 (턴 종료 기준 세수 5회)
-// v9.6.8 (40차 패치): 5세기(5c_early·5c) 신라 초반 세수 보정 +20금/턴 — 1~5턴 한정 · 플레이어·AI 동일
-const EARLY_SILLA_BONUS = 20;
-const EARLY_SILLA_TURNS = 5;
-const EARLY_SILLA_SCENARIOS = ['5c_early', '5c'];
+// v9.7h (54차 패치): 5세기 신라의 초반 세수 보정(+20금/턴)은 제거 — 신라 소성 소문(의성) 추가로 대체
 
 // 점령된 거점 표시: owner가 바뀐 턴을 기록해 두고, 직후 1턴 방어 보너스를 적용한다.
 // - 플레이어가 점령: 다음 AI 공격턴(state.turn = capturedTurn + 1)까지 유효
@@ -1939,13 +1936,6 @@ function earlyGoguryeoBonusFor(turnEnded, factionId) {
   if (!state || state.scenarioId !== '5c_early' || factionId !== 'goguryeo') return 0;
   if (turnEnded < 1 || turnEnded > EARLY_GOGU_TURNS) return 0;
   return EARLY_GOGU_BONUS;
-}
-// v9.6.8 (40차 패치): 5세기(5c_early·5c) 신라 초반 세수 +20금 — 턴 종료 기준 1~5턴 한정(플레이어·AI 동일)
-function earlySillaBonusFor(turnEnded, factionId) {
-  if (!state || factionId !== 'silla') return 0;
-  if (EARLY_SILLA_SCENARIOS.indexOf(state.scenarioId) < 0) return 0;
-  if (turnEnded < 1 || turnEnded > EARLY_SILLA_TURNS) return 0;
-  return EARLY_SILLA_BONUS;
 }
 
 // ==== 7차 패치 (v7.6): 패권국 조공·책봉 (2안 — 황금빛 패권국 전용 패널, 능동 선택지) ====
@@ -2887,7 +2877,7 @@ const SCENARIOS = [
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
       buyeo:'goguryeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo',
       hangang:'baekje', gukwon:'baekje', dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', gwanmi:'baekje',
-      sabeol:'silla', seorabeol:'silla', siljik:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
+      sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
     }
   },
@@ -2900,7 +2890,7 @@ const SCENARIOS = [
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
       buyeo:'buyeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo',
       hangang:'baekje', gukwon:'baekje', dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', gwanmi:'baekje',
-      sabeol:'silla', seorabeol:'silla', siljik:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
+      sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
     }
   },
@@ -2913,7 +2903,7 @@ const SCENARIOS = [
       buyeo:'goguryeo', gungnae:'rebel', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo', gwanmi:'goguryeo',
       hangang:'baekje', gukwon:'baekje',
       dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje',
-      sabeol:'silla', seorabeol:'silla', siljik:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
+      sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
     }
   },
@@ -2924,14 +2914,14 @@ const SCENARIOS = [
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
       buyeo:'goguryeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo', gwanmi:'goguryeo',
-      hangang:'silla', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', daegaya:'silla', geumgwan:'silla',
+      hangang:'silla', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'silla', geumgwan:'silla',
       dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
     }
   }
 ];
 
-// 43 Historical Fortresses calibrated onto v2 map_bg.png (1000x562) — 2차 패치에서 관미성·실직(삼척), 18차 패치에서 졸본성·비사성·오골성 추가
+// 44 Historical Fortresses calibrated onto v2 map_bg.png (1000x562) — 2차 패치에서 관미성·실직(삼척), 18차 패치에서 졸본성·비사성·오골성, v9.7h(54차)에서 소문(의성) 추가
 const BASE_NODES = [
   // North China (8)
   { id:'changan', name:'장안', x:105, y:465, baseTroops:185, baseIncome:48, def:20, tag:'화북 수도', region:'china' },
@@ -2976,7 +2966,7 @@ const BASE_NODES = [
   // Silla & Gaya (4)
   { id:'sabeol', name:'사벌주(상주)', x:735, y:400, baseTroops:90, baseIncome:26, def:15, tag:'소백 관문', region:'korea' },
   { id:'daegaya', name:'대가야(고령)', x:725, y:442, baseTroops:85, baseIncome:28, def:15, tag:'가야 철산지', region:'korea' },
-  { id:'seorabeol', name:'서라벌', x:765, y:415, baseTroops:110, baseIncome:36, def:20, tag:'신라 왕도', region:'korea' },
+  { id:'seorabeol', name:'서라벌', x:765, y:421, baseTroops:110, baseIncome:36, def:20, tag:'신라 왕도', region:'korea' },   // v9.7h: 소문(의성) 자리 확보를 위해 6 아래로(415→421)
   { id:'geumgwan', name:'금관가야', x:748, y:462, baseTroops:90, baseIncome:32, def:10, tag:'남해 교역항', region:'korea', navalBase:true },
   { id:'tamna', name:'탐라국', x:662, y:530, baseTroops:65, baseIncome:22, def:15, tag:'남해 해상국', region:'island', navalBase:true },
   { id:'kitakyushu', name:'북규슈', x:825, y:535, baseTroops:75, baseIncome:30, def:10, tag:'왜 해상 관문', region:'wa', navalBase:true },
@@ -2985,11 +2975,13 @@ const BASE_NODES = [
   { id:'mohe', name:'말갈(숙신)', x:760, y:72, baseTroops:130, baseIncome:24, def:35, tag:'북방 산림지', region:'north' },   // 18차 패치: 졸본성 자리 확보를 위해 오른쪽·위로 이동
   // 2차 패치: 수군 기지 2곳 추가 (apps/three-kingdoms/map_mask.png 육지 알파 255 확인 좌표)
   { id:'gwanmi', name:'관미성', x:658, y:360, baseTroops:85, baseIncome:26, def:15, tag:'한강·임진강 하구 수군 기지', region:'korea', navalBase:true },
-  { id:'siljik', name:'실직(삼척)', x:754, y:353, baseTroops:85, baseIncome:24, def:15, tag:'동해안 수군 기지', region:'korea', navalBase:true },
+  { id:'siljik', name:'실직(삼척)', x:751, y:345, baseTroops:85, baseIncome:24, def:15, tag:'동해안 수군 기지', region:'korea', navalBase:true },   // v9.7h: 소문(의성) 자리 확보를 위해 위로(353→345)
   // 18차 패치(v8.8): 고구려 초기 도읍 졸본성(국내성·말갈 사이) + 요동반도 남단 비사성(수군 기지 — 건안성에서 이관) + 오골성(국내성·평양성 사이)
   { id:'jolbon', name:'졸본성', x:685, y:130, baseTroops:105, baseIncome:26, def:15, tag:'고구려 초기 도읍', region:'korea' },
   { id:'bisa', name:'비사성', x:448, y:306, baseTroops:95, baseIncome:22, def:15, tag:'요동반도 남단 해상 관문', region:'korea', navalBase:true },   // 라벨이 건안성 마커와 겹치지 않게 남서쪽 해안 끝으로 1~3px 조정(458,300→448,306),
-  { id:'ogol', name:'오골성', x:620, y:236, baseTroops:108, baseIncome:26, def:15, tag:'압록강 하구 욕살 거주 대성(최대급 산성)', region:'korea' }
+  { id:'ogol', name:'오골성', x:620, y:236, baseTroops:108, baseIncome:26, def:15, tag:'압록강 하구 욕살 거주 대성(최대급 산성)', region:'korea' },
+  // v9.7h (54차 패치): 신라 4성 보강 — 저세수 소성 1곳 소문(의성) 추가(실직~서라벌~사벌주 축 안쪽 · 390px 지도 비겹침 배치). 기존 5세기 신라의 초반 세수 보정을 대체
+  { id:'somun', name:'소문(의성)', x:765, y:381, baseTroops:70, baseIncome:17, def:12, tag:'신라 동북 소국', region:'korea' }
 ];
 
 const EDGES = [
@@ -3021,6 +3013,8 @@ const EDGES = [
   // 2차 패치: 관미성 · 실직(삼척) 육로
   ['gwanmi','hangang',false], ['gwanmi','paesu',false],
   ['siljik','sabeol',false], ['siljik','seorabeol',false],
+  // v9.7h (54차 패치): 신라 소성 소문(의성) — 사벌주·서라벌과 육로 연결(소백 동북 진입로)
+  ['somun','sabeol',false], ['somun','seorabeol',false],
   // Sea routes
   // 21차 패치(v8.11): 산동(등주)↔건안성 해로를 비사성으로 이관(비사성 = 수군 기지). v8.8 수군 기지 이관 때 해로가 건안성에 남아 있던 것을 바로잡음
   ['shandong','bisa',true], ['shandong','pyongyang',true],
@@ -3348,9 +3342,13 @@ function hasHangang(faction) {
   return state.nodes.find(n => n.id === 'hangang').owner === faction;
 }
 
+// v9.7h (54차 패치): 4c·5c_early·5c 신라는 소성 소문(의성)을 더해 시작 4성 — 시작 4성(이하) 상태에서는 기존과 같이 AP 3 유지, 5성 이상 정복 시 정상 증가
+const SILLA_START4_SCENARIOS = ['4c', '5c_early', '5c'];
 function calcMaxAp() {
   const cnt = state.nodes.filter(n => n.owner === state.player && n.region !== 'wa' && n.region !== 'north').length;
-  return Math.min(7, 3 + Math.floor(cnt / 4) + (state.kingApBonus || 0));
+  let baseAp = 3 + Math.floor(cnt / 4);
+  if (state.player === 'silla' && SILLA_START4_SCENARIOS.indexOf(state.scenarioId) >= 0 && cnt <= 4) baseAp = 3;   // v9.7h: 신라 시작 4성 보정(다른 세력·6세기 신라 무영향)
+  return Math.min(7, baseAp + (state.kingApBonus || 0));
 }
 
 function getAdjacent(nodeId) {
@@ -3528,10 +3526,6 @@ function startNewGame(scenId, facId) {
     }
   }
   if (hasHangang(facId)) addLog('한강(위례) 점령 중! 국가 보너스가 적용됩니다.', 'hangang');
-  // v9.6.8 (40차 패치): 5세기 신라 초반 세수 지원 시작 안내 (1~5턴 한정 · 플레이어)
-  if (EARLY_SILLA_SCENARIOS.indexOf(scenId) >= 0 && facId === 'silla') {
-    addLog(`[🌱 신라 초반 지원] 신라 초반 세수 +${EARLY_SILLA_BONUS}금 (1~${EARLY_SILLA_TURNS}턴 한정 — 턴 종료마다 적용 · AI 신라 동일)`, 'good');
-  }
   // v9.6.6 (38차 패치): 챌린지 모드 — 자기 국가 전용 편이 아닌 시나리오에 도전할 때 로그 한 줄
   if (scen.faction !== facId) {
     addLog(`[🔓 챌린지 모드] ${pf.name}로 ${scen.name}에 도전합니다!`, 'hangang');
@@ -3715,7 +3709,7 @@ offCanvas.width = 1000; offCanvas.height = 562;
 
 // ==== v9.6.9b (42차 패치): 줌 프레임 드랍 잔여 원인 제거 — 영토 캔버스·보로노이 hit 재사용 캐시 ====
 //  · v9.2 이후에도 줌인/줌아웃을 멈추면 디바운스(140ms)로 renderMap() 1회가 불렸는데,
-//    그 안의 renderTerritoryCanvas() 가 1000×562(56만 픽셀) × 43거점 최근접 계산을 매번 새로 해
+//    그 안의 renderTerritoryCanvas() 가 1000×562(56만 픽셀) × 44거점 최근접 계산을 매번 새로 해
 //    호출 1회에 약 170~200ms(데스크톱 헤드리스 실측)의 long task 가 났다 → 줌을 멈출 때마다 화면이 한 번씩 걸렸다.
 //  · 영토 캔버스 그림은 '거점별 소유자 · 선택 거점 · 좌표'가 바뀔 때만 달라지므로 서명이 같으면 다시 그리지 않는다.
 //  · SVG 보이지 않는 영토 클릭 폴리곤(보로노이)도 소유자(가야 가중치)가 그대로면 클리핑 결과를 재사용한다.
@@ -4520,7 +4514,7 @@ function tkFxSkip() {
 tkFxPrefLoad();
 
 // ==== v9.7f (52차 패치): 거점 마커 '성(城)' 모양 — 돌회색 성곽 + 국가색 큰 깃발 + 수도 금빛 테두리 ====
-// · 3등급 성곽 실루엣(대성 16 · 중성 13 · 소성 14 = 43성): 성벽·성루(垛口)·아치 성문 인라인 SVG path.
+// · 3등급 성곽 실루엣(대성 16 · 중성 13 · 소성 15 = 44성): 성벽·성루(垛口)·아치 성문 인라인 SVG path.
 // · 성 본체는 진영 단색 대신 돌회색(#7a746b / #6f6960 계열) · 진한 잉크 외곽선(#241a10)으로 지형에 어울리게.
 // · 소유국 구분: 성 오른쪽에 세운 깃대 + 큼직한 국가색 깃발(.node-flag · 깃대+깃발 SVG).
 //   neutral(무주지·버려진 성)은 깃발 없음. 가야·거란 등 다른 세력도 해당 세력 색 깃발.
@@ -4649,7 +4643,7 @@ function renderMap() {
     // v9.7f: 성 마커 높이만큼 이름표를 위로 올린다(성 지붕·깃발과 글자가 겹치지 않게)
     const lfsC = n.id === selId ? SEL_LABEL_FS : LABEL_FS;
     const cTopH = castleMetrics(n, false, narrowMap, _hiCap, isZoomedOut).topH;
-    const w = Math.max(28, (n.isHangang ? 3 : n.name.length) * LABEL_FS);
+    const w = Math.max(28, (n.isHangang ? 3 : n.name.split('(')[0].length) * LABEL_FS);   // v9.7h: 충돌 상자 폭을 실제 그려지는 짧은 이름(괄호 앞) 길이로 — 760×700 등 좁은 화면에서 소문(의성) 같은 짧은 이름 라벨이 부당하게 숨지 않게
     const bx = n.x - w / 2, by = n.y - cTopH - 1.4 - lfsC * 0.80, bw = w, bh = lfsC * 0.95;
     const collides = labelBoxes.some(b => bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y);
     if (!collides || n.id === selId) {
@@ -5609,13 +5603,6 @@ function render() {
     hgDetail += earlyLeft > 0
       ? `<br><span class="info-sub" style="margin-top:4px;">🌱 광개토 편 초반 지원 — 1~${EARLY_GOGU_TURNS}턴 한정 턴당 금 +${EARLY_GOGU_BONUS} (남은 ${earlyLeft}턴 종료까지)</span>`
       : `<br><span class="info-sub" style="margin-top:4px;">🌱 광개토 편 초반 지원(1~${EARLY_GOGU_TURNS}턴 한정) 종료 — 이후 세수는 정상</span>`;
-  }
-  // v9.6.8 (40차 패치): 5세기(5c_early·5c) 신라 초반 세수 +20금 안내 (1~5턴 한정)
-  if (EARLY_SILLA_SCENARIOS.indexOf(state.scenarioId) >= 0 && state.player === 'silla') {
-    const sillaEarlyLeft = Math.max(0, EARLY_SILLA_TURNS - (state.turn - 1));
-    hgDetail += sillaEarlyLeft > 0
-      ? `<br><span class="info-sub" style="margin-top:4px;">🌱 신라 초반 지원 — 1~${EARLY_SILLA_TURNS}턴 한정 턴당 금 +${EARLY_SILLA_BONUS} (남은 ${sillaEarlyLeft}턴 종료까지)</span>`
-      : `<br><span class="info-sub" style="margin-top:4px;">🌱 신라 초반 지원(1~${EARLY_SILLA_TURNS}턴 한정) 종료 — 이후 세수는 정상</span>`;
   }
   const hgTitle = playerHasHg ? '★ 한강 점령 중 · 턴당 금 +40' : '한강 미점령 · 승리 조건';
   const hgOpen = tkHangangAccOpen;
@@ -7960,8 +7947,7 @@ function endTurn() {
   const adminCut = baseAdminFee + Math.round(grossIncome * ecoTaxRate);
   // 6차 패치: 광개토 편(5c_early) 고구려 초반 세수 +30금 — 턴 종료 기준 1~5턴 한정(후반 스노우볼 없음)
   const earlyGoguBonus = earlyGoguryeoBonusFor(state.turn - 1, state.player);
-  const earlySillaBonus = earlySillaBonusFor(state.turn - 1, state.player);   // v9.6.8: 5세기 신라 초반 세수 +20금 (1~5턴 한정)
-  income = Math.max(0, grossIncome - adminCut) + earlyGoguBonus + earlySillaBonus;
+  income = Math.max(0, grossIncome - adminCut) + earlyGoguBonus;
   const netGold = income - upkeep;
   state.gold = Math.max(0, state.gold + netGold);
   addLog(`${ssn.name} 세수 +${income}${adminCut > 0 ? `(행정비 -${adminCut})` : ''} · 군량비 -${upkeep}${empireMult > 1 ? '(×1.4)' : ''}${excessUpkeep > 0 ? `(인구 초과 유지비 -${excessUpkeep} 포함)` : ''} (순수익 ${netGold >= 0 ? '+' : ''}${netGold} 금)`, '');
@@ -7970,7 +7956,6 @@ function endTurn() {
     addLog(`[👑 수도 상실] 수도 없는 동안 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% 적용 (남은 ${clNow ? clNow.turnsLeft : 0}턴 · 수도 수복 시 즉시 해제)`, 'bad');
   }
   if (earlyGoguBonus > 0) addLog(`[🌱 광개토 편 초반 지원] 고구려 초반 군비 +${earlyGoguBonus}금 (1~${EARLY_GOGU_TURNS}턴 한정)`, 'good');
-  if (earlySillaBonus > 0) addLog(`[🌱 신라 초반 지원] 신라 초반 군비 +${earlySillaBonus}금 (1~${EARLY_SILLA_TURNS}턴 한정)`, 'good');
   if (waOwned === 2) addLog('[해상제국 위업] 왜(倭) 전역을 장악해 막대한 해상 교역 수익(+60금)을 거둡니다!', 'hangang');
 
   if ((state.southDebuffTurns || 0) > 0) state.southDebuffTurns -= 1;
@@ -8428,7 +8413,7 @@ function endTurn() {
     const aiCapTaxMult = capitalTaxMult(ai, state.turn);   // v8.15: AI 수도 상실 페널티 — 3턴간 세수 -12%
     const aiIncome = Math.round(aiIncomeBase * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용
     // 6차 패치: 광개토 편 고구려 초반 세수 +30금(1~5턴 한정) + 국고 상한(초과분 소멸 — 무한 누적 방지)
-    const aiEarlyBonus = earlyGoguryeoBonusFor(state.turn - 1, ai) + earlySillaBonusFor(state.turn - 1, ai);   // v9.6.8: 5세기 신라 AI 초반 세수 +20금 포함
+    const aiEarlyBonus = earlyGoguryeoBonusFor(state.turn - 1, ai);   // v9.7h: 신라 AI 초반 +20금 보정 제거(고구려 +30만 유지)
     // v8.0: AI 거점에도 플레이어와 같은 인구 상한 초과 유지비 적용 (초과분 20당 금 2)
     const aiExcessUpkeep = aiNodes.reduce((s, n) => s + cityExcessUpkeep(n), 0);
     const aiUpkeep = aiNodes.length * AI_UPKEEP_PER_CASTLE + aiExcessUpkeep;
@@ -10884,7 +10869,7 @@ function isNarrowMapViewport(box) {
 }
 // ==== v9.2 (28차 패치): 지도 줌·드래그 60fps 최적화 ====
 //  · v9.1 까지는 applyMapTransform() 안에서 라벨·마커 크기 버킷(isZoomedOut / narrowMap / _hiCap)이 바뀔 때마다
-//    renderMap()(43성 + 85간선 + Voronoi 영토 + 라벨·왕관·병력 박스 전체 innerHTML 재조립)을 즉시 다시 그려
+//    renderMap()(44성 + 88간선 + Voronoi 영토 + 라벨·왕관·병력 박스 전체 innerHTML 재조립)을 즉시 다시 그려
 //    줌인·줌아웃 중 프레임 드랍이 났다.
 //  · renderMap() 의 isZoomedOut·narrowMap·_hiCap 분기는 마커 반지름·글자 크기뿐 아니라 x/y 좌표·라벨 충돌 판정·
 //    터치 원 반지름·어떤 마커를 아예 그릴지(핵심 라벨만 / 병력 박스 생략)까지 JS 계산에 직접 관여하므로,
