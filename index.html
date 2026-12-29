@@ -288,6 +288,12 @@ svg.tk-fx-layer text {
 .cmd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .cmd-head #sel-name { font-family: 'Hahmlet', serif; font-size: 1.22rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
 .cmd-head .badge { background: #9c2d25; color: #fff; font-size: 0.78rem; padding: 3px 10px; border-radius: 7px; white-space: nowrap; flex: none; }
+/* v9.8d (59차 패치): 점령한 적 수도 부흥운동 배지 — 🔥 부흥운동 남은 N턴 */
+.sel-revival { display: flex; align-items: flex-start; gap: 6px; margin: -3px 0 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 138, 76, 0.55); background: rgba(160, 48, 20, 0.30); color: #ffd9b0; font-size: 0.80rem; font-weight: 700; line-height: 1.32; }
+.sel-revival b { color: #ffb26b; }
+.sel-revival .sr-ic { flex: none; }
+.sel-revival .sr-txt { min-width: 0; }
+.sel-revival .sr-sub { display: inline; font-weight: 600; font-size: 0.72rem; color: #e6c7a8; }
 .tk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
 .tk-tab {
   min-height: 44px; padding: 6px 3px; border-radius: 8px;
@@ -1495,6 +1501,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
             <span class="badge" id="sel-owner-badge">-</span>
           </span>
         </div>
+        <!-- v9.8d (59차 패치): 점령한 적 수도 부흥운동 남은 턴수 배지 — render() 에서 표시/숨김 -->
+        <div class="sel-revival hidden" id="sel-revival-badge" role="status" aria-live="polite"></div>
 
         <div class="tk-tabs" id="tk-tabs" role="tablist" aria-label="명령 패널 메뉴"></div>
         <!-- v8.3 ①: 설명줄 — 평소 한 줄(34px)·말줄임, 탭하면(is-open) 전체 설명 펼침 -->
@@ -2946,11 +2954,13 @@ function siegeGearEffect(from, target) {
 const SCENARIOS = [
   {
     id: '4c', faction: 'baekje', name: '4세기 근초고왕 (백제 전성기)', chinaName: '전연(연)', southChinaName: '동진', startYear: 371,
-    desc: '백제 한강·서남해 장악 후 북진 (화북 전연 · 강남 동진)',
+    desc: '백제 한강·서남해 장악 후 북진 (요동·화북 전연 · 강남 동진)',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
-      buyeo:'goguryeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo',
+      // v9.8d (59차 패치): 4c(371년) 요동 5성 — 전연(중국) 영토로 정리 (현도·요동·안시·건안·비사). 6c 말갈은 흑수말갈 기준 현행 유지
+      buyeo:'goguryeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo',
+      hyeondo:'china', liaodong:'china', ansi:'china', geonan:'china', bisa:'china',
       hangang:'baekje', gukwon:'baekje', dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', gwanmi:'baekje',
       sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
@@ -4924,6 +4934,11 @@ tkFxPrefLoad();
 const CASTLE_TIER3 = new Set(['changan','luoyang','taiyuan','pingcheng','ye','jiankang','xiangyang','chengdu','gungnae','pyongyang','hangang','ungjin','sabi','seorabeol','liaodong','ogol']);
 const CASTLE_TIER2 = new Set(['shandong','liucheng','xuzhou','hefei','wuchang','kuaiji','ansi','yamato','mujin','geumgwan','khitan','mohe','jolbon']);
 const CASTLE_STONE_FILL = { 3: '#7a746b', 2: '#746e65', 1: '#6f6960' };
+// v9.8d (59차 패치): 요동 안시성·건안성·비사성 부근 — 병력 숫자 배지가 인접 성곽·깃발(특히 아래쪽 건안성·비사성 깃발)과 겹치지 않게 노드별 배지 오프셋(viewBox 원본 단위 × _hiCap)
+const TROOP_BADGE_OFFSETS = {
+  ansi:   { dx: 17, dy: 0 },
+  geonan: { dx: 14, dy: 0 }
+};
 const _castlePathCache = {};
 function castleTierOf(n) { return CASTLE_TIER3.has(n.id) ? 3 : (CASTLE_TIER2.has(n.id) ? 2 : 1); }
 // 성루(垛口) 구간: (x1,baseY)에서 시작해 n개 성루를 지나 (x2,baseY)로 끝나는 path 조각
@@ -5266,9 +5281,12 @@ function renderMap() {
     if (!isZoomedOut) {
       // v8.13 (23차 패치): 인구 상한에 도달·초과해 징병이 잠긴 거점(cityPopRoom <= 0)은 병력 숫자 박스를 회색톤으로 표시 (빨간 '초과' 배지는 제거)
       const isCapLocked = cityPopCapOf(n) > 0 && cityPopRoom(n) <= 0;
+      // v9.8d: 노드별 배지 오프셋 — 안시성·건안성 병력 숫자 배지가 아래쪽 성의 깃발·성곽과 겹치지 않게 비켜 둔다
+      const tbo = TROOP_BADGE_OFFSETS[n.id] || null;
+      const tbx = n.x + (tbo ? tbo.dx * _hiCap : 0), tby = n.y + (tbo ? tbo.dy * _hiCap : 0);
       const troopBg = document.createElementNS(ns, 'rect');
       troopBg.setAttribute('class', isCapLocked ? 'node-troop-bg is-cap-locked' : 'node-troop-bg');
-      troopBg.setAttribute('x', n.x - TROOP_BW / 2); troopBg.setAttribute('y', n.y + TRP_DY1);
+      troopBg.setAttribute('x', tbx - TROOP_BW / 2); troopBg.setAttribute('y', tby + TRP_DY1);
       troopBg.setAttribute('width', String(TROOP_BW)); troopBg.setAttribute('height', String(TROOP_BH));
       troopBg.setAttribute('rx', '3');
       troopBg.setAttribute('fill', isCapLocked
@@ -5280,7 +5298,7 @@ function renderMap() {
 
       const troopTxt = document.createElementNS(ns, 'text');
       troopTxt.setAttribute('class', isCapLocked ? 'node-troop-txt is-cap-locked' : 'node-troop-txt');
-      troopTxt.setAttribute('x', n.x); troopTxt.setAttribute('y', n.y + TRP_DY2);
+      troopTxt.setAttribute('x', tbx); troopTxt.setAttribute('y', tby + TRP_DY2);
       troopTxt.setAttribute('text-anchor', 'middle');
       troopTxt.setAttribute('font-size', String(TROOP_FS));
       troopTxt.setAttribute('font-weight', '700');
@@ -6123,6 +6141,19 @@ function render() {
   badge.style.color = '#fff';
 
   const isMine = sel.owner === state.player;
+  // v9.8d (59차 패치): 플레이어가 점령 중인 적 수도(부흥운동 진행 중) — 거점 정보/상태 배지에 🔥 부흥운동 남은 N턴 표시
+  const revBadgeEl = document.getElementById('sel-revival-badge');
+  const revOn = isMine && (Number(sel.revivalTurns) || 0) > 0;
+  if (revBadgeEl) {
+    revBadgeEl.classList.toggle('hidden', !revOn);
+    if (revOn) {
+      const revFactionName = sel.revivalFaction ? getFactionDisplay(sel.revivalFaction) : '옛 세력';
+      revBadgeEl.innerHTML = `<span class="sr-ic" aria-hidden="true">🔥</span><span class="sr-txt">부흥운동 남은 <b>${sel.revivalTurns}턴</b> <span class="sr-sub">— ${revFactionName} 유민이 매 턴 봉기 위험 (금 55 회유 · 무력 진압 시 -2턴)</span></span>`;
+      revBadgeEl.title = `옛 ${revFactionName} 세력의 부흥운동이 ${sel.revivalTurns}턴 남았습니다 — 턴이 끝날 때마다 45% 확률로 봉기 팝업이 뜹니다.`;
+    } else {
+      revBadgeEl.innerHTML = '';
+    }
+  }
   const spCnt = sel.special || 0;
   const ownerEliteName = sel.owner === 'baekje' ? '싸울아비' : (FACTIONS[sel.owner]?.eliteName?.split('·')[0] || '정예');
   // v8.0: 의미 단위 span으로 줄바꿈 정리 (textContent는 기존과 동일한 문자열 유지)
@@ -6216,7 +6247,8 @@ function render() {
     capSeatTag = ` · 👑${getFactionDisplay(seatOwnerSel)} 정식 수도 거점(현재 ${getFactionDisplay(sel.owner)} 점령)`;
   }
   const navalTag = sel.navalBase ? ' · ⚓수군 기지(해로 유지비 50%↓)' : '';
-  document.getElementById('sel-def').textContent = `+${sel.defBonus}%${capTag}${capSeatTag} · ${sel.tag}${secTag}${fortTag}${trSt}${navalTag}`;
+  const revTag = revOn ? ` · 🔥 부흥운동 남은 ${sel.revivalTurns}턴` : '';   // v9.8d: 점령한 적 수도 부흥운동 남은 턴수
+  document.getElementById('sel-def').textContent = `+${sel.defBonus}%${capTag}${capSeatTag} · ${sel.tag}${secTag}${fortTag}${trSt}${navalTag}${revTag}`;
 
   const doneSet = new Set(state.completedProjects || []);
   const devBaseCost = (state.player === 'silla' && !playerHasHg) ? 50 : 40;
@@ -6463,7 +6495,7 @@ function render() {
   syncLogFilterButtons(logMode, alerts.length);
 
   const logBox = document.getElementById('log-list');
-  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수|요충지|원정군 방어|수도 함락|수도 수비 위험/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함 / v9.6.11: 요충지 수비 집결·수복 로그도 포함 / v9.6.13: 원정군 방어 전환 로그 포함
+  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수|요충지|원정군 방어|수도 함락|수도 수비 위험|챌린지 이벤트/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함 / v9.6.11: 요충지 수비 집결·수복 로그도 포함 / v9.6.13: 원정군 방어 전환 로그 포함
   if (logMode === 'last') {
     logBox.innerHTML = alerts.length
       ? `<div class="log-item last-turn-item">${alertHtml}</div>`
@@ -7499,14 +7531,111 @@ function syncCapitalOnCapture(node, prevOwnerId, newOwnerId) {
   return res;
 }
 
+// ==== v9.8d (59차 패치): 4·6세기 챌린지 이벤트 8종 — 3대장 공통 추천(4c 고구려·신라 / 6c 고구려·백제 각 2종) ====
+//  · ERA_TRIGGERS 의 mode:'challenge' 항목이 해당 턴에 발동하며, build() 가 그 시점 상태로 설명·선택지·효과를 만든다 (선택지는 모두 금·병력·정예·방어·세수의 트레이드오프).
+//  · 모든 챌린지 이벤트는 priority:'quest' 대기열 규약으로 띄우고, 로그 접두사는 [챌린지 이벤트] 로 통일한다.
+function challengeNode(id) { return state.nodes.find(n => n.id === id) || null; }
+function challengeOwnNode(id) { const n = state.nodes.find(x => x.id === id); return (n && n.owner === state.player) ? n : null; }
+function challengeCapital() { return playerCapitalNode() || state.nodes.find(n => n.owner === state.player) || null; }
+
 const ERA_TRIGGERS = {
   '4c': [
     { faction: 'baekje', turn: 5, mode: 'capture', targetId: 'pyongyang', title: '근초고왕 평양성 북진 (371)', hint: '5턴까지 평양성 또는 패수를 압박·점령하면 대보상!' },
     { faction: 'baekje', turn: 11, mode: 'choice', targetId: 'hangang', title: '요서·동진 해상 교역 확장', hint: '서남해 교역을 키울지 한강 방어에 투자할지 결단!' },
-    { faction: 'goguryeo', turn: 5, mode: 'defend', targetId: 'pyongyang', title: '고국원왕 평양 대치 (371)', hint: `평양성 병력 ${fmtTroops(120)}+ 또는 방어 25+ 확보 시 백제 북진 격퇴!` },
-    { faction: 'goguryeo', turn: 11, mode: 'choice', targetId: 'gungnae', title: '소수림왕 율령·태학 반포', hint: '내정 체제를 정비해 중흥의 발판을 다집니다.' },
-    { faction: 'silla', turn: 6, mode: 'defend', targetId: 'seorabeol', title: '내물마립간 내정·방어 다지기', hint: '서라벌·사벌주 방비 시 국고·정예 확보!' },
-    { faction: 'silla', turn: 12, mode: 'choice', targetId: 'seorabeol', title: '전진 사신 파견 · 대외 외교', hint: '대륙 외교로 선진 문물을 받아들일지 내실에 쓸지 선택!' }
+    // 4세기 챌린지 4종 — 고구려 2 (평양성 공방 defend · 소수림왕 개혁 challenge) / 신라 2 (독산성주 망명 · 왜 침입·구원 요청 challenge)
+    { faction: 'goguryeo', turn: 5, mode: 'defend', targetId: 'pyongyang', title: '평양성 공방 · 고국원왕 전사 (371)', hint: `평양성 병력 ${fmtTroops(120)}+ 또는 방어 25+ 확보 시 백제 북진 격퇴!` },
+    { faction: 'goguryeo', turn: 11, mode: 'challenge', targetId: 'gungnae', title: '소수림왕 율령·태학·불교 공인 (372~373)', hint: '율령·태학으로 중앙집권을 다질지, 불교 공인·전연 교류로 국고를 채울지 결단!',
+      build: () => {
+        const cap = challengeOwnNode('gungnae') || challengeCapital();
+        const capName = cap ? cap.name : '수도';
+        const costA = 45, eA = 25, dA = 4;
+        return {
+          desc: `소수림왕이 즉위해 체제 정비의 기회를 맞았습니다. 율령 반포·태학 설립으로 중앙집권을 다질지(금 ${costA}), 불교 공인과 전연 교류로 국고를 채울지(금 +65) 선택하세요.`,
+          choices: [
+            { label: `율령 반포 · 태학 설립 (금 ${costA} → ${capName} 정예 +${fmtTroops(eA)} · 방어 +${dA}%)`,
+              desc: `국고 ${costA}를 들여 율령을 반포하고 태학을 세웁니다 — ${capName} 정예 +${fmtTroops(eA)}명 · 방어 +${dA}%.`,
+              apply: () => {
+                if (state.gold >= costA) {
+                  state.gold -= costA;
+                  if (cap) { cap.elite += eA; raiseDef(cap, dA); }
+                  addLog(`[챌린지 이벤트] 소수림왕 율령·태학 반포 — 금 ${costA}로 중앙집권 개혁: ${capName} 정예 +${fmtTroops(eA)} · 방어 +${dA}%`, 'hangang');
+                } else {
+                  if (cap) cap.elite += 8;
+                  addLog(`[챌린지 이벤트] 소수림왕 율령·태학 반포 — 국고 부족으로 최소 개혁만: ${capName} 정예 +${fmtTroops(8)}`, '');
+                }
+              } },
+            { label: `불교 공인 · 전연 교류 (금 +65 · ${capName} 세수 +2)`,
+              desc: `불교를 공인하고 전연과 국교를 열어 국고 65와 ${capName} 세수 +2를 얻습니다.`,
+              apply: () => {
+                state.gold += 65;
+                if (cap) cap.income += 2;
+                addLog(`[챌린지 이벤트] 소수림왕 불교 공인·전연 교류 — 금 +65 · ${capName} 세수 +2`, 'good');
+              } }
+          ]
+        };
+      } },
+    { faction: 'silla', turn: 6, mode: 'challenge', targetId: 'seorabeol', title: '독산성주 망명 · 고구려 인질 외교 (373~392)', hint: '백제 독산성주 망명민을 받아들일지, 고구려에 실성을 인질로 보내 후원을 얻을지 결단!',
+      build: () => {
+        const cap = challengeOwnNode('seorabeol') || challengeCapital();
+        const capName = cap ? cap.name : '수도';
+        const costB = 30, eB = 20, dB = 4;
+        return {
+          desc: `백제 독산성주가 주민 300여 명을 이끌고 투항했습니다. 근초고왕의 송환 요구를 거절하고 받아들일지(금 +55), 고구려 광개토왕의 사신에 응해 실성을 인질로 보내 후원을 얻을지(금 ${costB}) 선택하세요.`,
+          choices: [
+            { label: `독산성주 망명민 수용 · 백제 송환 거절 (금 +55 · ${capName} 세수 +2)`,
+              desc: `망명민 300여 명을 받아들여 국고 55와 ${capName} 세수 +2를 얻습니다 (백제와 외교 마찰).`,
+              apply: () => {
+                state.gold += 55;
+                if (cap) cap.income += 2;
+                addLog(`[챌린지 이벤트] 독산성주 망명민 수용 — 백제 송환 요구를 거절하고 금 +55 · ${capName} 세수 +2`, 'good');
+              } },
+            { label: `실성 인질 파견 · 고구려 후원 (금 ${costB} → ${capName} 정예 +${fmtTroops(eB)} · 방어 +${dB}%)`,
+              desc: `실성을 고구려에 인질로 보내 후원을 얻습니다 — 국고 ${costB}를 들여 ${capName} 정예 +${fmtTroops(eB)}명 · 방어 +${dB}%.`,
+              apply: () => {
+                if (state.gold >= costB) {
+                  state.gold -= costB;
+                  if (cap) { cap.elite += eB; raiseDef(cap, dB); }
+                  addLog(`[챌린지 이벤트] 실성 인질 외교 — 금 ${costB}로 고구려 후원 확보: ${capName} 정예 +${fmtTroops(eB)} · 방어 +${dB}%`, 'hangang');
+                } else {
+                  if (cap) cap.elite += 8;
+                  addLog(`[챌린지 이벤트] 실성 인질 외교 — 국고 부족으로 최소 지원만: ${capName} 정예 +${fmtTroops(8)}`, '');
+                }
+              } }
+          ]
+        };
+      } },
+    { faction: 'silla', turn: 12, mode: 'challenge', targetId: 'seorabeol', title: '왜 침입 · 고구려 구원 요청 (399~400)', hint: '왜·가야 연합의 침입 — 고구려 원군을 부를지, 가야 중립 외교로 독자 수성할지 결단!',
+      build: () => {
+        const cap = challengeOwnNode('seorabeol') || challengeCapital();
+        const sab = challengeOwnNode('sabeol');
+        const capName = cap ? cap.name : '수도';
+        const costA = 30, eA = 25, tA = 15;
+        return {
+          desc: `백제의 사주를 받은 왜·가야 연합군이 신라를 침공했습니다. 광개토대왕에게 원군을 요청할지(금 ${costA}), 가야와 중립 외교를 맺으며 독자적으로 수성할지(금 +60) 선택하세요.`,
+          choices: [
+            { label: `고구려 원군 요청 · 광개토왕 출병 (금 ${costA} → ${capName} 정예 +${fmtTroops(eA)} · 병력 +${fmtTroops(tA)})`,
+              desc: `고구려 원군을 불러들여 ${capName} 정예 +${fmtTroops(eA)}명 · 병력 +${fmtTroops(tA)}명을 확보합니다 (국고 ${costA}).`,
+              apply: () => {
+                if (state.gold >= costA) {
+                  state.gold -= costA;
+                  if (cap) { cap.elite += eA; cap.troops += tA; }
+                  addLog(`[챌린지 이벤트] 고구려 원군 요청 — 광개토왕 출병으로 왜·가야 격퇴: ${capName} 정예 +${fmtTroops(eA)} · 병력 +${fmtTroops(tA)}`, 'hangang');
+                } else {
+                  if (cap) cap.elite += 8;
+                  addLog(`[챌린지 이벤트] 고구려 원군 요청 — 국고 부족으로 최소 원군만: ${capName} 정예 +${fmtTroops(8)}`, '');
+                }
+              } },
+            { label: `독자 수성 · 가야 중립 외교 (금 +60 · ${capName}·사벌주 방어 +5%)`,
+              desc: `가야와 중립 외교를 맺고 독자 수성에 나섭니다 — 국고 60과 ${capName}·사벌주 방어 +5%.`,
+              apply: () => {
+                state.gold += 60;
+                if (cap) raiseDef(cap, 5);
+                if (sab) raiseDef(sab, 5);
+                addLog(`[챌린지 이벤트] 독자 수성·가야 중립 외교 — 금 +60 · ${capName}·사벌주 방어 +5%`, 'good');
+              } }
+          ]
+        };
+      } }
   ],
   '5c_early': [
     { faction: 'goguryeo', turn: 4, mode: 'choice', targetId: 'khitan', title: '거란(비려) 북방 토벌 (395)', hint: '북방 거란을 정리할지, 부여·요동 방어를 다질지 결단!', skipIf: () => state.nodes.find(n => n.id === 'khitan')?.owner === 'goguryeo' },
@@ -7535,10 +7664,149 @@ const ERA_TRIGGERS = {
   '6c': [
     { faction: 'silla', turn: 6, mode: 'capture', targetId: 'ungjin', title: '관산성 결전 · 한강 굳히기 (554)', hint: '한강 수성 및 백제 압박 시 대승 스노우볼!' },
     { faction: 'silla', turn: 12, mode: 'choice', targetId: 'seorabeol', title: '진흥왕 순수비 건립 · 화랑 확충', hint: '대국 도약을 위해 정예 육성과 세수 중 하나를 선택!' },
-    { faction: 'baekje', turn: 6, mode: 'capture', targetId: 'hangang', title: '성왕 한강 탈환전 (551~554)', hint: '6턴까지 한강(위례)을 되찾으면 중흥 대보상!' },
-    { faction: 'baekje', turn: 12, mode: 'choice', targetId: 'sabi', title: '사비 중흥 · 남조 교역', hint: '국고를 키우거나 정예 싸울아비를 증강합니다.' },
-    { faction: 'goguryeo', turn: 6, mode: 'defend', targetId: 'ansi', title: '중원 대군 요동 압박 대비', hint: '안시성·요동성 방비 시 대첩 보너스!' },
-    { faction: 'goguryeo', turn: 12, mode: 'choice', targetId: 'pyongyang', title: '여제동맹 결단 · 남진 압박', hint: '백제와 손잡고 신라를 견제하거나 단독 방어선을 다집니다.' }
+    // 6세기 챌린지 4종 — 백제 2 (한강 수복과 신라의 기습 · 관산성 출정 성왕 전사 리스크) / 고구려 2 (한강 위기·돌궐 내습 · 평원왕 장안성·요동 정비)
+    { faction: 'baekje', turn: 6, mode: 'challenge', targetId: 'hangang', title: '한강 수복과 신라의 기습 (551~553)', hint: '한강을 되찾았다면 신라 배신에 대비 — 주력 재편 vs 남방 거점 경영!',
+      build: () => {
+        const cap = challengeOwnNode('sabi') || challengeCapital();
+        const un = challengeOwnNode('ungjin');
+        const hg = challengeNode('hangang');
+        const ownHg = !!(hg && hg.owner === state.player);
+        const capName = cap ? cap.name : '수도';
+        const costA = 40, eA = 20, dA = 5;
+        return {
+          desc: (ownHg
+            ? '성왕이 한강(위례)을 되찾았습니다! 그러나 신라 진흥왕이 배신하고 한강을 독차지할 조짐입니다.'
+            : '성왕이 신라와 함께 한강 수복에 나섰지만 신라 진흥왕이 한강을 독차지할 조짐입니다.')
+            + ' 신라의 기습에 대비해 주력을 재편성할지, 동맹을 유지하며 남방 거점을 경영할지 선택하세요.',
+          choices: [
+            { label: `신라 배신 대비 · 주력 재편 (금 ${costA} → ${capName} 정예 +${fmtTroops(eA)} · 웅진성 방어 +${dA}%)`,
+              desc: `국고 ${costA}를 들여 주력을 재편성합니다 — ${capName} 정예 +${fmtTroops(eA)}명 · 웅진성 방어 +${dA}%.`,
+              apply: () => {
+                if (state.gold >= costA) {
+                  state.gold -= costA;
+                  if (cap) cap.elite += eA;
+                  if (un) raiseDef(un, dA);
+                  addLog(`[챌린지 이벤트] 신라 배신 대비 주력 재편 — 금 ${costA}로 ${capName} 정예 +${fmtTroops(eA)} · 웅진성 방어 +${dA}%`, 'hangang');
+                } else {
+                  if (cap) cap.elite += 8;
+                  addLog(`[챌린지 이벤트] 신라 배신 대비 주력 재편 — 국고 부족으로 최소 정비만: ${capName} 정예 +${fmtTroops(8)}`, '');
+                }
+              } },
+            { label: `동맹 유지 · 남방 거점 경영 (금 +60 · ${capName} 세수 +2)`,
+              desc: `신라와 동맹을 유지하며 남방 거점을 경영해 국고 60과 ${capName} 세수 +2를 얻습니다.`,
+              apply: () => {
+                state.gold += 60;
+                if (cap) cap.income += 2;
+                addLog(`[챌린지 이벤트] 동맹 유지·남방 거점 경영 — 금 +60 · ${capName} 세수 +2`, 'good');
+              } }
+          ]
+        };
+      } },
+    { faction: 'baekje', turn: 12, mode: 'challenge', targetId: 'ungjin', title: '관산성 출정 · 성왕 전사 리스크 (554)', hint: '웅진성·사비성 병력 600+ 또는 방어 25+ 확보 시 출정 대승! 준비 없이 출정하면 성왕 전사 참패!',
+      build: () => {
+        const cap = challengeOwnNode('sabi') || challengeCapital();
+        const un = challengeOwnNode('ungjin');
+        const capName = cap ? cap.name : '수도';
+        const readyAt = n => !!(n && ((n.troops + n.elite) >= 120 || (n.defBonus || 0) >= 25));
+        const ready = readyAt(un) || readyAt(cap);
+        const gainG = 110, gainE = 30, lossG = 40, lossT = 20;
+        return {
+          desc: ready
+            ? `성왕이 관산성 탈환에 나설 채비를 마쳤습니다 — 웅진성·사비성 방비가 충분해 출정하면 대승이 기대됩니다! (대승 시 금 +${gainG} · ${capName} 정예 +${fmtTroops(gainE)})`
+            : `성왕이 관산성 탈환을 서두르고 있습니다. 다만 웅진성·사비성 병력 600+·방어 25%에 못 미쳐 — 준비 없이 출정하면 성왕이 전사하는 참패(금 -${lossG} · 병력 -${fmtTroops(lossT)})를 당할 수 있습니다.`,
+          choices: [
+            { label: ready
+                ? `관산성 출정 · 성왕 친정 (준비 충분 → 대승: 금 +${gainG} · 정예 +${fmtTroops(gainE)})`
+                : `관산성 출정 · 성왕 친정 (준비 미달 → 참패: 금 -${lossG} · 병력 -${fmtTroops(lossT)})`,
+              desc: ready
+                ? `웅진성·사비성에 축적한 병력으로 관산성을 칩니다 — 금 +${gainG} · ${capName} 정예 +${fmtTroops(gainE)}.`
+                : `병력이 충분치 않습니다. 출정하면 성왕이 전사하고 금 ${lossG}·병력 ${fmtTroops(lossT)}을 잃습니다.`,
+              apply: () => {
+                if (ready) {
+                  state.gold += gainG;
+                  if (cap) cap.elite += gainE;
+                  addLog(`[챌린지 이벤트] 관산성 출정 대승! 성왕 친정으로 관산성을 탈환 — 금 +${gainG} · ${capName} 정예 +${fmtTroops(gainE)}`, 'hangang');
+                } else {
+                  state.gold = Math.max(0, state.gold - lossG);
+                  if (cap) cap.troops = Math.max(15, cap.troops - lossT);
+                  addLog(`[챌린지 이벤트] 관산성 참패 — 성왕 전사! 준비 부족으로 금 -${lossG} · ${capName} 병력 -${fmtTroops(lossT)}`, 'bad');
+                }
+              } },
+            { label: `출정 보류 · 사비 중흥 (금 +60 · ${capName} 방어 +4%)`,
+              desc: `출정을 보류하고 사비 중흥에 힘씁니다 — 국고 60과 ${capName} 방어 +4%.`,
+              apply: () => {
+                state.gold += 60;
+                if (cap) raiseDef(cap, 4);
+                addLog(`[챌린지 이벤트] 관산성 출정 보류·사비 중흥 — 금 +60 · ${capName} 방어 +4%`, 'good');
+              } }
+          ]
+        };
+      } },
+    { faction: 'goguryeo', turn: 6, mode: 'challenge', targetId: 'hangang', title: '한강 위기 · 돌궐 내습 (551)', hint: '한강을 내주고 북방 돌궐·북제·북주 압박 — 남하 압박 재개 vs 북방 고수!',
+      build: () => {
+        const cap = challengeOwnNode('pyongyang') || challengeCapital();
+        const capName = cap ? cap.name : '수도';
+        const north = ['gungnae', 'jolbon', 'ansi', 'liaodong', 'hyeondo'].map(id => challengeOwnNode(id)).filter(Boolean);
+        const costA = 35, eA = 25, tA = 15, dA = 5;
+        return {
+          desc: '백제·신라 연합에 한강 유역을 내주고, 북방에서는 돌궐과 북제·북주가 국경을 압박합니다. 남하 압박에 주력을 쏟을지, 북방 방어선을 다질지 선택하세요.',
+          choices: [
+            { label: `남하 압박 · 한강 재탈환 준비 (금 ${costA} → ${capName} 정예 +${fmtTroops(eA)} · 병력 +${fmtTroops(tA)})`,
+              desc: `국고 ${costA}를 들여 남진 주력을 정비합니다 — ${capName} 정예 +${fmtTroops(eA)}명 · 병력 +${fmtTroops(tA)}명.`,
+              apply: () => {
+                if (state.gold >= costA) {
+                  state.gold -= costA;
+                  if (cap) { cap.elite += eA; cap.troops += tA; }
+                  addLog(`[챌린지 이벤트] 남하 압박·한강 재탈환 준비 — 금 ${costA}로 ${capName} 정예 +${fmtTroops(eA)} · 병력 +${fmtTroops(tA)}`, 'hangang');
+                } else {
+                  if (cap) cap.elite += 8;
+                  addLog(`[챌린지 이벤트] 남하 압박·한강 재탈환 준비 — 국고 부족으로 최소 정비만: ${capName} 정예 +${fmtTroops(8)}`, '');
+                }
+              } },
+            { label: `북방 고수 · 돌궐·북제 견제 (금 +55 · 북방 거점 방어 +${dA}%)`,
+              desc: `북방 국경을 고수하며 돌궐·북제·북주를 견제합니다 — 국고 55와 북방 거점(국내성·졸본·안시성·요동성·현도성) 방어 +5%.`,
+              apply: () => {
+                state.gold += 55;
+                north.forEach(nd => raiseDef(nd, dA));
+                addLog(`[챌린지 이벤트] 북방 고수·돌궐·북제 견제 — 금 +55 · 북방 ${north.length}거점 방어 +${dA}%`, 'good');
+              } }
+          ]
+        };
+      } },
+    { faction: 'goguryeo', turn: 12, mode: 'challenge', targetId: 'pyongyang', title: '평원왕 내치 회복 · 장안성·요동 정비 (552~559)', hint: '장안성 축조·요동 방어선 정비 vs 둔전 확대·조세 징발!',
+      build: () => {
+        const cap = challengeOwnNode('pyongyang') || challengeCapital();
+        const capName = cap ? cap.name : '수도';
+        const ld = challengeOwnNode('liaodong');
+        const an = challengeOwnNode('ansi');
+        const costA = 45, dA = 8, dL = 5;
+        return {
+          desc: '평원왕이 즉위해 내치 회복에 나섰습니다. 평양 장안성과 요동 방어선을 정비할지(금 45), 둔전 확대와 조세 징발로 전비를 조달할지(금 +70) 선택하세요.',
+          choices: [
+            { label: `장안성 축조 · 요동 방어선 정비 (금 ${costA} → ${capName} 방어 +${dA}% · 요동성·안시성 방어 +${dL}%)`,
+              desc: `국고 ${costA}를 들여 ${capName} 방어 +${dA}% · 요동성·안시성 방어 +${dL}%를 쌓습니다.`,
+              apply: () => {
+                if (state.gold >= costA) {
+                  state.gold -= costA;
+                  if (cap) raiseDef(cap, dA);
+                  if (ld) raiseDef(ld, dL);
+                  if (an) raiseDef(an, dL);
+                  addLog(`[챌린지 이벤트] 장안성 축조·요동 방어선 정비 — 금 ${costA}로 ${capName} 방어 +${dA}% · 요동성·안시성 방어 +${dL}%`, 'hangang');
+                } else {
+                  if (cap) raiseDef(cap, 3);
+                  addLog(`[챌린지 이벤트] 장안성 축조·요동 방어선 정비 — 국고 부족으로 축성 최소만: ${capName} 방어 +3%`, '');
+                }
+              } },
+            { label: `둔전 확대 · 조세 징발 (금 +70 · ${capName} 세수 +2)`,
+              desc: `둔전을 넓히고 조세를 징발해 국고 70과 ${capName} 세수 +2를 얻습니다.`,
+              apply: () => {
+                state.gold += 70;
+                if (cap) cap.income += 2;
+                addLog(`[챌린지 이벤트] 둔전 확대·조세 징발 — 금 +70 · ${capName} 세수 +2`, 'good');
+              } }
+          ]
+        };
+      } }
   ]
 };
 
@@ -8672,6 +8940,12 @@ function endTurn() {
           }
         }
       ], { priority: 'quest' });
+    } else if (trig.mode === 'challenge') {
+      // v9.8d (59차 패치): 4·6세기 챌린지 이벤트 8종 — 선택지·효과를 그 시점 상태로 build() 에서 만들고 priority:'quest' 대기열 규약으로 띄운다
+      const pack = (typeof trig.build === 'function') ? trig.build() : null;
+      if (pack && pack.choices && pack.choices.length) {
+        showPoliticalEvent(`🏛️ 챌린지 이벤트: ${trig.title}`, pack.desc, pack.choices, { priority: 'quest' });
+      }
     } else {
       const prepared = tNode && tNode.owner === state.player && (tNode.troops + tNode.elite >= 120 || tNode.defBonus >= 25);
       showPoliticalEvent(`🛡️ 퀘스트: ${trig.title}`,
@@ -10190,9 +10464,17 @@ function endTurn() {
   }
 
   // Revival movement ticks on player-held enemy capitals (heavier threat!)
+  // v9.8d (59차 패치): 먼저 1턴 차감 → 남은 턴이 0이면 봉기 없이 종식 처리(남은 0턴 봉기 방지) · 남은 턴수와 실제 남은 턴을 1:1로 맞춘다
   for (const n of state.nodes) {
     if (n.owner === state.player && n.revivalTurns > 0) {
       n.revivalTurns -= 1;
+      if (n.revivalTurns <= 0) {
+        n.revivalTurns = 0;
+        const rfEnd = n.revivalFaction ? getFactionDisplay(n.revivalFaction) : '옛 세력';
+        n.revivalFaction = null;
+        addLog(`[부흥운동 종식] ${n.name} — ${rfEnd} 유민의 부흥운동이 기한을 채우고 진정되었습니다.`, 'good');
+        continue;
+      }
       if (Math.random() < 0.45) {
         const rfName = getFactionDisplay(n.revivalFaction);
         showPoliticalEvent(`${n.name} ${rfName} 부흥운동 봉기! (남은 ${n.revivalTurns}턴)`,
@@ -10205,7 +10487,12 @@ function endTurn() {
               if (n.troops + n.elite >= 35) {
                 n.troops = Math.max(10, n.troops - 30);
                 n.revivalTurns = Math.max(0, n.revivalTurns - 2);
-                addLog(`[부흥운동 진압] ${n.name} 병력 -${fmtTroops(30)}, 남은 기간 ${n.revivalTurns}턴`, 'hangang');
+                if (n.revivalTurns <= 0) {
+                  n.revivalTurns = 0; n.revivalFaction = null;
+                  addLog(`[부흥운동 진압] ${n.name} 병력 -${fmtTroops(30)}, 부흥운동 종식 (남은 기간 0턴)`, 'hangang');
+                } else {
+                  addLog(`[부흥운동 진압] ${n.name} 병력 -${fmtTroops(30)}, 남은 기간 ${n.revivalTurns}턴`, 'hangang');
+                }
               } else {
                 n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp();   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
                 addLog(`[부흥 성공!] 수비 병력 부족으로 ${josa(n.name, '이/가')} ${josa(rfName, '으로/로')} 복귀했습니다!`, 'bad');
