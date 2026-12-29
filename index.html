@@ -5390,7 +5390,8 @@ function renderMap() {
 
 // ==== 국가별 국력(파워) 랭킹 (정보·퀘스트 탭 #faction-power-box) ====
 // 쉽이스포츠(Sheep Esports) 팀 파워 랭킹에서 영감 — 군사력 / 경제력 / 종합(총합) 3축.
-// · 군사력 = Σ 거점별 [(일반병 + 정예×1.6 + 특수×1.8) × (1 + 장수 무력/100) × (1 + 방어 보강/200)] × TROOP_SCALE(×5 표시 기준)
+// · 군사력(v9.8f 61차 패치) = Σ 거점별 [(일반병 + 정예×1.6 + 특수×1.8) × nodeDefGenMult(주장 무력 100% + 부장 무력 50% · 합산 상한 ×1.35 · 주장 방어 특성) × (1 + 방어 보강/200)] × TROOP_SCALE(×5 표시 기준)
+//   — v9.6~v9.8e까지는 주장 무력만(1 + 주장 무력/100, 상한·부장·특성 누락) 셌다. 실제 방어 전투(executeBattle · launchAttackFromTo · chooseAttackTarget · aiDefEst)와 같은 nodeDefGenMult로 통일해 플레이어·AI 세력 모두 같은 기준으로 계산한다.
 // · 경제력 = 실질 세수(세수 합계 × 세력 세수 배율, 한강 보유 시 +40금) × 10 + 거점 수 × 25 + 국고(플레이어 state.gold / AI state.aiGold)
 // · 종합 = 군사력 + 경제력, 종합 내림차순 1위~N위. 거점을 1개 이상 보유한(살아있는) 세력만 포함.
 // · v8.11: opts.excludeTreasury = true면 국고를 빼고 계산(반패권 연합 판정용 getAntiHegemonStatus가 사용 — 랭킹 표시·패권 판정은 기존 국고 포함 그대로)
@@ -5400,6 +5401,9 @@ const POWER_HANGANG_GOLD = 40;   // 한강 보유 시 게임 내 추가 세수(+
 const POWER_ELITE_MULT = 1.6;    // 정예 가중 (전투 공격 공식과 동일)
 const POWER_SPECIAL_MULT = 1.8;  // 특수병 가중 (전투 공격 공식과 동일)
 const POWER_DEF_DIV = 200;       // 성곽 방어 보강(%)의 절반을 가중
+// v9.8f (61차 패치): 랭킹 줄의 군사·경제 수치에만 붙는 title 툴팁 (화면에 산식 줄은 다시 두지 않는다 — .power-note 없음)
+const POWER_MIL_TITLE = '군사력 — 병력(정예×1.6·특수×1.8) × 주장·부장 배율(부장 무력 50% · 합산 상한 ×1.35 · 주장 방어 특성) × 성곽 보강(절반 가중) × 5';
+const POWER_ECO_TITLE = '경제력 — 실질 세수×10 + 거점×25 + 국고 (한강 보유 +40금)';
 
 function getFactionDisplay(fid) {
   if (fid === 'china') return state.chinaName || FACTIONS.china.name;
@@ -5430,7 +5434,8 @@ function computeFactionPowers(opts) {
       const troops = Math.max(0, Number(n.troops) || 0);
       const elite = Math.max(0, Number(n.elite) || 0);
       const special = Math.max(0, Number(n.special) || 0);
-      const genMult = (n.general && n.general.power) ? (1 + n.general.power / 100) : 1;
+      // v9.8f (61차 패치): 주장+부장 배치와 주장 방어 특성을 실제 방어 전투와 같은 배율로 반영 (부장 무력 50% · 합산 상한 ×1.35 · 부장 특성 제외)
+      const genMult = nodeDefGenMult(n);
       const defMult = 1 + Math.max(0, Number(n.defBonus) || 0) / POWER_DEF_DIV;
       milRaw += (troops + elite * POWER_ELITE_MULT + special * POWER_SPECIAL_MULT) * genMult * defMult;
     });
@@ -5614,11 +5619,11 @@ function renderFactionPowerBox() {
       + `<div class="power-line1"><span class="power-name"><i class="power-dot" style="background:${r.color};"></i>${r.name}${r.isPlayer ? '<span class="power-me">나</span>' : ''}</span>`
       + `<span class="power-total" title="${deltaTitle}">${fmtPowerScore(r.total)}${deltaHtml}</span></div>`
       + `<div class="power-bar"><div class="power-bar-fill" style="width:${pct}%;background:${r.color};"></div></div>`
-      + `<div class="power-sub"><span>⚔ 군사 <b>${fmtPowerScore(r.military)}</b></span><span>💰 경제 <b>${fmtPowerScore(r.economy)}</b></span></div>`
+      + `<div class="power-sub"><span title="${POWER_MIL_TITLE}">⚔ 군사 <b>${fmtPowerScore(r.military)}</b></span><span title="${POWER_ECO_TITLE}">💰 경제 <b>${fmtPowerScore(r.economy)}</b></span></div>`
       + `</div></div>`;
   }).join('');
   box.innerHTML = `<div class="power-head"><span class="power-head-title">📊 국가별 파워 랭킹</span><span class="power-head-sub">${headSub}</span></div>`
-    + `<div class="power-list">${rowsHtml}</div>`;   // v9.7e (51차 패치): 랭킹 아래 산식 안내줄(.power-note) 삭제
+    + `<div class="power-list">${rowsHtml}</div>`;   // v9.7e (51차 패치): 랭킹 아래 산식 안내줄(.power-note) 삭제 (v9.8f: 산식 줄 대신 각 수치 title 툴팁)
 }
 
 // v8.9 UI 정리: 정보·퀘스트 [📊 파워] 소탭 맨 아래 '🏛️ 대업·내정 현황' 요약 줄은 상단 바·대업 탭과 완전 중복이라 화면에서 삭제
