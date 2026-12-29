@@ -529,6 +529,19 @@ svg.tk-fx-layer text {
 .proj-meta { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
 .proj-go { width: 100%; margin-top: 8px; min-height: 42px; font-size: 0.84rem; }
 .proj-card .proj-go[disabled] { opacity: 0.45; }
+/* v9.8e (60차 패치): 태학 강학 — 국가 전략 투자 박스 (국가 대업 탭 건설 대업 목록 아래) */
+.proj-lecture-box {
+  background: #29221c; border: 1px solid #4a3c26; border-left: 3px solid #e8c06a;
+  border-radius: 8px; padding: 9px 10px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;
+}
+.proj-lecture-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
+.proj-lecture-title { font-weight: 800; font-size: 0.86rem; color: #f2d18b; }
+.proj-lecture-status { font-size: 0.68rem; font-weight: 700; color: #d6a449; }
+.proj-lecture-desc { font-size: 0.72rem; line-height: 1.4; color: #e8dfd1; word-break: keep-all; }
+.proj-lecture-now { font-size: 0.7rem; line-height: 1.35; color: #c9b27c; word-break: keep-all; }
+.proj-lecture-reason { font-size: 0.67rem; color: var(--muted); }
+.proj-lecture-box .btn { width: 100%; margin-top: 3px; min-height: 42px; font-size: 0.82rem; }
+.proj-lecture-box .btn[disabled] { opacity: 0.5; }
 #act-end-turn { width: 100%; margin-top: 10px; }
 .tk-desc {
   /* v8.3 ①: 평소엔 한 줄(34px) + 말줄임, 탭하면(is-open) 전체 설명 펼침 */
@@ -1675,6 +1688,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
             <div id="project-list" class="proj-list"></div>
             <div class="proj-section-head" id="project-build-head"><span class="proj-section-title">🏗️ 건설 대업</span><span class="proj-section-sub"><b id="project-build-count">0/2</b> · 분기와 별개로 최대 2개 완공</span></div>
             <div id="project-build-list" class="proj-list"></div>
+            <!-- v9.8e (60차 패치): 태학 강학 — 국가 전략 투자 (태학 완공 시 표시 · 금 70 · 3턴 지속 · 4턴 쿨다운) -->
+            <div id="taehak-lecture-box" class="proj-lecture-box" aria-live="polite" style="display:none;"></div>
           </div>
           <div id="project-sub-panel-policy" class="hidden">
             <div id="policy-status-box" class="info-card" style="border-left-color:#d6a449;"></div>
@@ -2493,8 +2508,40 @@ const TAEHAK_RECRUIT_FLOOR = 20;        // 일반 징병 최저 비용 (금) —
 const TAEHAK_ELITE_FLOOR = 35;          // 정예 모집 최저 비용 (금) — mil_2 B 정예 편제 중복 할인 하한 (예: 55→47→37)
 const TAEHAK_TAX_BONUS = 15;            // 턴당 세수 +15금 (매 턴 국고, 고정)
 const TAEHAK_PROMOTE_NODES = 2;         // 매 턴 정예 승격 2곳 (정식 수도 + 최전선 거점 1곳)
+// ==== v9.8e (60차 패치): 태학 A안 2차 리워크 — 국가 전략 투자 「🏛️ 태학 강학」 (쿨다운 기반 능동 투자 + 성장 체감) ====
+//  · 기존 A안 패시브(징병·정예 -15% · 세수 +15 · 정예 승격 2곳)는 그대로 두고, 태학 완공 후 금을 투자해 3턴간 학풍을 진흥한다.
+//  · 지속 중: 매 턴 세수 +15 추가(기본 +15 → +30) · 매 턴 정예 승격 대상 2→4곳(수도 + 최전선 3곳) · 쿨다운 4턴(지속 3턴 + 1턴 간격) · AP 0
+const TAEHAK_LECTURE_COST = 70;         // 강학 투자 금 (AP 0)
+const TAEHAK_LECTURE_AP = 0;            // 행동력 소모 없음 (정책처럼 금만 투자)
+const TAEHAK_LECTURE_TURNS = 3;         // 학풍 진흥 지속 턴 (턴 종료 정산 3회)
+const TAEHAK_LECTURE_COOLDOWN = 4;      // 시행 후 4턴 쿨다운 (4턴마다 1회)
+const TAEHAK_LECTURE_TAX_BONUS = 15;    // 지속 중 매 턴 세수 +15 추가
+const TAEHAK_LECTURE_EXTRA_PROMOTE = 2; // 지속 중 정예 승격 대상 +2곳 (2→4곳)
 function taehakActive(fid) { return !!(state && (!fid || fid === state.player) && hasProj('taehak')); }   // 플레이어 본인 대업만
-// v9.6.10: 태학 설립 — 매 턴 정예 승격 2곳 선정: 정식 수도(상실 시 playerCapitalNode → 첫 거점) + 최전선 거점 1곳
+function taehakLectureActive() { return !!(state && hasProj('taehak') && (Number(state.taehakLectureTurns) || 0) > 0); }
+// 태학 강학 시행 가능 판정 — 빈 문자열이면 가능, 아니면 사유 (버튼 비활성·안내·실행 가드 공용)
+function taehakLectureBlockReason() {
+  if (!state) return '게임 없음';
+  if (typeof tkEndTourLocked === 'function' && tkEndTourLocked()) return '게임 종료 둘러보기';
+  if (!hasProj('taehak')) return '태학 완공 후 가능';
+  const turns = Number(state.taehakLectureTurns) || 0;
+  if (turns > 0) return `학풍 진흥 진행 중 (남은 ${turns}턴)`;
+  const cd = Number(state.taehakLectureCd) || 0;
+  if (cd > 0) return `강학 쿨다운 ${cd}턴`;
+  if ((Number(state.gold) || 0) < TAEHAK_LECTURE_COST) return `국고 부족 (금 ${TAEHAK_LECTURE_COST} 필요)`;
+  return '';
+}
+function taehakLectureStart() {
+  if (taehakLectureBlockReason()) return false;
+  state.gold -= TAEHAK_LECTURE_COST;
+  state.taehakLectureTurns = TAEHAK_LECTURE_TURNS;
+  state.taehakLectureCd = TAEHAK_LECTURE_COOLDOWN;
+  addLog(`[🏛️ 태학 강학] 국가 전략 투자 — 금 ${TAEHAK_LECTURE_COST} 투입 · ${TAEHAK_LECTURE_TURNS}턴간 학풍 진흥 (매 턴 세수 +${TAEHAK_LECTURE_TAX_BONUS} 추가 · 정예 승격 ${TAEHAK_PROMOTE_NODES + TAEHAK_LECTURE_EXTRA_PROMOTE}곳 · 쿨다운 ${TAEHAK_LECTURE_COOLDOWN}턴)`, 'good');
+  saveState();
+  render();
+  return true;
+}
+// v9.6.10: 태학 설립 — 매 턴 정예 승격 선정: 정식 수도(상실 시 playerCapitalNode → 첫 거점) + 최전선 거점 (기본 1곳 · 강학 중 3곳)
 //  · 최전선 거점 = 인접 적 거점이 있는 아군 성 중 정예 승격 여력(일반 > 25 · 정예 < 일반×0.65)이 있는 성 → 적이 많은 순 → 정예 비율이 낮은 순 → 성 id 순
 function taehakPromotionTargetIds() {
   if (!state || !hasProj('taehak')) return [];
@@ -2503,12 +2550,40 @@ function taehakPromotionTargetIds() {
   const capId = getFormalCapitalId(state.scenarioId, state.player);
   const cap = mine.find(n => n.id === capId) || playerCapitalNode() || mine[0];
   const ids = cap ? [cap.id] : [];
+  const want = TAEHAK_PROMOTE_NODES + (taehakLectureActive() ? TAEHAK_LECTURE_EXTRA_PROMOTE : 0);   // v9.8e: 강학 중 2→4곳
   const canPromote = (n) => n.troops > 25 && n.elite < Math.floor(n.troops * 0.65);
   const frontCands = mine.filter(n => n !== cap && retreatOnFrontline(n, state.player) && canPromote(n))
     .map(n => ({ n, foes: retreatAdjacentEnemies(n, state.player).length, ratio: (Number(n.elite) || 0) / Math.max(1, Number(n.troops) || 0) }))
     .sort((a, b) => (b.foes - a.foes) || (a.ratio - b.ratio) || (a.n.id < b.n.id ? -1 : (a.n.id > b.n.id ? 1 : 0)));
-  if (frontCands.length) ids.push(frontCands[0].n.id);
-  return ids.slice(0, TAEHAK_PROMOTE_NODES);
+  frontCands.slice(0, Math.max(0, want - ids.length)).forEach(c => ids.push(c.n.id));
+  return ids.slice(0, want);
+}
+// v9.8e: 태학 강학 상태 박스 — 국가 대업 탭(건설 대업 목록 아래)에 진행/쿨다운/이번 턴 승격 대상/시행 버튼을 표시
+function renderTaehakLectureBox() {
+  const box = document.getElementById('taehak-lecture-box');
+  if (!box || !state) return;
+  if (!hasProj('taehak')) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  const turns = Number(state.taehakLectureTurns) || 0;
+  const cd = Number(state.taehakLectureCd) || 0;
+  const reason = taehakLectureBlockReason();
+  const want = TAEHAK_PROMOTE_NODES + (turns > 0 ? TAEHAK_LECTURE_EXTRA_PROMOTE : 0);
+  const targets = taehakPromotionTargetIds().map(id => { const n = state.nodes.find(x => x.id === id); return n ? n.name : ''; }).filter(Boolean);
+  const statusTxt = turns > 0
+    ? `🔥 학풍 진흥 진행 중 — 남은 ${turns}턴 (세수 +${TAEHAK_TAX_BONUS + TAEHAK_LECTURE_TAX_BONUS} · 정예 승격 ${want}곳)`
+    : (cd > 0 ? `⏳ 강학 쿨다운 ${cd}턴` : `시행 가능 — ${TAEHAK_LECTURE_TURNS}턴간 세수 +${TAEHAK_LECTURE_TAX_BONUS} 추가 · 정예 승격 ${want}곳`);
+  const btnTxt = turns > 0 ? `🏛️ 학풍 진흥 중 (남은 ${turns}턴)` : (cd > 0 ? `🏛️ 태학 강학 쿨다운 ${cd}턴` : `🏛️ 태학 강학 시행 (금 ${TAEHAK_LECTURE_COST})`);
+  box.innerHTML = `<div class="proj-lecture-head"><span class="proj-lecture-title">🏛️ 태학 강학 — 국가 전략 투자</span><span class="proj-lecture-status" id="taehak-lecture-status">${statusTxt}</span></div>` +
+    `<div class="proj-lecture-desc">금 ${TAEHAK_LECTURE_COST} 투자 · AP ${TAEHAK_LECTURE_AP} · ${TAEHAK_LECTURE_TURNS}턴 지속 · 쿨다운 ${TAEHAK_LECTURE_COOLDOWN}턴 — 매 턴 세수 +${TAEHAK_LECTURE_TAX_BONUS} 추가 · 정예 승격 ${TAEHAK_PROMOTE_NODES}→${TAEHAK_PROMOTE_NODES + TAEHAK_LECTURE_EXTRA_PROMOTE}곳(수도 + 최전선 ${TAEHAK_LECTURE_EXTRA_PROMOTE + 1}곳)</div>` +
+    `<div class="proj-lecture-now" id="taehak-lecture-now">이번 턴 승격 대상: ${targets.length ? targets.join(' · ') : '없음'}</div>` +
+    `<div class="proj-lecture-reason" id="taehak-lecture-reason">${reason || '시행 가능 · 금 ' + TAEHAK_LECTURE_COST + ' · AP ' + TAEHAK_LECTURE_AP}</div>` +
+    `<button type="button" class="btn btn-gold" id="act-taehak-lecture" ${reason ? 'disabled' : ''}>${btnTxt}</button>`;
+  const btn = document.getElementById('act-taehak-lecture');
+  if (btn) btn.onclick = () => {
+    const why = taehakLectureBlockReason();
+    if (why) { addLog(`[🏛️ 태학 강학 불가] ${why}`, 'bad'); render(); return; }
+    taehakLectureStart();
+  };
 }
 function polRecruitCost(fid) {
   fid = polOf(fid);
@@ -3360,8 +3435,8 @@ const GREAT_PROJECTS = {
     // v8.4: 건설 대업(kind: 'build') — 분기 선택과 별개로 나라당 2개 모두 완공 가능
     // v9.6.10 (43차 패치): 태학 설립 리워크 (A안: 내정·양성형) — 공격 보정 제거 · 징병·정예 -15% · 턴당 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 1곳)
     { id: 'taehak', legacy: true, kind: 'build', name: '태학 설립', cost: 420, turns: 5,
-      desc: '유학·병법 인재 육성 → 징병·정예 모집 비용 -15%(최저 징병 금 20 · 정예 금 35) · 매 턴 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 거점 1곳)',
-      effect: '징병·정예 -15% · 세수 +15 · 정예 승격 2곳' },
+      desc: '유학·병법 인재 육성 → 징병·정예 모집 비용 -15%(최저 징병 금 20 · 정예 금 35) · 매 턴 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 거점 1곳) · 완공 후 [🏛️ 태학 강학] 국가 전략 투자(금 70 · 3턴 지속 · 4턴 쿨다운: 세수 +15 추가 · 정예 승격 4곳)',
+      effect: '징병·정예 -15% · 세수 +15 · 정예 승격 2곳 · 강학 투자(금 70 · 3턴·4턴 쿨다운)' },
     { id: 'stele', legacy: true, kind: 'build', name: '광개토왕릉비 건립', cost: 480, turns: 5,
       desc: '고구려 천하관 확립 → 육군(해로 제외) 공격력 +12%',
       effect: '육군 공격 +12%' },
@@ -3665,6 +3740,10 @@ function loadState() {
       ensureRaidState(parsed);      // v9.6.8: 소모 공격(타격 후 회군) 면역(raidCooldown) 없는 구 세이브 호환
       ensureRetreatState(parsed);   // v9.6.9: 거점 철수 쿨타임(retreatCooldown) 없는 구 세이브 호환
       ensureGeneralReserveState(parsed);   // v9.6.9: 예비 장수(generalReserve) 없는 구 세이브 호환
+      // v9.8e (60차 패치): 태학 강학(지속·쿨다운) 없는 구 세이브 호환 + 장수 배치 정합성(중복 배치 정리)
+      if (parsed.taehakLectureTurns === undefined) parsed.taehakLectureTurns = 0;
+      if (parsed.taehakLectureCd === undefined) parsed.taehakLectureCd = 0;
+      sanitizeGeneralAssignments(parsed.player, true, parsed);
       // 22차 패치(v8.12): 특수병은 플레이어 전용 현지 병종 — 비플레이어 거점에 남은 특수병은 0으로 정리(구 세이브에서 AI 함락·반란·부흥으로 넘어간 거점에 특수병이 남던 것 청소), 플레이어 거점은 숫자만 보정
       parsed.nodes.forEach(n => {
         n.special = (n.owner === parsed.player) ? Math.max(0, Number(n.special) || 0) : 0;
@@ -3825,14 +3904,7 @@ function activateNajeAlliance() {
 // v9.6.10 (43차 패치): 랜덤 장수 동명이인 방지 — 같은 세력이 현재 보유한 장수(배치된 주장·부장 + 예비 장수) 이름은 다시 뽑지 않는다
 function factionGeneralNames(facId) {
   const used = new Set();
-  if (!state || !Array.isArray(state.nodes)) return used;
-  state.nodes.forEach(n => {
-    if (n.owner !== facId) return;
-    if (n.general && n.general.name) used.add(n.general.name);
-    if (n.deputy && n.deputy.name) used.add(n.deputy.name);
-  });
-  const res = state.generalReserve && state.generalReserve[facId];
-  if (Array.isArray(res)) res.forEach(g => { if (g && g.name) used.add(g.name); });
+  generalSlotEntries(facId).forEach(e => { if (e.g && e.g.name) used.add(e.g.name); });
   return used;
 }
 function virtualGeneralCandidates(facId) {
@@ -3899,7 +3971,7 @@ function startNewGame(scenId, facId) {
     marriageSteps: { rite: false, marriageWait: -1, marriageDone: false, byoldo: false },
     kingApBonus: 0, northBoost: false, southDebuffTurns: 0,
     gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
-    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {},
+    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, taehakLectureTurns: 0, taehakLectureCd: 0,
     vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id,
     aiModes: { goguryeo: null, baekje: null, silla: null, china: null, yusong: null, gaya: null },
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
@@ -6196,7 +6268,7 @@ function render() {
         `<span class="gs-growth">${generalGrowthLine(sel.general, 'general')}</span>` +
         (gtChief ? `<span class="gs-trait">${gtChief}</span>` : '<span class="gs-trait gs-none">고유 특성 없음 — 주둔 공방만 반영</span>');
     } else {
-      gsChiefBodyEl.innerHTML = '<span class="gs-empty-txt">없음 — 장수 등용 시 주장으로 임명</span>';
+      gsChiefBodyEl.innerHTML = sel.deputy ? '<span class="gs-empty-txt">없음 — ⇄ 교대로 부장을 주장으로 승격 가능</span>' : '<span class="gs-empty-txt">없음 — 장수 등용 시 주장으로 임명</span>';
     }
     if (sel.deputy) {
       const grDep = generalGrowthInfo(sel.deputy);
@@ -6335,8 +6407,12 @@ function render() {
   genRecruitBtn.disabled = !isMine || state.ap < 1 || state.gold < 30 || genSlotFull || !genNamesLeft;
   const swapGenBtn = document.getElementById('act-swap-general');
   if (swapGenBtn) {
-    swapGenBtn.textContent = '⇄ 주장·부장 교대';
-    swapGenBtn.disabled = !isMine || (!sel.general && !sel.deputy);
+    // v9.8e: 교대 가드 — 주장만 있는 성은 주장 공석이 되므로 비활성 + 사유 표시 · 부장만 있으면 승격
+    const swapReason = swapGeneralBlockReason(sel, state.player);
+    const swapPromote = !sel.general && !!sel.deputy;
+    swapGenBtn.textContent = swapPromote ? '⇄ 부장 → 주장 승격' : '⇄ 주장·부장 교대';
+    swapGenBtn.disabled = !!swapReason;
+    swapGenBtn.setAttribute('data-sub', swapReason || (swapPromote ? '가능 · AP 0 · 부장을 주장으로 승격' : '가능 · AP 0 · 주장↔부장 자리 교대'));
   }
   // v9.7g (53차 패치): 🎖️ 장수 소탭 — 🐎 장수 파견 (AP 1 · 금 0) 불가 사유 부제 · 📋 우리 세력 장수 목록 (N명)
   const dispGenBtn = document.getElementById('act-dispatch-general');
@@ -6705,19 +6781,19 @@ function setRaidCooldown(nodeOrId, st) {
   if (id) s.raidCooldown[id] = s.turn + RAID_COOLDOWN_TURNS;
 }
 // ==== 41차 패치 (v9.6.9): 거점 철수(전략적 후퇴) — 플레이어·AI 완전 동일 규칙 ====
-//  · 이동: 남은 병력 일부만 인접 아군 성으로 — 일반 70% · 정예 60% · 특수 60% (30~40% 이탈 손실 — 공짜 수송 악용 방지)
+//  · 이동: 남은 병력 일부만 인접 아군 성으로 — 일반 75% · 정예 65% · 특수 65% (25~35% 이탈 손실 — 공짜 수송 악용 방지 · v9.8e 2차 보정: 70/60/60 → 75/65/65)
 //  · 철수한 성: 중립(neutral · 무주지) 처리 + 최소 수비(일반 10 = 표시 50명)만 남김. abandoned 표시 — 이후 점령해도 점령 보상·점령 직후 보호 없음
 //  · 사용 조건: 수도 불가 · 페널티 기간 불가(수도 상실 · 화친 파기 · 철수 재사용 쿨타임 3턴 · 점령 직후 보호 · 직전 턴 피격 혼란) · 인접 아군 성 있음 · AP 1
 //  · 장수: 도착 성 빈 슬롯 → 다른 아군 성 빈 슬롯 → 예비 장수(state.generalReserve[fid]) 순으로 안전 보존
-const RETREAT_RETURN_NORMAL = 0.70;     // 일반병 이동 비율
-const RETREAT_RETURN_ELITE = 0.60;      // 정예 이동 비율
-const RETREAT_RETURN_SPECIAL = 0.60;    // 특수병 이동 비율
+const RETREAT_RETURN_NORMAL = 0.75;     // 일반병 이동 비율 (v9.8e: 0.70 → 0.75)
+const RETREAT_RETURN_ELITE = 0.65;      // 정예 이동 비율 (v9.8e: 0.60 → 0.65)
+const RETREAT_RETURN_SPECIAL = 0.65;    // 특수병 이동 비율 (v9.8e: 0.60 → 0.65)
 const RETREAT_COOLDOWN_TURNS = 3;       // 철수 1회 사용 후 3턴간 추가 철수 불가
 const RETREAT_AP_COST = 1;              // 실행 시 AP 1 소모
 const RETREAT_MIN_GARRISON = 10;        // 철수한 성에 남는 최소 수비 (내부 10 = 표시 50명)
 const RETREAT_AI_ENABLED = true;        // AI 거점 철수 사용 — v9.6.9
 const RETREAT_AI_MIN_NODES = 4;         // AI는 보유 거점 4곳 이상일 때만 철수
-const RETREAT_AI_THREAT_MULT = 1.8;     // v9.6.10 (43차): 인접 적 최대 예상 공격력 ≥ 이 성 예상 방어력 × 1.8 일 때만 (1.6→1.8 상향 — 수성 불가능)
+const RETREAT_AI_THREAT_MULT = 2.0;     // v9.8e (60차): 인접 적 최대 예상 공격력 ≥ 이 성 예상 방어력 × 2.0 일 때만 (v9.6.10 1.8 → 2.0 상향 — AI 철수 very_hard 빈도 추가 완화)
 const RETREAT_FRONTLINE_ONLY = true;    // v9.6.10 (43차): 인접 적 거점이 1개 이상 있는 전선 성만 거점 철수 가능 (후방 성 싼 수송 악용 방지 · 플레이어·AI 공용)
 const RETREAT_AI_MIN_TROOPS = 30;       // AI 안전장치: 남길 병력(일반+정예)이 이보다 적으면 버릴 가치도 적다
 const RETREAT_AI_MAX_PER_TURN = 1;      // AI 세력당 턴당 거점 철수 최대 1회
@@ -6819,6 +6895,85 @@ function deployReservedGenerals(fid) {
   if (!list.length) delete state.generalReserve[fid];
   return moved;
 }
+// ==== v9.8e (60차 패치): 장수 가드 — 주장 공석/부장 승격 · 중복 배치 정리 · 파견/교대 가드 ====
+// ① 주장 슬롯이 비고 부장만 남은 성 → 부장을 주장으로 자동 승격 (공석 방치로 인한 공·방·특성 손실 방지)
+function promoteDeputyToChief(node) {
+  if (!node || node.general || !node.deputy) return false;
+  node.general = node.deputy;
+  node.deputy = null;
+  return true;
+}
+function promoteLoneDeputies(fid, silent) {
+  const fidUse = fid || (state && state.player);
+  if (!state || !Array.isArray(state.nodes) || !fidUse) return 0;
+  const promoted = [];
+  state.nodes.forEach(n => {
+    if (n.owner !== fidUse || n.general || !n.deputy) return;
+    const nm = n.deputy.name || '이름 없음';
+    if (promoteDeputyToChief(n)) promoted.push(`${n.name} ${nm}`);
+  });
+  if (promoted.length && silent !== true) addLog(`[🛡️→⚔️ 부장 승격] ${getFactionDisplay(fidUse)} — 주장 공석 ${promoted.length}곳의 부장을 주장으로 승격: ${promoted.join(' · ')}`, fidUse === state.player ? 'good' : '');
+  return promoted.length;
+}
+// ② 세력 내 장수 슬롯 목록(배치된 주장·부장 + 예비) — 중복 검사·동명이인 방지 공용
+function generalSlotEntries(fid, st) {
+  const s = st || state;
+  const out = [];
+  if (!s || !Array.isArray(s.nodes) || !fid) return out;
+  s.nodes.forEach(n => {
+    if (n.owner !== fid) return;
+    if (n.general) out.push({ kind: 'general', node: n, g: n.general });
+    if (n.deputy) out.push({ kind: 'deputy', node: n, g: n.deputy });
+  });
+  const res = s.generalReserve && s.generalReserve[fid];
+  if (Array.isArray(res)) res.forEach((g, i) => { if (g) out.push({ kind: 'reserve', node: null, g, reserveIdx: i }); });
+  return out;
+}
+// 같은 세력 안에 같은 장수(같은 객체 또는 같은 이름)가 몇 번째 칸에 있는지
+function generalOccurrences(fid, g) {
+  if (!g) return 0;
+  let cnt = 0;
+  generalSlotEntries(fid).forEach(e => { if (e.g === g || (g.name && e.g.name === g.name)) cnt += 1; });
+  return cnt;
+}
+// ③ 중복 배치 정리 — 주장 슬롯을 우선 보존 하고 중복된 같은 장수(이름 포함)를 비운다. 정리된 수 반환
+function sanitizeGeneralAssignments(fid, silent, st) {
+  const s = st || state;
+  if (!s || !Array.isArray(s.nodes) || !fid) return 0;
+  const seenObj = new Set(), seenName = new Set();
+  let removed = 0;
+  const take = (g) => {
+    if (!g) return false;
+    const nm = g.name || '';
+    if (seenObj.has(g) || (nm && seenName.has(nm))) return false;
+    seenObj.add(g);
+    if (nm) seenName.add(nm);
+    return true;
+  };
+  s.nodes.forEach(n => {
+    if (n.owner !== fid) return;
+    if (n.general && !take(n.general)) { n.general = null; removed += 1; }
+    if (n.deputy && !take(n.deputy)) { n.deputy = null; removed += 1; }
+  });
+  const res = s.generalReserve && s.generalReserve[fid];
+  if (Array.isArray(res)) {
+    const kept = [];
+    res.forEach(g => { if (g && take(g)) kept.push(g); else if (g) removed += 1; });
+    if (kept.length) s.generalReserve[fid] = kept; else delete s.generalReserve[fid];
+  }
+  if (removed > 0 && silent !== true && s === state) addLog(`[🛡️ 장수 중복 정리] ${getFactionDisplay(fid)} — 중복 배치 장수 ${removed}명 정리 (주장 슬롯 우선 보존)`, '');
+  return removed;
+}
+// ④ ⇄ 주장·부장 교대 가드 — 주장만 있는 성을 교대하면 주장 공석(부장만 남음)이 되므로 불가 · 부장만 있으면 승격 가능
+function swapGeneralBlockReason(node, factionId) {
+  const fid = factionId || (state && state.player);
+  if (!state || !node) return '거점 없음';
+  if (node.owner !== fid) return '아군 거점 아님';
+  if (tkEndTourLocked()) return '게임 종료 둘러보기';
+  if (!node.general && !node.deputy) return '교대할 장수 없음';
+  if (node.general && !node.deputy) return '부장 없음 — 주장 공석이 되므로 교대 불가';
+  return '';
+}
 // 거점 철수 실행 — 플레이어·AI 공용 (상태만 바꾸고 로그를 남긴다 · 렌더·저장은 호출부에서). 실패 시 null
 function performRetreat(node, dest, factionId) {
   if (!state || !node || !dest) return null;
@@ -6836,7 +6991,7 @@ function performRetreat(node, dest, factionId) {
   const lostN = totalN - moveN, lostE = totalE - moveE, lostS = totalS - moveS;
   const fromName = node.name, destName = dest.name;
   const seaEdge = getAdjacent(node.id).some(e => e.id === dest.id && e.sea);
-  // ① 병력 이동 — 이탈 30~40%는 소실 (공짜 수송 악용 방지)
+  // ① 병력 이동 — 이탈 25~35%는 소실 (공짜 수송 악용 방지)
   dest.troops = (Number(dest.troops) || 0) + moveN;
   dest.elite = (Number(dest.elite) || 0) + moveE;
   dest.special = (Number(dest.special) || 0) + moveS;
@@ -8054,6 +8209,7 @@ function performDispatchGeneral(node, source, destNode, factionId) {
   if (!destPick) return false;
   const slot = destPick.slot;
   const g = source.g;
+  if (generalOccurrences(fid, g) !== 1) return false;   // v9.8e: 파견 가드 — 같은 장수가 두 곳 이상(중복 배치)이면 파견 거부
   if (source.from === 'general') {
     if (node.general !== g) return false;
     node.general = null;
@@ -8095,7 +8251,7 @@ function openGeneralDispatchModal() {
     const traitTxt = tr ? ` · ${tr.icon} ${tr.name}` : ' · 고유 특성 없음';
     return {
       label: `${srcIcon} ${g.name} → ${c.dest.name} ${destIcon} ${generalSlotRoleLabel(c.slot)}`,
-      desc: `${fromTxt} · ${statTxt}${traitTxt} · 승전 누적 +${gr.gained}% · ${c.sea ? '해로 연결 · ' : ''}도착 성 빈 슬롯: ${destIcon} ${generalSlotRoleLabel(c.slot)} (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD})`,
+      desc: `${fromTxt} · ${statTxt}${traitTxt} · 승전 누적 +${gr.gained}% · ${c.sea ? '해로 연결 · ' : ''}도착 성 빈 슬롯: ${destIcon} ${generalSlotRoleLabel(c.slot)} (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD})` + (c.source.from === 'general' && node.deputy ? ` · 출발 성에는 부장 ${node.deputy.name}만 남습니다(🎖️ ⇄ 부장 → 주장 승격 가능)` : ''),
       apply: () => { performDispatchGeneral(node, c.source, c.dest, state.player); }
     };
   });
@@ -8454,17 +8610,26 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
           desc: `${josa(capGen.name, '을/를')} 즉시 구출해 ${josa(from.name, '으로/로')} 복귀시킵니다.`,
           apply: () => {
             if (state.gold >= 55) {
-              state.gold -= 55; from.general = capGen;
+              state.gold -= 55;
+              if (!placeGeneralInNode(from, capGen)) {   // v9.8e: 주장 슬롯 우선 복귀 (빈 슬롯 없으면 예비로)
+                ensureGeneralReserveState(state);
+                if (!Array.isArray(state.generalReserve[state.player])) state.generalReserve[state.player] = [];
+                state.generalReserve[state.player].push(capGen);
+              }
               addLog(`[포로 석방] 금 55를 지급해 ${capGen.name} 장수를 되찾았습니다!`, 'good');
             } else {
               addLog(`[포로 상실] 국고 부족으로 ${josa(capGen.name, '을/를')} 구출하지 못했습니다.`, 'bad');
+              if (promoteDeputyToChief(from)) addLog(`[🛡️→⚔️ 부장 승격] ${from.name} — 주장 공석으로 부장 ${from.general.name} 승격`, 'good');   // v9.8e
             }
           }
         },
         {
           label: '냉정히 포기 (국고 보존)',
           desc: '몸값을 내지 않고 새 장수 등용을 준비합니다.',
-          apply: () => addLog(`[장수 상실] ${josa(capGen.name, '이/가')} 포로로 남았습니다.`, 'bad')
+          apply: () => {
+            addLog(`[장수 상실] ${josa(capGen.name, '이/가')} 포로로 남았습니다.`, 'bad');
+            if (promoteDeputyToChief(from)) addLog(`[🛡️→⚔️ 부장 승격] ${from.name} — 주장 공석으로 부장 ${from.general.name} 승격`, 'good');   // v9.8e
+          }
         }
       ], { modal: true });
     }
@@ -8701,6 +8866,7 @@ function endTurn() {
   ensureRetreatState(state);
   Object.keys(state.retreatCooldown).forEach(fid => { if (!(Number(state.retreatCooldown[fid]) > state.turn)) delete state.retreatCooldown[fid]; });
   ensureGeneralReserveState(state);
+  sanitizeGeneralAssignments(state.player, false);   // v9.8e (60차): 장수 가드 — 중복 배치 정리 (주장 슬롯 우선 보존)
   Object.keys(state.generalReserve).forEach(fid => { deployReservedGenerals(fid); });
   state.lastAttackedIds = [];
   state.lastTurnAlerts = [];
@@ -8742,6 +8908,7 @@ function endTurn() {
   if (hasProj('buddhism')) projGold += 45;
   if (hasProj('cheomseongdae')) projGold += 35;
   if (hasProj('taehak')) projGold += TAEHAK_TAX_BONUS;   // v9.6.10: 태학 설립 — 매 턴 세수 +15 (고정 · 수도 상실·세제 배율 밖)
+  if (hasProj('taehak') && taehakLectureActive()) projGold += TAEHAK_LECTURE_TAX_BONUS;   // v9.8e: 태학 강학 — 학풍 진흥 중 매 턴 세수 +15 추가 (기본 +15 → +30)
   // v9.8b (57차): 6세기 전용 대업 — 매 턴 국고
   if (hasProj('gog6c_hangang_retake') && playerHasHg) projGold += 25;   // 고구려: 한강 유역 탈환 — 한강 보유 시 +25
   if (hasProj('baek6c_hangang_restore') && playerHasHg) projGold += 25;   // 백제: 한강 수복 — 한강 보유 시 +25
@@ -9025,6 +9192,12 @@ function endTurn() {
     }
   });
   if (taehakPromoted.length) addLog(`[🏛️ 태학] 인재 양성 — ${taehakPromoted.join(' · ')} 정예 승격 (+${fmtTroops(3)}명씩)`, 'good');
+  // v9.8e (60차): 태학 강학 지속·쿨다운 감소 — 이번 턴 정산(세수 +15 추가)·정예 승격(2→4곳)에 반영된 뒤 감소
+  if ((state.taehakLectureCd || 0) > 0) state.taehakLectureCd = Math.max(0, state.taehakLectureCd - 1);
+  if ((state.taehakLectureTurns || 0) > 0) {
+    state.taehakLectureTurns = Math.max(0, state.taehakLectureTurns - 1);
+    if (state.taehakLectureTurns === 0) addLog(`[🏛️ 태학 강학 종료] 학풍 진흥 기간 종료 — 다음 강학까지 ${state.taehakLectureCd || 0}턴`, '');
+  }
 
   if (state.warchestCooldown > 0) state.warchestCooldown -= 1;
   if (state.famineCooldown > 0) state.famineCooldown -= 1;
@@ -10688,10 +10861,17 @@ document.getElementById('act-general').onclick = () => {
   el.onclick = () => {
     const n = state.nodes.find(x => x.id === state.selectedNodeId);
     if (!n || n.owner !== state.player) return;
+    const why = swapGeneralBlockReason(n, state.player);   // v9.8e: 주장 공석 방지 가드
+    if (why) {
+      if (n.owner === state.player) addLog(`[⇄ 주장·부장 교대 불가] ${n.name} — ${why}`, '');
+      render();
+      return;
+    }
     const g = n.general || null, d = n.deputy || null;
     if (!g && !d) return;
     n.general = d; n.deputy = g;
-    addLog(`[⇄ 주장·부장 교대] ${n.name} — ⚔️ 주장 ${n.general ? `${n.general.name} (+${n.general.power}%)` : '없음'} · 🛡️ 부장 ${n.deputy ? `${n.deputy.name} (방어 +${deputyDefBonusPct(n.deputy)}%)` : '없음'}`, '');
+    if (!g && d) addLog(`[🛡️→⚔️ 부장 승격] ${n.name} — ⇄ 교대로 부장 ${josa(d.name, '을/를')} 주장으로 승격`, 'good');   // v9.8e
+    else addLog(`[⇄ 주장·부장 교대] ${n.name} — ⚔️ 주장 ${n.general ? `${n.general.name} (+${n.general.power}%)` : '없음'} · 🛡️ 부장 ${n.deputy ? `${n.deputy.name} (방어 +${deputyDefBonusPct(n.deputy)}%)` : '없음'}`, '');
     saveState(); render();
   };
 })();
@@ -10940,6 +11120,7 @@ function renderBuildProjectList() {
   box.querySelectorAll('.proj-go').forEach(btn => {
     btn.onclick = () => startGreatProject(btn.dataset.pid);
   });
+  renderTaehakLectureBox();   // v9.8e: 태학 강학 박스 (태학 완공 시 표시)
 }
 
 // ==== 10차 패치 (v7.9): 국가 정책 패널 (#tab-project 상단 [🏛️ 국가 대업 | 📜 국가 정책] 전환) ====
@@ -12525,10 +12706,10 @@ const TK_BTN_DESC = {
   'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
   'act-transfer': () => `연결된 아군 영토로 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20.\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.\n인구 상한 초과 주둔 가능 · 초과분 추가 유지비(20당 금 2).` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
-  'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 거점을 포기하고 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST}).\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 30~40%는 이탈 손실).\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다.\n사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임.\n불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · 후방 성(인접 적 거점 없음 — 전선 성만 철수 가능) · AP 부족.\nAI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT}배 · 전선 성만)일 때만 씁니다.`,
-  'act-general': `랜덤 장수를 등용해 장수 2슬롯에 임명합니다 (AP 1 · 금 30 — 🎖️ 장수 소탭).\n⚔️ 주장(출격 담당)이 비면 주장, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비면 부장 — 둘 다 차면 등용 불가.\n같은 세력이 이미 보유한 장수(배치된 주장·부장·예비 장수)와 같은 이름은 다시 뽑히지 않으며, 이름 조합이 모두 소진되면 등용할 수 없습니다.\n⚔️ 주장: 공·방 +10~17% + 고유 특성 · 승전 시 점령지 이동 · 패배 시 35% 포로(금 55로 석방).\n🛡️ 부장: 방어에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외 · 주장이 출격해도 성에 잔류 · 합산 방어 상한 +35%.\n승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.`,
-  'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 맞바꿉니다 (AP·금 소모 0).\n누가 출격하고 누가 성을 지킬지 고를 때 · 주장·부장 중 한 명만 있어도 가능.`,
-  'act-dispatch-general': () => `🐎 장수 파견 — 선택한 아군 성의 장수 1명을 연결된(인접) 다른 아군 성의 빈 슬롯으로 이동합니다 (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD}).\n도착 슬롯: ⚔️ 주장이 비면 주장, 주장이 있고 🛡️ 부장이 비면 부장 — 둘 다 차면 불가.\n예비 장수(generalReserve)가 있으면 예비 장수 배치도 가능 — 선택한 성 자체의 빈 슬롯 포함.\n불가: 아군 거점 아님 · 파견할 장수 없음 · 이동 가능한 아군 성에 빈 슬롯 없음 · 행동력(AP) 부족 · 게임 종료 둘러보기.`,
+  'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 거점을 포기하고 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST}).\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 ${100 - Math.round(RETREAT_RETURN_NORMAL * 100)}~${100 - Math.round(RETREAT_RETURN_SPECIAL * 100)}%는 이탈 손실).\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다.\n사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임.\n불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · 후방 성(인접 적 거점 없음 — 전선 성만 철수 가능) · AP 부족.\nAI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT}배 · 전선 성만)일 때만 씁니다.`,
+  'act-general': `랜덤 장수를 등용해 장수 2슬롯에 임명합니다 (AP 1 · 금 30 — 🎖️ 장수 소탭).\n⚔️ 주장(출격 담당)이 비면 주장, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비면 부장 — 둘 다 차면 등용 불가.\n같은 세력이 이미 보유한 장수(배치된 주장·부장·예비 장수)와 같은 이름은 다시 뽑히지 않으며, 이름 조합이 모두 소진되면 등용할 수 없습니다.\n⚔️ 주장: 공·방 +10~17% + 고유 특성 · 승전 시 점령지 이동 · 패배 시 35% 포로(금 55로 석방).\n🛡️ 부장: 방어에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외 · 주장이 출격해도 성에 잔류 · 합산 방어 상한 +35%.\n승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.\n🛡️ 가드: 주장이 포로로 상실되면 부장이 주장으로 자동 승격 · 주장 공석 시 ⇄ 교대로 부장을 주장으로 승격 · 같은 장수(이름 포함)는 세력 안에서 중복 배치되지 않습니다.`,
+  'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 맞바꿉니다 (AP·금 소모 0).\n누가 출격하고 누가 성을 지킬지 고를 때 · 둘 다 있으면 자리 교대, 부장만 있으면 주장으로 승격.\n주장만 있는 성은 주장 공석이 되므로 교대할 수 없습니다(버튼 비활성 · 사유 표시).`,
+  'act-dispatch-general': () => `🐎 장수 파견 — 선택한 아군 성의 장수 1명을 연결된(인접) 다른 아군 성의 빈 슬롯으로 이동합니다 (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD}).\n도착 슬롯: ⚔️ 주장이 비면 주장, 주장이 있고 🛡️ 부장이 비면 부장 — 둘 다 차면 불가.\n예비 장수(generalReserve)가 있으면 예비 장수 배치도 가능 — 선택한 성 자체의 빈 슬롯 포함.\n가드: 주장을 파견해 출발 성 주장이 비면 부장만 남습니다(🎖️ ⇄ 부장 → 주장 승격으로 즉시 승격 가능) · 같은 장수가 중복 배치된 상태면 파견 불가.\n불가: 아군 거점 아님 · 파견할 장수 없음 · 이동 가능한 아군 성에 빈 슬롯 없음 · 행동력(AP) 부족 · 게임 종료 둘러보기.`,
   'act-roster-general': () => `📋 우리 세력이 보유한 모든 장수(각 아군 거점의 ⚔️ 주장·🛡️ 부장 + 🎒 예비 장수)를 한눈에 봅니다.\n성 이름 · 직위 · 이름 · 무력/성장% · 고유 특성을 보여 주고, 검색(장수·성·특성 이름)과 정렬(성순·무력순·이름순)을 지원합니다.\n항목을 누르면 모달이 닫히고 지도에서 그 성을 바로 선택(🎖️ 장수 소탭)합니다.`,
   'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 채택 시 금 24.',
   'act-siege': `인접 적 지역 성곽 방어 -20% · 수비 병력 -10% (최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40).\n조건: 방어 보너스 있는 적 성 · 인접 아군 병력 ${fmtTroops(20)}명 초과.\n📜 공성 전술 채택 시 금 30 · 성곽 15% 이상 상대에 공격력 +5%.`,
