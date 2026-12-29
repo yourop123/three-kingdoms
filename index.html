@@ -263,7 +263,7 @@ svg.tk-fx-layer text {
   opacity: .5; filter: grayscale(1); border-color: rgba(96,80,60,.5);
 }
 .node-group { cursor: pointer; }
-.node-group:hover .node-shape { stroke: #ffffff; stroke-width: 2.5; }
+.node-group:hover .node-shape { stroke: #ffffff; }   /* v9.7f: 성 마커는 path stroke-width(로컬 단위)를 쓰므로 색만 바꾼다 */
 
 .legend {
   display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;
@@ -4011,11 +4011,21 @@ function drawGeography(svg) {
 //  · 원칙: 전투 계산식·수치·봇 로직은 그대로 두고, 기존 #map-stage 좌표계(viewBox 1000×562) 위에
 //    pointer-events:none 인 SVG 레이어(#tk-fx-layer, z5)를 하나 더 둔다.
 //  · 게임 상태는 즉시(동기) 반영되고, 연출은 대기열(tkFxQueue)에 쌓여 rAF 가 transform·opacity·r 만 갱신한다.
-//  · 이동(0.54초) → 도착 섬광·피해 숫자 팝업 → (점령 시) 강조 펄스·깃발. 지도/화면 탭 = tkFxSkip() 즉시 건너뛰기.
+//  · v9.7f (52차 패치) '알까기' 손맛 개편:
+//    - 공격 출진: 원형 점 → 깃발 + 창병 3명 편대 SVG(진행 방향 회전/좌우 반전) + 병력 수 칩.
+//    - 수송: 교전 없이 수레/보급 짐 마커(.tk-fx-cart).
+//    - 이동: easeInOutQuad 감속 → easeInCubic 급가속 돌격(0.46초).
+//    - 도착: 교차 검격(칼날 2자루 2회 부딪힘) + 오렌지/화이트 불꽃 스파크 8개 + 먼지/충격 펄스 + 피격 성 흔들림(±3.5px · 220ms)
+//      → (점령 시) 강조 펄스·깃발 문구. 총 1.5초(460+350+690). 피격 성은 .node-castle 만 흔들고 병력 숫자 박스는 고정.
+//    - AI 턴은 wasMine(플레이어 거점 피격)만 compact 약식(흔들림 + 작은 검격/스파크 + 피해 숫자 · 0.6초).
+//  · 지도/화면 탭 = tkFxSkip() 즉시 건너뛰기(남은 타이머·성 흔들림·검격·불꽃 DOM 정리).
 //  · 토글(#btn-fx-toggle · localStorage 'tk_fx_enabled') OFF 또는 저사양/자동 테스트 환경에서는 재생하지 않고 진행을 막지 않는다.
-const TK_FX_MOVE_MS = 540;        // 출발 성 → 도착 성 이동 시간 (0.5~0.6초)
-const TK_FX_HIT_MS = 430;         // 도착 섬광 + 피해 숫자 팝업
-const TK_FX_CAPTURE_MS = 560;     // 점령 강조 펄스·깃발 문구
+const TK_FX_MOVE_MS = 460;        // v9.7f: 출발 성 → 도착 성 급가속 돌격 이동 (0.42~0.48초 · easeInCubic)
+const TK_FX_HIT_MS = 350;         // v9.7f: 도착 교전 — 교차 검격 2회 + 불꽃 스파크 + 먼지/충격 펄스 + 성 흔들림 + 피해 숫자
+const TK_FX_CAPTURE_MS = 690;     // v9.7f: 점령 강조 펄스·깃발 문구 (이동 460 + 타격 350 + 점령 690 = 1500ms)
+const TK_FX_AI_MS = 600;          // v9.7f: AI 약식 피격 연출 총 길이 (흔들림 + 작은 검격/스파크 + 피해 숫자)
+const TK_FX_SHAKE_MS = 220;       // v9.7f: 피격 성 좌우 미세 흔들림 시간
+const TK_FX_SHAKE_PX = 3.5;       // v9.7f: 피격 성 좌우 흔들림 진폭(화면 px, ±3~4px)
 const TK_FX_QUEUE_MAX = 8;        // 대기열 상한 — 초과분은 버리고 버린 수를 계측(AI 턴이 느려지지 않게)
 const TK_FX_STORAGE_KEY = 'tk_fx_enabled';
 let tkFxEnabled = true;
@@ -4066,7 +4076,8 @@ function tkFxSetEnabled(on) {
 }
 function tkFxToggle() { return tkFxSetEnabled(!tkFxEnabled); }
 
-// 연출 1건을 대기열에 넣는다 — ev: { kind:'attack'|'raid'|'transfer', fromId, toId, color, sea, dmg(내부 수치), captured, failed, troopText, popup }
+// 연출 1건을 대기열에 넣는다 — ev: { kind:'attack'|'raid'|'transfer', fromId, toId, color, sea, dmg, captured, failed, troopText, popup, compact }
+//   v9.7f: compact=true는 AI 턴 약식 피격(흔들림 + 작은 검격/스파크 + 피해 숫자) — 이동 편대 없이 짧게 재생
 function tkFxEnqueue(ev) {
   if (!ev || !tkFxEnabled) return false;
   const a = tkFxNodeXY(ev.fromId), b = tkFxNodeXY(ev.toId);
@@ -4075,6 +4086,7 @@ function tkFxEnqueue(ev) {
   const item = {
     kind: ev.kind || 'attack', fromId: ev.fromId, toId: ev.toId,
     color: ev.color || '#f4d35e', sea: !!ev.sea, captured: !!ev.captured, failed: !!ev.failed,
+    compact: !!ev.compact,
     dmg: Math.max(0, Number(ev.dmg) || 0),
     troopText: (ev.troopText === undefined || ev.troopText === null) ? '' : String(ev.troopText),
     popup: (ev.popup === undefined || ev.popup === null) ? '' : String(ev.popup),
@@ -4104,52 +4116,142 @@ function tkFxFrame(ts) {
 // 대기열에서 다음 1건을 꺼내 DOM을 만들고 rAF 루프 시작 (t0 는 첫 tkFxStep 에서 기록)
 function tkFxStartNext() {
   tkFxCancelRaf();
+  if (tkFxActive) tkFxShakeRelease(tkFxActive);   // v9.7f: 이전 연출의 피격 성 흔들림 원복
   tkFxActive = null;
   const layer = tkFxLayer();
   if (layer) layer.innerHTML = '';
   if (!tkFxEnabled || !tkFxQueue.length) return false;
   const ev = tkFxQueue.shift();
-  tkFxActive = { ev: ev, t0: null, phase: 'move', els: {} };
+  tkFxActive = { ev: ev, t0: null, phase: 'move', els: {}, shake: null };
   tkFxBuildDom(tkFxActive, layer);
   tkFxSchedule();
   return true;
 }
 
+// v9.7f: 출진 편대 — 깃발 + 창병 3명 (깃발: 진영색 · 진행 방향으로 회전/좌우 반전)
+function tkFxBuildSquad(mover, ev) {
+  const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1;
+  const facingLeft = dx < -0.5;
+  const tilt = Math.max(-28, Math.min(28, Math.atan2(dy, Math.max(1, Math.abs(dx))) * 180 / Math.PI));
+  const sx = (facingLeft ? -0.72 : 0.72);
+  const squad = tkFxEl('g', { class: 'tk-fx-squad', transform: `scale(${sx},0.72) rotate(${tilt.toFixed(1)})` });
+  // 깃발(깃대 + 진영색 삼각 깃발)
+  squad.appendChild(tkFxEl('line', { class: 'tk-fx-squad-pole', x1: -17, y1: 10, x2: -17, y2: -22, stroke: '#3a2a18', 'stroke-width': 2.0, 'stroke-linecap': 'round' }));
+  squad.appendChild(tkFxEl('path', { class: 'tk-fx-squad-flag', d: 'M-17,-22 L-3,-22 L-6.5,-16.5 L-3,-11 L-17,-11 Z', fill: ev.color, stroke: '#241a10', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
+  // 창병 3명 — 사선 편대(뒤→앞), 창끝은 진행 방향
+  [0, 1, 2].forEach(i => {
+    const cx = -5 + i * 8.5, oy = -i * 1.5;
+    const g = tkFxEl('g', { class: 'tk-fx-spear' });
+    g.appendChild(tkFxEl('line', { x1: cx - 3, y1: 8 + oy, x2: cx + 8, y2: -13 + oy, stroke: '#3a2a18', 'stroke-width': 1.7, 'stroke-linecap': 'round' }));
+    g.appendChild(tkFxEl('polygon', { points: `${(cx + 9.8).toFixed(1)},${(-16.2 + oy).toFixed(1)} ${(cx + 6.6).toFixed(1)},${(-14.2 + oy).toFixed(1)} ${(cx + 9.4).toFixed(1)},${(-11.4 + oy).toFixed(1)}`, fill: '#f2ede0', stroke: '#241a10', 'stroke-width': 0.9, 'stroke-linejoin': 'round' }));
+    g.appendChild(tkFxEl('line', { x1: cx, y1: 5 + oy, x2: cx - 2.8, y2: 10.5 + oy, stroke: '#241a10', 'stroke-width': 2.3, 'stroke-linecap': 'round' }));
+    g.appendChild(tkFxEl('line', { x1: cx, y1: 5 + oy, x2: cx + 2.8, y2: 10.5 + oy, stroke: '#241a10', 'stroke-width': 2.3, 'stroke-linecap': 'round' }));
+    g.appendChild(tkFxEl('line', { x1: cx, y1: -1 + oy, x2: cx, y2: 5.5 + oy, stroke: '#241a10', 'stroke-width': 3.1, 'stroke-linecap': 'round' }));
+    g.appendChild(tkFxEl('circle', { cx: cx, cy: -3.8 + oy, r: 2.9, fill: '#f3e7cf', stroke: '#241a10', 'stroke-width': 1.3 }));
+    squad.appendChild(g);
+  });
+  mover.appendChild(squad);
+}
+// v9.7f: 수송 수레/보급 짐 마커 — 교전 없음(검격·스파크·성 흔들림 없음)
+function tkFxBuildCart(mover, ev) {
+  const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1;
+  const facingLeft = dx < -0.5;
+  const tilt = Math.max(-24, Math.min(24, Math.atan2(dy, Math.max(1, Math.abs(dx))) * 180 / Math.PI));
+  const cart = tkFxEl('g', { class: 'tk-fx-cart', transform: `scale(${facingLeft ? -0.9 : 0.9},0.9) rotate(${tilt.toFixed(1)})` });
+  [[-7, 7], [7, 7]].forEach(([wx, wy]) => {
+    cart.appendChild(tkFxEl('circle', { cx: wx, cy: wy, r: 4, fill: '#5b3d23', stroke: '#241a10', 'stroke-width': 1.5 }));
+    cart.appendChild(tkFxEl('circle', { cx: wx, cy: wy, r: 1.2, fill: '#e8c98a', stroke: '#241a10', 'stroke-width': 0.8 }));
+  });
+  cart.appendChild(tkFxEl('rect', { x: -12, y: -5, width: 24, height: 10.5, rx: 1.8, fill: '#a8794a', stroke: '#241a10', 'stroke-width': 1.5 }));
+  cart.appendChild(tkFxEl('ellipse', { cx: -5.5, cy: -8, rx: 4.2, ry: 3.3, fill: '#e0c068', stroke: '#241a10', 'stroke-width': 1.3 }));
+  cart.appendChild(tkFxEl('ellipse', { cx: 2.5, cy: -9, rx: 4.6, ry: 3.5, fill: '#d9a441', stroke: '#241a10', 'stroke-width': 1.3 }));
+  cart.appendChild(tkFxEl('rect', { x: 7.5, y: -9, width: 3.6, height: 6.4, rx: 1.2, fill: '#c96f4a', stroke: '#241a10', 'stroke-width': 1.2 }));
+  cart.appendChild(tkFxEl('line', { x1: 11.5, y1: 5, x2: 11.5, y2: -15, stroke: '#3a2a18', 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+  cart.appendChild(tkFxEl('path', { class: 'tk-fx-cart-flag', d: 'M11.5,-15 L20,-12.4 L11.5,-9.8 Z', fill: ev.color, stroke: '#241a10', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }));
+  mover.appendChild(cart);
+}
+// v9.7f: 교차 검격용 칼날 1자루 (로컬 +x 방향)
+function tkFxMakeBlade(cls) {
+  const b = tkFxEl('g', { class: 'tk-fx-blade ' + cls });
+  b.appendChild(tkFxEl('polygon', { points: '-22,0 -11,-3.3 15,-1.5 22,0 15,1.5 -11,3.3', fill: '#f2ede0', stroke: '#241a10', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }));
+  b.appendChild(tkFxEl('rect', { x: -12.5, y: -4.6, width: 2.6, height: 9.2, rx: 1, fill: '#f4d35e', stroke: '#241a10', 'stroke-width': 1.2 }));
+  b.appendChild(tkFxEl('line', { x1: -12.5, y1: 0, x2: -20.5, y2: 0, stroke: '#6b4a2e', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  b.appendChild(tkFxEl('circle', { cx: -21.5, cy: 0, r: 1.8, fill: '#f4d35e', stroke: '#241a10', 'stroke-width': 1 }));
+  return b;
+}
+// v9.7f: 오렌지/화이트 불꽃 스파크 8개 제원(각도°, 길이, 굵기, 색)
+const TK_FX_SPARKS = [
+  { a: -155, len: 25, w: 2.2, c: '#ff9f43' },
+  { a: -112, len: 17, w: 1.9, c: '#fff3c4' },
+  { a: -68, len: 27, w: 2.3, c: '#ff9f43' },
+  { a: -24, len: 18, w: 1.9, c: '#fff3c4' },
+  { a: 22, len: 26, w: 2.2, c: '#ff9f43' },
+  { a: 64, len: 16, w: 1.8, c: '#fff3c4' },
+  { a: 108, len: 24, w: 2.2, c: '#ff9f43' },
+  { a: 152, len: 18, w: 1.9, c: '#fff3c4' }
+];
+
 function tkFxBuildDom(a, layer) {
   const ev = a.ev;
   a.els = {};
   if (!layer) return;
-  // ① 경로선(점선 펄스) + 방향 화살촉
+  const isTransfer = ev.kind === 'transfer';
+  const compact = !!ev.compact;
   const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1;
   const len = Math.max(1, Math.sqrt(dx * dx + dy * dy));
   const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-  const line = tkFxEl('line', { class: 'tk-fx-path', x1: ev.x1.toFixed(1), y1: ev.y1.toFixed(1), x2: ev.x2.toFixed(1), y2: ev.y2.toFixed(1),
-    stroke: ev.color, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-opacity': 0.85, 'stroke-dasharray': '7 6' });
-  layer.appendChild(line);
-  const tipX = ev.x2 - ux * 12, tipY = ev.y2 - uy * 12;
-  const arrow = tkFxEl('polygon', { class: 'tk-fx-arrow', fill: ev.color, opacity: 0.95,
-    points: `${(tipX + ux * 6).toFixed(1)},${(tipY + uy * 6).toFixed(1)} ${(tipX - ux * 5 + nx * 4.6).toFixed(1)},${(tipY - uy * 5 + ny * 4.6).toFixed(1)} ${(tipX - ux * 5 - nx * 4.6).toFixed(1)},${(tipY - uy * 5 - ny * 4.6).toFixed(1)}` });
-  layer.appendChild(arrow);
-  // ② 이동 병력 마커 — 병종 점(색) + 깃발 점(흰 원) + 병력 수 칩
-  const mover = tkFxEl('g', { class: 'tk-fx-mover', transform: `translate(${ev.x1.toFixed(1)},${ev.y1.toFixed(1)})` });
-  mover.appendChild(tkFxEl('circle', { class: 'tk-fx-unit-dot', r: 6.5, fill: ev.color, stroke: '#241a10', 'stroke-width': 1.8 }));
-  mover.appendChild(tkFxEl('circle', { class: 'tk-fx-unit-flag', cx: -5.5, cy: -5.5, r: 2.6, fill: '#fff7d6', stroke: '#241a10', 'stroke-width': 1.2 }));
-  if (ev.troopText) {
-    mover.appendChild(tkFxEl('rect', { class: 'tk-fx-unit-bg', x: -20, y: 8.5, width: 40, height: 12.5, rx: 3.5, fill: 'rgba(18,14,10,0.86)', stroke: ev.color, 'stroke-width': 1 }));
-    const tt = tkFxEl('text', { class: 'tk-fx-unit-txt', x: 0, y: 18, 'text-anchor': 'middle', 'font-size': 8.4, 'font-weight': 800, fill: '#fff7d6' });
-    tt.textContent = ev.troopText;
-    mover.appendChild(tt);
+  let line = null, arrow = null, mover = null, flash = null, burst = null, popup = null, capRing = null, capTxt = null;
+  if (!compact) {
+    // ① 경로선(점선 펄스) + 방향 화살촉
+    line = tkFxEl('line', { class: 'tk-fx-path', x1: ev.x1.toFixed(1), y1: ev.y1.toFixed(1), x2: ev.x2.toFixed(1), y2: ev.y2.toFixed(1),
+      stroke: ev.color, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-opacity': 0.85, 'stroke-dasharray': '7 6' });
+    layer.appendChild(line);
+    const tipX = ev.x2 - ux * 12, tipY = ev.y2 - uy * 12;
+    arrow = tkFxEl('polygon', { class: 'tk-fx-arrow', fill: ev.color, opacity: 0.95,
+      points: `${(tipX + ux * 6).toFixed(1)},${(tipY + uy * 6).toFixed(1)} ${(tipX - ux * 5 + nx * 4.6).toFixed(1)},${(tipY - uy * 5 + ny * 4.6).toFixed(1)} ${(tipX - ux * 5 - nx * 4.6).toFixed(1)},${(tipY - uy * 5 - ny * 4.6).toFixed(1)}` });
+    layer.appendChild(arrow);
+    // ② 이동체 — 공격/소모 공격은 깃발+창병 3명 편대, 수송은 수레/보급 짐 마커 + 병력 수 칩
+    mover = tkFxEl('g', { class: isTransfer ? 'tk-fx-mover tk-fx-mover-transfer' : 'tk-fx-mover tk-fx-mover-squad', transform: `translate(${ev.x1.toFixed(1)},${ev.y1.toFixed(1)})` });
+    if (isTransfer) tkFxBuildCart(mover, ev); else tkFxBuildSquad(mover, ev);
+    if (ev.troopText) {
+      mover.appendChild(tkFxEl('rect', { class: 'tk-fx-unit-bg', x: -20, y: 12.5, width: 40, height: 12.5, rx: 3.5, fill: 'rgba(18,14,10,0.86)', stroke: ev.color, 'stroke-width': 1 }));
+      const tt = tkFxEl('text', { class: 'tk-fx-unit-txt', x: 0, y: 22, 'text-anchor': 'middle', 'font-size': 8.4, 'font-weight': 800, fill: '#fff7d6' });
+      tt.textContent = ev.troopText;
+      mover.appendChild(tt);
+    }
+    layer.appendChild(mover);
   }
-  layer.appendChild(mover);
-  // ③ 도착 섬광·충격 링
-  const flash = tkFxEl('circle', { class: 'tk-fx-flash', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 10, fill: '#fff3c4', opacity: 0 });
-  const burst = tkFxEl('circle', { class: 'tk-fx-burst', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 6, fill: 'none', stroke: ev.failed ? '#ff8b7a' : '#ffd66b', 'stroke-width': 3, opacity: 0 });
+  // ③ 교차 검격(칼날 2자루가 2회 부딪힘) — v9.7f · 이모지 대신 SVG · 수송에는 없음
+  let slash = null, bladeA = null, bladeB = null, slashIn = null;
+  if (!isTransfer) {
+    slash = tkFxEl('g', { class: 'tk-fx-slash', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${ev.y2.toFixed(1)})` });
+    slashIn = tkFxEl('g', { class: 'tk-fx-slash-inner', transform: `scale(${(compact ? 0.66 : 1).toFixed(2)})` });
+    bladeA = tkFxMakeBlade('tk-fx-blade-a'); bladeB = tkFxMakeBlade('tk-fx-blade-b');
+    bladeA.setAttribute('transform', 'rotate(-72)');
+    bladeB.setAttribute('transform', 'rotate(72)');
+    slashIn.appendChild(bladeA); slashIn.appendChild(bladeB);
+    slash.appendChild(slashIn);
+    layer.appendChild(slash);
+  }
+  // ④ 오렌지/화이트 불꽃 스파크 (v9.7f · 8개) — 수송에는 없음
+  let sparks = null, sparkEls = [];
+  if (!isTransfer) {
+    sparks = tkFxEl('g', { class: 'tk-fx-sparks', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${ev.y2.toFixed(1)})` });
+    TK_FX_SPARKS.forEach(s => {
+      const ln = tkFxEl('line', { class: 'tk-fx-spark', x1: 0, y1: 0, x2: 0, y2: 0, stroke: s.c, 'stroke-width': s.w, 'stroke-linecap': 'round' });
+      sparks.appendChild(ln); sparkEls.push(ln);
+    });
+    layer.appendChild(sparks);
+  }
+  // ⑤ 도착 섬광 + 먼지/충격 펄스(기존 동심원 링 대체)
+  flash = tkFxEl('circle', { class: 'tk-fx-flash', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 10, fill: '#fff3c4', opacity: 0 });
+  burst = tkFxEl('circle', { class: 'tk-fx-burst', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 6, fill: 'rgba(232,201,138,0.16)', stroke: ev.failed ? '#ff8b7a' : '#f0d9a8', 'stroke-width': 3, opacity: 0 });
   layer.appendChild(flash);
   layer.appendChild(burst);
-  // ④ 피해 숫자(-600 등) · 수송 도착 수치(+400) 팝업 — 외곽선 텍스트와 본문 텍스트 2레이어(paint-order 미지원 대비)
-  const popup = tkFxEl('g', { class: 'tk-fx-popup', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${(ev.y2 - 16).toFixed(1)})` });
+  // ⑥ 피해 숫자(-600 등) · 수송 도착 수치(+400) 팝업 — 외곽선 텍스트와 본문 텍스트 2레이어(paint-order 미지원 대비)
+  popup = tkFxEl('g', { class: 'tk-fx-popup', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${(ev.y2 - 16).toFixed(1)})` });
   let popupTxt = '', popupFill = '#ff7b6e';
-  if (ev.kind === 'transfer') { popupTxt = ev.popup || (ev.troopText ? '+' + ev.troopText : ''); popupFill = '#9be08f'; }
+  if (isTransfer) { popupTxt = ev.popup || (ev.troopText ? '+' + ev.troopText : ''); popupFill = '#9be08f'; }
   else if (ev.dmg > 0) { popupTxt = '-' + fmtTroops(ev.dmg); popupFill = ev.failed ? '#ffb199' : '#ff7b6e'; }
   if (popupTxt) {
     const ps = tkFxEl('text', { class: 'tk-fx-popup-stroke', x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 900, fill: 'none', stroke: '#1a140e', 'stroke-width': 3.4, 'stroke-linejoin': 'round' });
@@ -4160,10 +4262,9 @@ function tkFxBuildDom(a, layer) {
   }
   layer.appendChild(popup);
   a.els.popupTxt = popupTxt;
-  // ⑤ 점령 강조 펄스 + 깃발 문구
-  let capRing = null, capTxt = null;
-  if (ev.captured) {
-    capRing = tkFxEl('circle', { class: 'tk-fx-capture-ring', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 12, fill: 'none', stroke: '#f4d35e', 'stroke-width': 3.4, opacity: 0 });
+  // ⑦ 점령 강조 펄스 + 깃발 문구 (v9.7f: 타격 350ms 뒤 이어서 690ms · AI 약식에는 없음)
+  if (ev.captured && !compact) {
+    capRing = tkFxEl('circle', { class: 'tk-fx-capture-ring', cx: ev.x2.toFixed(1), cy: ev.y2.toFixed(1), r: 14, fill: 'none', stroke: '#f4d35e', 'stroke-width': 3.4, opacity: 0 });
     layer.appendChild(capRing);
     capTxt = tkFxEl('g', { class: 'tk-fx-capture-txt', opacity: 0, transform: `translate(${ev.x2.toFixed(1)},${(ev.y2 - 36).toFixed(1)})` });
     const cs = tkFxEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 900, fill: 'none', stroke: '#1a140e', 'stroke-width': 3.2, 'stroke-linejoin': 'round' });
@@ -4173,44 +4274,130 @@ function tkFxBuildDom(a, layer) {
     capTxt.appendChild(cs); capTxt.appendChild(cf);
     layer.appendChild(capTxt);
   }
-  a.els = { line: line, arrow: arrow, mover: mover, flash: flash, burst: burst, popup: popup, capRing: capRing, capTxt: capTxt, popupTxt: popupTxt };
+  a.els = { line: line, arrow: arrow, mover: mover, slash: slash, slashIn: slashIn, bladeA: bladeA, bladeB: bladeB,
+    sparks: sparks, sparkEls: sparkEls, flash: flash, burst: burst, popup: popup, capRing: capRing, capTxt: capTxt, popupTxt: popupTxt };
 }
 
 function tkFxApplyMove(a, p) {
   const ev = a.ev, els = a.els || {};
-  const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;   // easeInOutQuad
+  if (!els.mover) return;
+  const e = p * p * p;   // v9.7f: easeInCubic — 끝에서 빨라지는 급가속 돌격
   const x = ev.x1 + (ev.x2 - ev.x1) * e, y = ev.y1 + (ev.y2 - ev.y1) * e;
-  if (els.mover) els.mover.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  els.mover.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
   if (els.line) els.line.setAttribute('stroke-dashoffset', (-(p * 26)).toFixed(1));
   if (p >= 1) {
-    if (els.mover) els.mover.setAttribute('opacity', '0');
+    els.mover.setAttribute('opacity', '0');
     if (els.arrow) els.arrow.setAttribute('opacity', '0');
   }
 }
+
+// v9.7f: 피격 성(.node-castle)만 좌우로 미세하게 흔든다 — transform 속성(translate+scale)의 x만 이동, 병력 숫자 박스는 건드리지 않는다
+function tkFxUnitPx() {
+  try {
+    const box = document.getElementById('map-box');
+    const u = (typeof mapUnitPx === 'function') ? mapUnitPx(box) : 0;
+    return (u && u > 0) ? u : 1.5;
+  } catch (e) { return 1.5; }
+}
+function tkFxFindCastleShape(nodeId) {
+  if (!nodeId || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
+  try { return document.querySelector('#map-svg .node-castle[data-node-id="' + nodeId + '"]'); } catch (e) { return null; }
+}
+function tkFxShakeRelease(a) {
+  const sk = a && a.shake;
+  if (!sk) return;
+  if (sk.el) {
+    try { sk.el.setAttribute('transform', sk.base); if (sk.el.classList) sk.el.classList.remove('tk-shaking'); } catch (e) {}
+  }
+  a.shake = null;
+}
+function tkFxApplyShake(a, ht) {
+  const ev = a.ev;
+  if (!ev || ev.kind === 'transfer') return;
+  let sk = a.shake;
+  if (!sk) {
+    const el = tkFxFindCastleShape(ev.toId);
+    if (!el) return;
+    const base = el.getAttribute('transform') || '';
+    const m = /translate\(([-\d.]+),([-\d.]+)\)\s*scale\(([-\d.]+)\)/.exec(base);
+    if (!m) return;
+    sk = a.shake = { el: el, base: base, tx: Number(m[1]), ty: Number(m[2]), k: m[3] };
+    if (el.classList) el.classList.add('tk-shaking');
+  }
+  const st = Math.max(0, Math.min(1, ht / TK_FX_SHAKE_MS));
+  const amp = TK_FX_SHAKE_PX / tkFxUnitPx();
+  const dx = st >= 1 ? 0 : amp * Math.sin(st * Math.PI * 6) * (1 - st);   // 3회 좌우 감쇠 진동
+  if (sk.el && sk.el.setAttribute && st < 1) {
+    sk.el.setAttribute('transform', `translate(${(sk.tx + dx).toFixed(2)},${sk.ty.toFixed(2)}) scale(${sk.k})`);
+  }
+  if (st >= 1) tkFxShakeRelease(a);   // 흔들림 끝 — 원래 transform 문자열로 정확히 원복
+}
+
 function tkFxApplyHit(a, ht, hitMs, capMs) {
   const ev = a.ev, els = a.els || {};
+  const compact = !!ev.compact;
+  const postMs = compact ? TK_FX_AI_MS : (hitMs + capMs);
   const t = Math.max(0, Math.min(1, ht / hitMs));
-  if (els.burst) { els.burst.setAttribute('r', (6 + 30 * t).toFixed(1)); els.burst.setAttribute('opacity', (0.9 * (1 - t)).toFixed(2)); }
-  if (els.flash) { els.flash.setAttribute('r', (10 + 24 * t).toFixed(1)); els.flash.setAttribute('opacity', (0.65 * Math.max(0, 1 - t * 1.8)).toFixed(2)); }
+  // 피격 성 흔들림 (도착 직후 220ms)
+  tkFxApplyShake(a, ht);
+  // 교차 검격: 칼날 2자루가 2회 맞부딪힌다 (80ms · 250ms) — 열림(72°) ↔ 교차(38°)
+  if (els.slash) {
+    let c;
+    if (ht < 80) c = Math.pow(Math.max(0, ht) / 80, 0.55);
+    else if (ht < 150) c = 1 - 0.78 * ((ht - 80) / 70);
+    else if (ht < 250) c = 0.22 + 0.78 * Math.pow((ht - 150) / 100, 0.55);
+    else c = 1;
+    c = Math.max(0, Math.min(1, c));
+    const ang = 72 - 34 * c;
+    if (els.bladeA) els.bladeA.setAttribute('transform', `rotate(${(-ang).toFixed(1)})`);
+    if (els.bladeB) els.bladeB.setAttribute('transform', `rotate(${ang.toFixed(1)})`);
+    const slO = ht < 35 ? ht / 35 : (ht > 300 ? Math.max(0, 1 - (ht - 300) / (Math.max(1, hitMs) - 300)) : 1);
+    els.slash.setAttribute('opacity', Math.max(0, Math.min(1, slO)).toFixed(2));
+  }
+  // 불꽃 스파크: 중심에서 바깥으로 퍼지며 사라짐
+  if (els.sparks) {
+    const skT = Math.max(0, Math.min(1, ht / hitMs));
+    const eo = 1 - Math.pow(1 - skT, 2.2);
+    const smul = compact ? 0.66 : 1;
+    els.sparkEls.forEach((ln, i) => {
+      const sp = TK_FX_SPARKS[i];
+      const rad = sp.a * Math.PI / 180, L = sp.len * smul;
+      const d1 = eo * L, r1 = d1, r0 = Math.max(0, d1 - L * 0.42 * (1 - skT * 0.55));
+      ln.setAttribute('x1', (Math.cos(rad) * r0).toFixed(1)); ln.setAttribute('y1', (Math.sin(rad) * r0).toFixed(1));
+      ln.setAttribute('x2', (Math.cos(rad) * r1).toFixed(1)); ln.setAttribute('y2', (Math.sin(rad) * r1).toFixed(1));
+    });
+    els.sparks.setAttribute('opacity', (0.95 * (1 - Math.max(0, (skT - 0.5) / 0.5))).toFixed(2));
+  }
+  // 섬광 · 먼지/충격 펄스
+  if (els.burst) { els.burst.setAttribute('r', (6 + (compact ? 22 : 30) * t).toFixed(1)); els.burst.setAttribute('opacity', (0.85 * (1 - t)).toFixed(2)); els.burst.setAttribute('stroke-width', (3 - 1.4 * t).toFixed(2)); }
+  if (els.flash) { els.flash.setAttribute('r', (10 + (compact ? 16 : 24) * t).toFixed(1)); els.flash.setAttribute('opacity', (0.65 * Math.max(0, 1 - t * 1.8)).toFixed(2)); }
   if (els.line) els.line.setAttribute('stroke-opacity', (0.35 * (1 - t)).toFixed(2));
-  const rise = 22 * (1 - Math.pow(1 - t, 2));
-  const popA = t < 0.12 ? t / 0.12 : Math.max(0, 1 - Math.max(0, (t - 0.55) / 0.45));
+  // 피해 숫자 팝업
+  const rise = 22 * (1 - Math.pow(1 - Math.min(1, ht / postMs), 2));
+  const popA = t < 0.12 ? t / 0.12 : Math.max(0, 1 - Math.max(0, (ht - postMs * 0.55) / (postMs * 0.45)));
   if (els.popup) {
-    els.popup.setAttribute('opacity', popA.toFixed(2));
+    els.popup.setAttribute('opacity', Math.max(0, Math.min(1, popA)).toFixed(2));
     els.popup.setAttribute('transform', `translate(${ev.x2.toFixed(1)},${(ev.y2 - 16 - rise).toFixed(1)})`);
   }
+  // 점령 강조 펄스 + 깃발 문구 (타격 350ms 뒤 시작 · 690ms)
   if (els.capRing || els.capTxt) {
-    const ct = capMs > 0 ? Math.max(0, Math.min(1, ht / capMs)) : 1;
-    if (els.capRing) {
-      els.capRing.setAttribute('r', (12 + 36 * ct).toFixed(1));
-      els.capRing.setAttribute('stroke-width', (3.4 - 2.4 * ct).toFixed(2));
-      els.capRing.setAttribute('opacity', (0.95 * (1 - ct)).toFixed(2));
-    }
-    if (els.capTxt) {
-      const capA = ct < 0.12 ? ct / 0.12 : (ct > 0.7 ? Math.max(0, 1 - (ct - 0.7) / 0.3) : 1);
-      const cr = 16 * (1 - Math.pow(1 - ct, 2));
-      els.capTxt.setAttribute('opacity', capA.toFixed(2));
-      els.capTxt.setAttribute('transform', `translate(${ev.x2.toFixed(1)},${(ev.y2 - 36 - cr).toFixed(1)})`);
+    const ctRaw = (ht - hitMs) / Math.max(1, capMs);
+    const ct = Math.max(0, Math.min(1, ctRaw));
+    if (ctRaw <= 0) {
+      if (els.capRing) els.capRing.setAttribute('opacity', '0');
+      if (els.capTxt) els.capTxt.setAttribute('opacity', '0');
+    } else {
+      if (els.capRing) {
+        els.capRing.setAttribute('r', (14 + 38 * ct).toFixed(1));
+        els.capRing.setAttribute('stroke-width', (3.4 - 2.4 * ct).toFixed(2));
+        els.capRing.setAttribute('opacity', (0.95 * (1 - ct)).toFixed(2));
+      }
+      if (els.capTxt) {
+        const capA = ct < 0.12 ? ct / 0.12 : (ct > 0.7 ? Math.max(0, 1 - (ct - 0.7) / 0.3) : 1);
+        const cr = 16 * (1 - Math.pow(1 - ct, 2));
+        els.capTxt.setAttribute('opacity', capA.toFixed(2));
+        els.capTxt.setAttribute('transform', `translate(${ev.x2.toFixed(1)},${(ev.y2 - 36 - cr).toFixed(1)})`);
+      }
     }
   }
 }
@@ -4224,32 +4411,37 @@ function tkFxStep(now) {
   let el = now - a.t0;
   if (el < 0) el = 0;
   const ev = a.ev;
-  const moveMs = TK_FX_MOVE_MS;
+  const moveMs = ev.compact ? 0 : TK_FX_MOVE_MS;
   const hitMs = TK_FX_HIT_MS;
-  const capMs = ev.captured ? TK_FX_CAPTURE_MS : 0;
-  const totalMs = moveMs + Math.max(hitMs, capMs);
+  const capMs = (ev.captured && !ev.compact) ? TK_FX_CAPTURE_MS : 0;
+  const postMs = ev.compact ? TK_FX_AI_MS : (hitMs + capMs);
+  const totalMs = moveMs + postMs;
   if (el < moveMs) { a.phase = 'move'; tkFxApplyMove(a, el / moveMs); return true; }
   if (a.phase !== 'hit') {
     a.phase = 'hit';
-    tkFxApplyMove(a, 1);
-    if (a.els && a.els.mover) a.els.mover.setAttribute('opacity', '0');
+    if (moveMs > 0) {
+      tkFxApplyMove(a, 1);
+      if (a.els && a.els.mover) a.els.mover.setAttribute('opacity', '0');
+    }
   }
   if (el < totalMs) { tkFxApplyHit(a, el - moveMs, hitMs, capMs); return true; }
-  tkFxApplyHit(a, Math.max(hitMs, capMs), hitMs, capMs);
+  tkFxApplyHit(a, postMs, hitMs, capMs);
   tkFxFinish(a);
   return false;
 }
 function tkFxFinish(a) {
+  tkFxShakeRelease(a);   // v9.7f: 성 흔들림 transform 원복
   tkFxActive = null;
   tkFxStats.played += 1;
   const layer = tkFxLayer();
   if (layer) layer.innerHTML = '';
   tkFxStartNext();   // 다음 연출이 남아 있으면 바로 시작
 }
-// 탭/토글 OFF/새 게임 — 대기 중 연출을 모두 버린다 (반환: 버린 건수)
+// 탭/토글 OFF/새 게임/턴 전환 — 대기 중 연출·성 흔들림·검격·불꽃 요소를 모두 버린다 (반환: 버린 건수)
 function tkFxSkip() {
   tkFxCancelRaf();
   const pending = tkFxQueue.length + (tkFxActive ? 1 : 0);
+  if (tkFxActive) tkFxShakeRelease(tkFxActive);
   tkFxQueue = [];
   tkFxActive = null;
   const layer = tkFxLayer();
@@ -4258,6 +4450,80 @@ function tkFxSkip() {
   return pending;
 }
 tkFxPrefLoad();
+
+// ==== v9.7f (52차 패치): 거점 마커 '성(城)' 모양 — 돌회색 성곽 + 국가색 큰 깃발 + 수도 금빛 테두리 ====
+// · 3등급 성곽 실루엣(대성 16 · 중성 13 · 소성 14 = 43성): 성벽·성루(垛口)·아치 성문 인라인 SVG path.
+// · 성 본체는 진영 단색 대신 돌회색(#7a746b / #6f6960 계열) · 진한 잉크 외곽선(#241a10)으로 지형에 어울리게.
+// · 소유국 구분: 성 오른쪽에 세운 깃대 + 큼직한 국가색 깃발(.node-flag · 깃대+깃발 SVG).
+//   neutral(무주지·버려진 성)은 깃발 없음. 가야·거란 등 다른 세력도 해당 세력 색 깃발.
+// · 정식 수도(👑 왕관 거점)는 금빛 성곽 외곽선(.node-castle-gold · #f4d35e) + 👑 + 굵은(1.18배) 국가색 깃발로 구분.
+const CASTLE_TIER3 = new Set(['changan','luoyang','taiyuan','pingcheng','ye','jiankang','xiangyang','chengdu','gungnae','pyongyang','hangang','ungjin','sabi','seorabeol','liaodong','ogol']);
+const CASTLE_TIER2 = new Set(['shandong','liucheng','xuzhou','hefei','wuchang','kuaiji','ansi','yamato','mujin','geumgwan','khitan','mohe','jolbon']);
+const CASTLE_STONE_FILL = { 3: '#7a746b', 2: '#746e65', 1: '#6f6960' };
+const _castlePathCache = {};
+function castleTierOf(n) { return CASTLE_TIER3.has(n.id) ? 3 : (CASTLE_TIER2.has(n.id) ? 2 : 1); }
+// 성루(垛口) 구간: (x1,baseY)에서 시작해 n개 성루를 지나 (x2,baseY)로 끝나는 path 조각
+function _tkCre(x1, x2, baseY, topY, n) {
+  const step = (x2 - x1) / n, m = step * 0.64;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = x1 + i * step + (step - m) / 2, b = a + m;
+    d += ` H${a.toFixed(1)} V${topY} H${b.toFixed(1)} V${baseY}`;
+  }
+  return d + ` H${x2}`;
+}
+function castlePathFor(tier) {
+  if (_castlePathCache[tier]) return _castlePathCache[tier];
+  let d, gw, gh;
+  if (tier === 3) {
+    gw = 220; gh = 150;
+    d = 'M0,150 V60' + _tkCre(0, 54, 60, 18, 2) + ' V82' + _tkCre(54, 78, 82, 60, 1)
+      + ' V36' + _tkCre(78, 142, 36, 8, 3) + ' V82' + _tkCre(142, 166, 82, 60, 1)
+      + ' V60' + _tkCre(166, 220, 60, 18, 2) + ' V150 H0 Z';
+    d += ' M90,150 V104 A20,20 0 0 1 130,104 V150 Z';          // 아치 성문
+  } else if (tier === 2) {
+    gw = 180; gh = 112;
+    d = 'M0,112 V44' + _tkCre(0, 46, 44, 14, 2) + ' V62' + _tkCre(46, 134, 62, 40, 3)
+      + ' V44' + _tkCre(134, 180, 44, 14, 2) + ' V112 H0 Z';
+    d += ' M74,112 V80 A16,16 0 0 1 106,80 V112 Z';
+  } else {
+    gw = 132; gh = 100;
+    d = 'M0,100 V56' + _tkCre(0, 132, 56, 22, 3) + ' V100 H0 Z';
+    d += ' M53,100 V72 A13,13 0 0 1 79,72 V100 Z';
+  }
+  return (_castlePathCache[tier] = { d, gw, gh });
+}
+// v9.7f: 깃발 표시 여부 — 무주지(neutral)·버려진 성은 없음, 그 외 세력은 FACTIONS 색
+function castleHasFlag(n) { return !!(n && n.owner && n.owner !== 'neutral' && FACTIONS[n.owner]); }
+function castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut) {
+  const tier = castleTierOf(n);
+  const cp = castlePathFor(tier);
+  const cs = (narrowMap ? 1.15 : 1) * _hiCap * (isZoomedOut ? 0.72 : 1) * (isSel ? 1.06 : 1);
+  const wUnits = tier === 3 ? 22 : tier === 2 ? 17.5 : 12.6;
+  const k = cs * wUnits / cp.gw;
+  const dropRatio = tier === 3 ? 0.353 : tier === 2 ? 0.18 : 0.147;   // 성 아랫선이 병력 박스 위에 닿지 않게
+  const w = cp.gw * k, h = cp.gh * k, drop = h * dropRatio;
+  const halfW = w / 2, topH = h - drop;
+  const hasFlag = castleHasFlag(n);
+  const formalOwner = (state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null;
+  const capHeld = !!formalOwner && n.owner === formalOwner;
+  // 깃발 제원(성 로컬 좌표 = 성곽 path 좌표계)
+  const flagBoost = (isZoomedOut ? 1.2 : 1) * (capHeld ? 1.10 : 1);   // 축소 화면·수도는 더 굵게
+  const flagGap = 14;                       // 성 오른쪽 벽에서 깃대까지 간격(path 단위)
+  const poleX = cp.gw + flagGap;
+  const poleTop = 4, poleBot = cp.gh - 8;
+  const flagW = cp.gw * 0.64 * flagBoost;   // v9.7f: 390px·축소 화면에서도 소유국이 한눈에 보이는 큼직한 깃발
+  const flagH = cp.gw * 0.30 * flagBoost;
+  const flagTop = 6;
+  const flagReach = hasFlag ? halfW + (flagGap + flagW) * k : halfW;   // 중심에서 깃발 오른끝까지(viewBox 단위)
+  return { tier, cp, k, w, h, drop, halfW, topH, hasFlag, capHeld, formalOwner, poleX, poleTop, poleBot, flagW, flagH, flagTop, flagReach };
+}
+function castleFlagPath(cm) {
+  const x0 = cm.poleX, y0 = cm.flagTop, fw = cm.flagW, fh = cm.flagH;
+  return `M${x0.toFixed(1)},${y0.toFixed(1)} Q${(x0 + fw * 0.5).toFixed(1)},${(y0 - fh * 0.08).toFixed(1)} ${(x0 + fw).toFixed(1)},${(y0 + fh * 0.05).toFixed(1)} `
+    + `L${(x0 + fw - fw * 0.17).toFixed(1)},${(y0 + fh * 0.52).toFixed(1)} L${(x0 + fw).toFixed(1)},${(y0 + fh * 0.98).toFixed(1)} `
+    + `Q${(x0 + fw * 0.5).toFixed(1)},${(y0 + fh * 0.9).toFixed(1)} ${x0.toFixed(1)},${(y0 + fh).toFixed(1)} Z`;
+}
 
 function renderMap() {
   const svg = document.getElementById('map-svg');
@@ -4279,10 +4545,10 @@ function renderMap() {
   const R_OUT_NORMAL = narrowMap ? 6 : 5, R_OUT_SEL = narrowMap ? 9 : 7.5;
   const TROOP_FS = (narrowMap ? 9.5 : 8.5) * _hiCap;
   const TROOP_BW = (narrowMap ? 26 : 24) * _hiCap, TROOP_BH = (narrowMap ? 12.5 : 11) * _hiCap;
-  const HIT_R = (narrowMap ? 16 : 15) * Math.max(_hiCap, 0.8);   // v9.0: 투명 터치 영역(점 r 6.5~9보다 큼 — 44px 안팎)
+  const HIT_R = (narrowMap ? 19 : 18) * Math.max(_hiCap, 0.8);   // v9.7f: 성 마커(성벽 폭 22·깃발 포함)를 덮도록 투명 터치 영역 확대(18단위)
   const LBL_DY = (narrowMap ? 11 : 10) * _hiCap;
   const TRP_DY1 = (narrowMap ? 10 : 8) * _hiCap, TRP_DY2 = (narrowMap ? 20.5 : 16.5) * _hiCap;
-  const CRN_DX = (narrowMap ? 5 : 4.5) * _hiCap, CRN_DY = (narrowMap ? 4 : 3.2) * _hiCap;
+  const CRN_DX = (narrowMap ? 3.5 : 5.8) * _hiCap, CRN_DY = (narrowMap ? 8.0 : 6.0) * _hiCap;   // v9.7f: 깃발 아래·깃대 옆 성 오른쪽 모서리로 비켜 둔다(국명 라벨·깃발과 겹침 0)
   EDGES.forEach(([aId, bId, sea]) => {
     if (!selId || (aId !== selId && bId !== selId)) return;
     const a = state.nodes.find(n => n.id === aId);
@@ -4312,8 +4578,11 @@ function renderMap() {
       if (n.id === selId || CAPITALS[n.id] || n.isHangang) labelVisible.add(n.id);
       return;
     }
+    // v9.7f: 성 마커 높이만큼 이름표를 위로 올린다(성 지붕·깃발과 글자가 겹치지 않게)
+    const lfsC = n.id === selId ? SEL_LABEL_FS : LABEL_FS;
+    const cTopH = castleMetrics(n, false, narrowMap, _hiCap, isZoomedOut).topH;
     const w = Math.max(28, (n.isHangang ? 3 : n.name.length) * LABEL_FS);
-    const bx = n.x - w / 2, by = n.y - (narrowMap ? 17 : 20), bw = w, bh = narrowMap ? 15 : 13;
+    const bx = n.x - w / 2, by = n.y - cTopH - 1.4 - lfsC * 0.80, bw = w, bh = lfsC * 0.95;
     const collides = labelBoxes.some(b => bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y);
     if (!collides || n.id === selId) {
       labelVisible.add(n.id);
@@ -4337,36 +4606,105 @@ function renderMap() {
     const isSel = state.selectedNodeId === n.id;
     const isNear = isSel || adjIds.has(n.id);
     const fColor = FACTIONS[n.owner].color;
+    // v9.7f: 성 마커 제원(등급별 크기·높이·깃발) · 정식 수도 금빛 테두리 판정
+    const cm = castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut);
+    const halfW = cm.halfW, topH = cm.topH;
+    const castleTf = `translate(${(n.x - halfW).toFixed(2)},${(n.y + cm.drop - cm.h).toFixed(2)}) scale(${cm.k.toFixed(4)})`;
+    const formalOwner = cm.formalOwner;
+    const capHeld = cm.capHeld;
 
     if (n.isHangang) {
+      // v9.7f: 한강 점선 테두리 — 성곽 + 오른쪽 깃발까지 감싸도록 비대칭 사각형
       const aura = document.createElementNS(ns, 'rect');
-      const hgAura = 16 * _hiCap;
-      aura.setAttribute('x', n.x - hgAura); aura.setAttribute('y', n.y - hgAura);
-      aura.setAttribute('width', String(hgAura * 2)); aura.setAttribute('height', String(hgAura * 2));
+      const pad = 4.5;
+      aura.setAttribute('x', (n.x - halfW - pad).toFixed(2)); aura.setAttribute('y', (n.y - topH - pad).toFixed(2));
+      aura.setAttribute('width', (halfW + cm.flagReach + pad * 2).toFixed(2)); aura.setAttribute('height', (topH + cm.drop + pad * 2).toFixed(2));
       aura.setAttribute('rx', '6'); aura.setAttribute('fill', 'none');
       aura.setAttribute('stroke', '#f4d35e'); aura.setAttribute('stroke-width', '1.6');
       aura.setAttribute('stroke-dasharray', '3,2');
       g.appendChild(aura);
     }
 
-    const rSz = isZoomedOut ? (isSel ? R_OUT_SEL : R_OUT_NORMAL) : (isSel ? R_SEL : R_NORMAL);
-    const shape = document.createElementNS(ns, 'circle');
-    shape.setAttribute('class', 'node-shape');
-    shape.setAttribute('cx', n.x); shape.setAttribute('cy', n.y);
-    shape.setAttribute('r', rSz);
-    shape.setAttribute('fill', fColor);
+    // v9.7f: 정식 수도(자국 보유 중) 금빛 성곽 외곽선 — 돌회색 성곽 뒤에 두꺼운 금빛 테두리 path 를 깐다
+    if (capHeld) {
+      const gold = document.createElementNS(ns, 'path');
+      gold.setAttribute('class', 'node-castle-gold');
+      gold.setAttribute('d', cm.cp.d);
+      gold.setAttribute('fill', 'none');
+      gold.setAttribute('stroke', '#f4d35e');
+      gold.setAttribute('stroke-width', isSel ? '26' : '34');   // v9.7f: 선택 수도는 금빛 외곽선(본체 stroke 20)에 살짝 금빛 글로우만 더한다
+      gold.setAttribute('stroke-linejoin', 'round');
+      gold.setAttribute('fill-rule', 'evenodd');
+      gold.setAttribute('pointer-events', 'none');
+      gold.setAttribute('transform', castleTf);
+      g.appendChild(gold);
+    }
+
+    // v9.7f: 성 본체 — 등급별 성곽 실루엣 · 돌회색(#7a746b/#746e65/#6f6960) · 진한 잉크 외곽선(#241a10)
+    const shape = document.createElementNS(ns, 'path');
+    shape.setAttribute('class', 'node-shape node-castle');
+    shape.setAttribute('data-node-id', n.id);
+    shape.setAttribute('data-castle-tier', String(cm.tier));
+    shape.setAttribute('d', cm.cp.d);
+    shape.setAttribute('fill', CASTLE_STONE_FILL[cm.tier] || '#7a746b');
+    shape.setAttribute('fill-rule', 'evenodd');
     shape.setAttribute('stroke', isSel ? '#f4d35e' : '#241a10');
-    shape.setAttribute('stroke-width', String((isSel ? 2.8 : 1.8) * _hiCap));
+    shape.setAttribute('stroke-width', isSel ? '20' : '11.5');
+    shape.setAttribute('stroke-linejoin', 'round');
+    shape.setAttribute('transform', castleTf);
     g.appendChild(shape);
+
+    // v9.7f: 국가색 큰 깃발(깃대 + 깃발 SVG) — neutral(무주지·버려진 성)은 없음
+    if (cm.hasFlag) {
+      const flagG = document.createElementNS(ns, 'g');
+      flagG.setAttribute('class', 'node-flag');
+      flagG.setAttribute('data-node-id', n.id);
+      flagG.setAttribute('data-flag-owner', n.owner);
+      flagG.setAttribute('data-flag-capital', capHeld ? '1' : '0');
+      flagG.setAttribute('pointer-events', 'none');
+      flagG.setAttribute('transform', castleTf);
+      // 깃대(잉크 외곽 + 나무색 속) — 경로선 <line> 집계와 섞이지 않게 <path> 로 그린다
+      const poleD = `M${cm.poleX.toFixed(1)},${cm.poleBot.toFixed(1)} V${cm.poleTop.toFixed(1)}`;
+      const poleInk = document.createElementNS(ns, 'path');
+      poleInk.setAttribute('class', 'node-flag-pole');
+      poleInk.setAttribute('d', poleD);
+      poleInk.setAttribute('fill', 'none');
+      poleInk.setAttribute('stroke', '#241a10'); poleInk.setAttribute('stroke-width', '12');
+      poleInk.setAttribute('stroke-linecap', 'round');
+      flagG.appendChild(poleInk);
+      const poleWood = document.createElementNS(ns, 'path');
+      poleWood.setAttribute('d', poleD);
+      poleWood.setAttribute('fill', 'none');
+      poleWood.setAttribute('stroke', '#6b4a2e'); poleWood.setAttribute('stroke-width', '5.5');
+      poleWood.setAttribute('stroke-linecap', 'round');
+      flagG.appendChild(poleWood);
+      // 깃발 천(삼각 제비꼬리 · 국가색 · 흰 하이라이트)
+      const cloth = document.createElementNS(ns, 'path');
+      cloth.setAttribute('class', 'node-flag-cloth');
+      cloth.setAttribute('d', castleFlagPath(cm));
+      cloth.setAttribute('fill', fColor);
+      cloth.setAttribute('stroke', '#241a10');
+      cloth.setAttribute('stroke-width', '6');
+      cloth.setAttribute('stroke-linejoin', 'round');
+      flagG.appendChild(cloth);
+      const gloss = document.createElementNS(ns, 'path');
+      gloss.setAttribute('d', `M${(cm.poleX + cm.flagW * 0.06).toFixed(1)},${(cm.flagTop + cm.flagH * 0.16).toFixed(1)} Q${(cm.poleX + cm.flagW * 0.45).toFixed(1)},${(cm.flagTop + cm.flagH * 0.06).toFixed(1)} ${(cm.poleX + cm.flagW * 0.8).toFixed(1)},${(cm.flagTop + cm.flagH * 0.16).toFixed(1)}`);
+      gloss.setAttribute('fill', 'none'); gloss.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+      gloss.setAttribute('stroke-width', '5'); gloss.setAttribute('stroke-linecap', 'round');
+      flagG.appendChild(gloss);
+      g.appendChild(flagG);
+    }
 
     if ((n.general || n.deputy) && !isZoomedOut) {
       // v9.6: 장수 2슬롯 — 주장 또는 부장이 있으면 노란 점, 둘 다 배치된 거점은 흰/금색 이중 링으로 구분
+      // v9.7f: 깃대를 피해 성 오른쪽 성루 안쪽으로 살짝 옮긴다
       const dualSlots = !!(n.general && n.deputy);
       const gDot = document.createElementNS(ns, 'circle');
       gDot.setAttribute('class', 'gen-dot' + (dualSlots ? ' gen-dot-dual' : ''));
       gDot.setAttribute('data-general-slots', dualSlots ? '2' : '1');
-      gDot.setAttribute('cx', n.x + rSz);
-      gDot.setAttribute('cy', n.y - rSz + 1);
+      const gCx = n.x + halfW - (narrowMap ? 7.0 : 6.4) * _hiCap, gCy = n.y - topH + 1.2 * _hiCap;   // v9.7f: 깃대 왼쪽 안쪽
+      gDot.setAttribute('cx', gCx.toFixed(2));
+      gDot.setAttribute('cy', gCy.toFixed(2));
       gDot.setAttribute('r', dualSlots ? '4.6' : '4');
       gDot.setAttribute('fill', '#f4d35e');
       gDot.setAttribute('stroke', dualSlots ? '#fff7d6' : '#241a10');
@@ -4375,8 +4713,8 @@ function renderMap() {
       if (dualSlots) {
         const gRing = document.createElementNS(ns, 'circle');
         gRing.setAttribute('class', 'gen-dot-ring');
-        gRing.setAttribute('cx', n.x + rSz);
-        gRing.setAttribute('cy', n.y - rSz + 1);
+        gRing.setAttribute('cx', gCx.toFixed(2));
+        gRing.setAttribute('cy', gCy.toFixed(2));
         gRing.setAttribute('r', '6.6');
         gRing.setAttribute('fill', 'none');
         gRing.setAttribute('stroke', '#f6e7a8');
@@ -4388,7 +4726,7 @@ function renderMap() {
 
     if (n.navalBase && !isZoomedOut) {
       const nIcon = document.createElementNS(ns, 'text');
-      nIcon.setAttribute('x', n.x - rSz - 7); nIcon.setAttribute('y', n.y + 4);
+      nIcon.setAttribute('x', (n.x - halfW - 8).toFixed(2)); nIcon.setAttribute('y', (n.y + 3.2).toFixed(2));
       nIcon.setAttribute('font-size', '8');
       nIcon.setAttribute('pointer-events', 'none');
       nIcon.textContent = '⚓';
@@ -4396,16 +4734,14 @@ function renderMap() {
     }
 
     // v8.15: 정식 수도 👑 왕관 — 자국 정식 수도 보유 중이면 진한 왕관, 빼앗긴 수도 자리면 흐린 왕관(is-lost · opacity 0.5).
-    //   ★한강 사각 테두리·거점 이름 라벨과 겹치지 않게 거점 오른쪽 아래(병력 숫자 박스 위)에 작게 그린다.
-    const formalOwner = getFormalCapitalFactionOfNode(state.scenarioId, n.id);
+    //   v9.7f: 깃대를 피해 성 오른쪽 아래(병력 숫자 박스 위)로 비켜 둔다.
     if (formalOwner) {
-      const capHeld = n.owner === formalOwner;
       const crown = document.createElementNS(ns, 'text');
       crown.setAttribute('class', 'formal-capital-crown ' + (capHeld ? 'is-held' : 'is-lost'));
-      crown.setAttribute('x', n.x + rSz + CRN_DX);
-      crown.setAttribute('y', n.y + CRN_DY);
+      crown.setAttribute('x', (n.x + halfW + (isZoomedOut ? 1.0 : CRN_DX)).toFixed(2));   // v9.7f: 축소 뷰에서는 국명 라벨(24px)을 피해 성 모서리에 붙인다
+      crown.setAttribute('y', (n.y + CRN_DY).toFixed(2));
       crown.setAttribute('text-anchor', 'middle');
-      crown.setAttribute('font-size', String(isZoomedOut ? 7.5 : ((narrowMap ? 11 : 8.5) * _hiCap)));
+      crown.setAttribute('font-size', String(isZoomedOut ? 7.5 : ((narrowMap ? 9.0 : 8.0) * _hiCap)));   // v9.7f: 깃발·국명 라벨과 겹치지 않게 한 단계 작게
       crown.setAttribute('opacity', capHeld ? '1' : '0.5');
       crown.setAttribute('pointer-events', 'none');
       crown.setAttribute('data-node-id', n.id);
@@ -4421,16 +4757,20 @@ function renderMap() {
     }
 
     if ((state.lastAttackedIds || []).includes(n.id)) {
-      const atkRing = document.createElementNS(ns, 'circle');
-      atkRing.setAttribute('cx', n.x); atkRing.setAttribute('cy', n.y);
-      atkRing.setAttribute('r', String(13.5 * _hiCap));
+      // v9.7f: 피격 링 — 성곽 + 깃발 전체를 감싸는 타원
+      const atkRing = document.createElementNS(ns, 'ellipse');
+      atkRing.setAttribute('class', 'node-atk-ring');
+      atkRing.setAttribute('cx', (n.x + (cm.flagReach - halfW) / 2).toFixed(2));
+      atkRing.setAttribute('cy', (n.y + (cm.drop - topH) / 2).toFixed(2));
+      atkRing.setAttribute('rx', ((cm.flagReach + halfW) / 2 + 2.5).toFixed(2));
+      atkRing.setAttribute('ry', ((topH + cm.drop) / 2 + 2.5).toFixed(2));
       atkRing.setAttribute('fill', 'none');
       atkRing.setAttribute('stroke', '#ef4444');
       atkRing.setAttribute('stroke-width', '2.0');
       atkRing.setAttribute('stroke-dasharray', '3 2');
       g.appendChild(atkRing);
       const atkBadge = document.createElementNS(ns, 'text');
-      atkBadge.setAttribute('x', n.x - 12 * _hiCap); atkBadge.setAttribute('y', n.y - 6 * _hiCap);
+      atkBadge.setAttribute('x', (n.x - halfW - 3).toFixed(2)); atkBadge.setAttribute('y', (n.y - topH + 1.5).toFixed(2));
       atkBadge.setAttribute('font-size', '9');
       atkBadge.textContent = '⚔️';
       g.appendChild(atkBadge);
@@ -4440,7 +4780,7 @@ function renderMap() {
       const shortName = n.isHangang ? '★한강' : n.name.split('(')[0];
       const txtStr = isSel ? (n.isHangang ? '★한강(위례)' : n.name) : shortName;
       // v9.6.5: v9.3 2레이어(halo → 본문)를 canvas 래스터 레이어에 그대로 그린다 — Force Dark 반전 차단.
-      const labelY = n.y - (isZoomedOut ? 8 : LBL_DY);
+      const labelY = n.y - topH - (isZoomedOut ? 1.0 : 1.4);   // v9.7f: 성 지붕(topH) 바로 위로
       const labelFs = isSel ? String(SEL_LABEL_FS) : String(LABEL_FS);
       nodeLabels.push({
         id: n.id, text: txtStr, hidden: false,
@@ -7198,6 +7538,7 @@ const AI_DEF_ELITE_SCALE = 1.4 / 1.5; // AI 방어 추정·결산의 정예 가�
 
 function endTurn() {
   if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 턴을 넘길 수 없다
+  if (typeof tkFxSkip === 'function') tkFxSkip();   // v9.7f: 턴 전환 — 남아 있던 연출·성 흔들림·검격/불꽃 요소 정리
   state.prevPowerRanks = snapshotPowerRanks();   // 이번 턴 종료 전 국력 순위 스냅샷 (다음 렌더에서 ▲▼ 비교)
   state.turn += 1;
   // v9.6.8: 만료된 소모 공격 면역 정리 (raidCooldownLeft 로도 판정하지만 세이브를 깔끔하게 유지)
@@ -7979,7 +8320,7 @@ function endTurn() {
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(소모 공격 피격 · ${aiName})`);
           addLog(`[🩸 적습 피격] ${aiName}군이 ${t.name}을(를) 타격 후 회군했습니다! 성은 지켜냈지만 수비 병력 -${fmtTroops(raidDmgT)} (잔여 ${fmtTroops(t.troops)})`, 'bad');
-          tkFxEnqueue({ kind: 'raid', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, raidDmgT), captured: false, troopText: fxAiTroop });
+          tkFxEnqueue({ kind: 'raid', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, raidDmgT), captured: false, troopText: fxAiTroop, compact: true });
         }
         aiStrikesByTarget[t.id] = (aiStrikesByTarget[t.id] || 0) + 1;
         aiAttacked.add(strong.id);
@@ -8015,7 +8356,7 @@ function endTurn() {
           state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
           addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
           if (fallenMineTxt) addLog(`[성 함락] ${t.name}의 ${fallenMineTxt}이(가) 함락과 함께 소실되었습니다.`, 'bad');
-          tkFxEnqueue({ kind: 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, fxAiDefBefore), captured: true, troopText: fxAiTroop });
+          tkFxEnqueue({ kind: 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, fxAiDefBefore), captured: true, troopText: fxAiTroop, compact: true });
         }
         // v9.6.11: 잃었던 전략 요충지를 되찾음 — 계측·로그 (점령 보상·수치는 기존 그대로)
         if (!wasAbandonedT && aiLostStrategicSet.has(t.id)) {
@@ -8040,7 +8381,7 @@ function endTurn() {
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(방어 성공 · ${aiName}${isMarch ? ' ⚡강행군' : ''}${isRaid ? ' 🩸소모 공격' : ''})`);
           addLog(`[🛡️ 방어 성공] ${aiName}군이 ${t.name}을(를) 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}${isRaid ? ' (🩸 소모 공격 · 타격 후 회군 실패)' : ''}`, 'hangang');
-          tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, beforeRaidDefT - t.troops), captured: false, failed: true, troopText: fxAiTroop });
+          tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, beforeRaidDefT - t.troops), captured: false, failed: true, troopText: fxAiTroop, compact: true });
         }
         if (isRaid) addLog(`[🩸 소모 공격 실패] ${aiName} ${strong.name}→${t.name} 타격 후 회군 실패 — 수비 병력 -${fmtTroops(Math.max(0, beforeRaidDefT - t.troops))} (잔여 ${fmtTroops(t.troops)})`, wasMine ? 'bad' : '');
       }
