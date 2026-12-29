@@ -554,6 +554,8 @@ svg.tk-fx-layer text {
 .log-item.good { border-left: 3px solid var(--ok); }
 .log-item.bad { border-left: 3px solid var(--danger); }
 .log-item.hangang { border-left: 3px solid var(--hangang); }
+/* v9.8c (58차 패치): 긴급 경고 로그 — 수도 함락 · 수도 수비 위험 (최상단 고정 + 붉은 강조) */
+.log-item.critical { background: #4a1712; border-color: #ff8f6e; border-left: 4px solid #ff8f6e; color: #ffe4da; font-weight: 700; }
 
 .overlay {
   position: fixed; inset: 0; background: rgba(10, 9, 8, 0.86);
@@ -980,6 +982,29 @@ body { padding-bottom: 0; overflow: hidden; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset;
 }
 .tk-log-caret { flex: none; font-size: 0.66rem; color: #e6c785; }
+/* v9.8c (58차 패치): 최신 로그 토스트가 긴급 경고(수도 함락·수도 수비 위험)일 때 붉게 강조 */
+.tk-log-toast.is-critical { background: rgba(92, 20, 13, .93); border-color: #ff8f6e; box-shadow: 0 0 0 1px rgba(255, 143, 110, .45), 0 6px 16px rgba(0, 0, 0, .45); }
+.tk-log-toast.is-critical .sit-title-text { color: #ffe4da; font-weight: 800; }
+
+/* ── v9.8c (58차 패치): 지도 위 수도 경고 배너 — HUD·로그 토스트 아래, 서랍·툴바는 --tk-top-cut 으로 이 배너 아래로 내려간다 ── */
+.tk-alert-banner {
+  position: absolute; z-index: 62; left: 8px; right: 8px; top: calc(var(--tk-hud-b) + 40px);
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 11px; text-align: left;
+  border: 2px solid #ff8f6e; background: linear-gradient(180deg, rgba(126, 30, 20, .96), rgba(80, 17, 12, .96));
+  color: #ffe9e2; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.78rem; font-weight: 700; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .55); cursor: pointer;
+  animation: tkAlertPulse 1.5s ease-in-out infinite;
+}
+.tk-alert-banner.is-risk { border-color: #f0c15a; background: linear-gradient(180deg, rgba(100, 66, 10, .96), rgba(60, 38, 6, .96)); color: #fff0cf; }
+.tk-alert-banner .tk-alert-ic { flex: none; font-size: 1.1rem; line-height: 1; }
+.tk-alert-banner .tk-alert-txt { flex: 1 1 auto; min-width: 0; display: block; }
+.tk-alert-banner .tk-alert-txt strong { display: block; font-size: 0.84rem; font-weight: 800; color: #ffd2c2; }
+.tk-alert-banner.is-risk .tk-alert-txt strong { color: #ffe08f; }
+@keyframes tkAlertPulse {
+  0%, 100% { box-shadow: 0 8px 22px rgba(0, 0, 0, .55), 0 0 0 0 rgba(255, 143, 110, 0); }
+  50% { box-shadow: 0 8px 22px rgba(0, 0, 0, .55), 0 0 0 5px rgba(255, 143, 110, .30); }
+}
 
 /* ── 전황 로그 패널 (토스트 탭 → 드롭다운) ── */
 .tk-log-panel {
@@ -1117,15 +1142,16 @@ body.tk-drawer-open .tk-drawer {
 }
 .tk-fab #act-attack, .tk-fab #act-end-turn {
   pointer-events: auto; flex: 0 1 auto; width: auto; margin: 0; min-width: 44px;
-  border-radius: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-radius: 14px; font-weight: 800; white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.16; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
   box-shadow: 0 8px 20px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
 }
 .tk-fab #act-attack {
-  min-height: 48px; max-width: 64%; padding: 0 16px; font-size: 0.94rem;
+  min-height: 48px; max-width: 64%; padding: 4px 14px; font-size: 0.94rem;
   background: linear-gradient(180deg, #c25740 0%, #8f3524 100%); border-color: #dd7a62; color: #fff8ef;
 }
 .tk-fab #act-end-turn {
-  min-height: 46px; padding: 0 14px; font-size: 0.86rem;
+  min-height: 46px; padding: 4px 14px; font-size: 0.86rem;
   background: linear-gradient(180deg, #8a6623 0%, #664915 100%); border-color: #c79a3d; color: #fff3d1;
 }
 .tk-fab #act-attack:active, .tk-fab #act-end-turn:active { transform: scale(0.97); }
@@ -1143,6 +1169,9 @@ body.tk-drawer-open .tk-drawer {
 
 /* ── 좁은 폰(≤559px 기본): 지도 조작 · 범례 가로 배치, 로그 필터 줄바꿈 ── */
 @media (max-width: 559.98px) {
+  /* v9.8c: 좁은 폰에서 FAB 출진 버튼이 두 줄로 줄바꿈되어도 잘리지 않게 글자·여백을 살짝 줄인다 */
+  .tk-fab #act-attack { font-size: 0.86rem; padding: 4px 12px; max-width: 66%; }
+  .tk-fab #act-end-turn { font-size: 0.82rem; padding: 4px 12px; }
   .map-toolbar { flex-direction: row; align-items: center; gap: 5px; }
   .map-toolbar .map-controls { flex-direction: row; gap: 2px; padding: 3px; }
   .tk-v9 .legend { left: 8px; right: 8px; top: calc(var(--tk-top-cut) + 6px + 54px); max-width: none; }
@@ -1154,6 +1183,11 @@ body.tk-drawer-open .tk-drawer {
   .tk-hud .hud-chip b { font-size: 0.74rem; }
   .tk-hud .hud-year { font-size: 0.78rem; padding: 3px 7px; }
   .tk-rail-btn { font-size: 0.66rem; gap: 2px; }
+}
+/* v9.8c: HUD 한강 칩이 "★한강: {소유세력}" 으로 길어져도 560~699px(폴드 펼침 등)에서 HUD 가 두 줄로 넘기지 않게 칩 여백을 살짝 줄인다 */
+@media (min-width: 560px) and (max-width: 699.98px) {
+  .tk-hud .hud-chip { padding: 0 5px; gap: 2px; }
+  .tk-hud .hud-icons { gap: 4px; }
 }
 
 /* ── 넓은 화면(데스크톱 · 폴드8 펼침): 우측 슬라이드 서랍 + 우측 세로 레일 ──
@@ -1376,7 +1410,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
     <span class="hud-chip" title="행동력 (AP)"><span class="hud-k">⚡</span><b id="ui-ap">3/3</b></span>
     <span class="hud-chip" title="국고 (금)"><span class="hud-k">💰</span><b id="ui-gold">150</b></span>
     <span class="hud-chip hud-chip-count" title="한반도·요동 통일 진행도"><span class="hud-k">🗺</span><b id="ui-count">-</b></span>
-    <span class="hud-chip hud-chip-hg" title="한강 요충지 보유 세력"><span class="hud-k">★</span><b class="hg" id="ui-hangang">-</b></span>
+    <span class="hud-chip hud-chip-hg" title="한강 요충지 소유 세력 (플레이어 세력이 아닌 한강 소유국)"><span class="hud-k">★한강:</span><b class="hg" id="ui-hangang">-</b></span>
     <!-- 호환용(숨김): 난이도 배지·턴·시나리오 라벨 — render()가 계속 갱신 -->
     <span class="stat-pill difficulty-pill hud-diff" id="ui-diff-pill" title="현재 난이도 (변경은 새 게임에서)">난이도: 삼한</span>
     <span class="hud-sr" aria-hidden="true"><span id="scenario-label"></span><span id="faction-subtitle"></span><span id="ui-turn">1</span></span>
@@ -1395,6 +1429,9 @@ svg.tk-tut-map-layer.is-on { display: block; }
     </div>
     <span class="tk-log-caret" aria-hidden="true">▾</span>
   </div>
+
+  <!-- v9.8c (58차 패치): 지도 위 수도 경고 배너 — 수도 함락 · 수도 수비 위험 (render가 상태에 따라 표시 · 탭하면 해당 수도를 연다) -->
+  <div class="tk-alert-banner hidden" id="tk-capital-alert" role="alert" aria-live="assertive"></div>
 
   <!-- ▣ 지도 조작 필 (한반도·전체·＋·－) + 범례 토글 -->
   <div class="map-toolbar" id="map-toolbar">
@@ -2115,10 +2152,10 @@ function doHegemonInvestiture(fid) {
   if (prev) {
     const before = prev.favor;
     prev.favor = Math.min(HEGEMON_FAVOR_MAX, prev.favor + HEGEMON_REINVEST_FAVOR);
-    addLog(`[📜 재책봉·회유] ${target.name}을(를) 다시 책봉해 우호도 ${before} → ${prev.favor} (금 -${HEGEMON_INVEST_COST} · AP 1)`, 'hangang');
+    addLog(`[📜 재책봉·회유] ${josa(target.name, '을/를')} 다시 책봉해 우호도 ${before} → ${prev.favor} (금 -${HEGEMON_INVEST_COST} · AP 1)`, 'hangang');
   } else {
     inv[target.fid] = { favor: HEGEMON_INVEST_FAVOR, investedTurn: state.turn, tributeCount: 0, lastTributeTurn: 0 };
-    addLog(`[📜 책봉 선포] ${target.name}을(를) 책봉국으로 삼았습니다! (우호도 ${HEGEMON_INVEST_FAVOR} · 금 -${HEGEMON_INVEST_COST} · AP 1 · 우호도 ${HEGEMON_LOYAL_MIN} 이상이면 반패권 연합 불참)`, 'hangang');
+    addLog(`[📜 책봉 선포] ${josa(target.name, '을/를')} 책봉국으로 삼았습니다! (우호도 ${HEGEMON_INVEST_FAVOR} · 금 -${HEGEMON_INVEST_COST} · AP 1 · 우호도 ${HEGEMON_LOYAL_MIN} 이상이면 반패권 연합 불참)`, 'hangang');
   }
   addPolicyStat(state.player, 'diplomacy');   // 10차 패치: 책봉·조공도 외교 카운터에 누적
   saveState(); render();
@@ -2134,7 +2171,7 @@ function doHegemonTribute(fid) {
   if (!isHegemonPlayer()) { addLog('[👑 패권국 전용] 조공 징수는 패권을 쥔 뒤에만 할 수 있습니다.', 'bad'); render(); return false; }
   const inv = ensureInvestitures();
   const t = inv[targetFid];
-  if (!t) { addLog(`[조공 거부] ${target.name}은(는) 아직 책봉국이 아닙니다 — 먼저 📜 책봉 선포가 필요합니다.`, 'bad'); render(); return false; }
+  if (!t) { addLog(`[조공 거부] ${josa(target.name, '은/는')} 아직 책봉국이 아닙니다 — 먼저 📜 책봉 선포가 필요합니다.`, 'bad'); render(); return false; }
   if (t.favor < HEGEMON_TRIBUTE_MIN_FAVOR) {
     addLog(`[조공 거부] ${target.name}의 우호도가 낮아(${t.favor}/${HEGEMON_TRIBUTE_MIN_FAVOR}) 조공을 보내지 않습니다 — 📜 재책봉(회유)이 필요합니다.`, 'bad');
     render();
@@ -2150,7 +2187,7 @@ function doHegemonTribute(fid) {
   t.tributeCount += 1;
   t.lastTributeTurn = state.turn;
   addPolicyStat(state.player, 'diplomacy');   // 10차 패치: 조공 징수도 외교 카운터에 누적
-  addLog(`[💰 조공 징수] ${target.name}으로부터 조공 금 +${reward.gold} · 정예 +${fmtTroops(reward.elite)} 획득${cap ? ` (${cap.name} 배치)` : ''} · 우호도 -${HEGEMON_TRIBUTE_FAVOR_COST} → ${t.favor}`, 'hangang');
+  addLog(`[💰 조공 징수] ${josa(target.name, '으로/로')}부터 조공 금 +${reward.gold} · 정예 +${fmtTroops(reward.elite)} 획득${cap ? ` (${cap.name} 배치)` : ''} · 우호도 -${HEGEMON_TRIBUTE_FAVOR_COST} → ${t.favor}`, 'hangang');
   if (t.favor < HEGEMON_LOYAL_MIN && t.favor >= HEGEMON_TRIBUTE_MIN_FAVOR) {
     addLog(`[⚠️ 우호도 하락] ${target.name} 우호도가 ${HEGEMON_LOYAL_MIN} 미만(${t.favor})이 되어 반패권 연합 억제 효과가 사라집니다.`, 'bad');
   } else if (t.favor < HEGEMON_TRIBUTE_MIN_FAVOR) {
@@ -2158,7 +2195,7 @@ function doHegemonTribute(fid) {
   }
   if (t.favor <= HEGEMON_BREAK_FAVOR) {
     delete inv[targetFid];
-    addLog(`[💔 책봉 파기] ${target.name}이(가) 우호도 바닥(${t.favor})으로 등을 돌렸습니다 — 조공·책봉 관계가 끊겼습니다.`, 'bad');
+    addLog(`[💔 책봉 파기] ${josa(target.name, '이/가')} 우호도 바닥(${t.favor})으로 등을 돌렸습니다 — 조공·책봉 관계가 끊겼습니다.`, 'bad');
   }
   saveState(); render();
   return true;
@@ -2171,7 +2208,7 @@ function updateHegemonStatus() {
   Object.keys(inv).forEach(fid => {
     if (!state.nodes.some(n => n.owner === fid)) {
       delete inv[fid];
-      addLog(`[📜 책봉 종료] ${getFactionDisplay(fid)}이(가) 지도에서 사라져 책봉 관계가 종료되었습니다.`, '');
+      addLog(`[📜 책봉 종료] ${josa(getFactionDisplay(fid), '이/가')} 지도에서 사라져 책봉 관계가 종료되었습니다.`, '');
     }
   });
   const fids = Object.keys(inv);
@@ -2184,7 +2221,7 @@ function updateHegemonStatus() {
   if (!info.expanded) why.push(`거점 ${info.nodeCount}/${info.threshold}성`);
   if (!info.koreaCore) why.push('한반도 핵심(평양성·한강) 상실');
   state.investitures = {};
-  const msg = `[👑 패권 흔들림] ${why.join(' · ')} — 책봉국 ${names}이(가) 등을 돌려 조공·책봉 관계가 끊겼습니다!`;
+  const msg = `[👑 패권 흔들림] ${why.join(' · ')} — 책봉국 ${josa(names, '이/가')} 등을 돌려 조공·책봉 관계가 끊겼습니다!`;
   addLog(msg, 'bad');
   if (!state.lastTurnAlerts) state.lastTurnAlerts = [];
   state.lastTurnAlerts.push(msg);
@@ -2399,7 +2436,7 @@ function choosePolicy(key, opt) {
   ensurePolicies();
   const def = POLICY_DEFS[key];
   if (getPolicyChoice(state.player, key)) {
-    addLog(`[📜 국가 정책] ${def.stageLabel}은(는) 이미 채택되어 변경할 수 없습니다.`, 'bad');
+    addLog(`[📜 국가 정책] ${josa(def.stageLabel, '은/는')} 이미 채택되어 변경할 수 없습니다.`, 'bad');
     render();
     return false;
   }
@@ -3627,8 +3664,74 @@ function loadState() {
   } catch (e) { return null; }
 }
 
+// ==== v9.8c (58차 패치): 한국어 조사 자동 판별 — 받침 유무에 맞춰 이/가 · 을/를 · 와/과 · 은/는 · 으로/로 ====
+//  · '동진이(가)' '신라이' '후연와' '투석기을(를)' 처럼 어색한 조사를 없앤다.
+//  · 끝의 괄호 주석은 빼고 본체로 판정한다 — '한강(위례)' → '한강'(받침 ㅇ) → '한강(위례)이' · '등주(산동)' → '등주'(받침 ㅇ) → '등주(산동)을'
+//  · 숫자는 읽는 소리로 판정 — 0 영·1 일·2 이·3 삼·4 사·5 오·6 육·7 칠·8 팔·9 구 (여러 자리 수는 끝자리 숫자, 끝자리 0은 십·백·천 → 받침 있음)
+//  · 영문은 끝 글자의 한국어 읽기 기준 — l(엘)·m(엠)·n(엔)·r(알)만 받침 있음
+function tkJosaLastChar(word) {
+  let s = String(word == null ? '' : word).trim();
+  let guard = 0;
+  while (s.length && guard++ < 8) {
+    const last = s[s.length - 1];
+    const lastCode = last.charCodeAt(0);
+    if (last === ')' || last === ']' || lastCode === 125 || last === '>') {   // 125 = 닫는 중괄호 코드값 (소스 중괄호 카운트 검사와 충돌하지 않게 코드값으로 비교)
+      const open = last === ')' ? '(' : (last === ']' ? '[' : (lastCode === 125 ? String.fromCharCode(123) : '<'));
+      const i = s.lastIndexOf(open);
+      if (i > 0) { s = s.slice(0, i).trim(); guard = 0; continue; }
+    }
+    if (last === '」' || last === '』' || last === "'" || last === '"' || last === '’' || last === '”' || last === '`') { s = s.slice(0, -1).trim(); guard = 0; continue; }
+    break;
+  }
+  if (s.length && '「『\'"‘“`'.indexOf(s[0]) >= 0) s = s.slice(1).trim();
+  return s ? s[s.length - 1] : '';
+}
+function tkJosaBatchim(word) {
+  const ch = tkJosaLastChar(word);
+  if (!ch) return false;
+  const code = ch.charCodeAt(0);
+  if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28 !== 0;   // 한글 음절: 종성(받침) 있음
+  if (ch >= '0' && ch <= '9') return ch !== '2' && ch !== '4' && ch !== '5' && ch !== '9';   // 2(이)·4(사)·5(오)·9(구)만 받침 없음
+  if (/[A-Za-z]/.test(ch)) return 'lmnrLMRN'.indexOf(ch) >= 0;
+  return false;
+}
+function tkJosaIsRieul(word) {
+  const ch = tkJosaLastChar(word);
+  if (!ch) return false;
+  const code = ch.charCodeAt(0);
+  if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28 === 8;   // 받침 ㄹ → '로'
+  if (ch === '1' || ch === '7' || ch === '8') return true;   // 일·칠·팔 → '로'
+  return ch === 'l' || ch === 'L' || ch === 'r' || ch === 'R';
+}
+// josa('동진', '이/가') → '동진이' · josa('신라', '이/가') → '신라가' · josa('투석기', '을/를') → '투석기를'
+function josa(word, kind) {
+  const raw = String(word == null ? '' : word);
+  if (!raw.trim()) return raw;
+  const hasB = tkJosaBatchim(raw);
+  let tail = '';
+  if (kind === '이/가') tail = hasB ? '이' : '가';
+  else if (kind === '을/를') tail = hasB ? '을' : '를';
+  else if (kind === '와/과') tail = hasB ? '과' : '와';
+  else if (kind === '은/는') tail = hasB ? '은' : '는';
+  else if (kind === '으로/로') tail = (hasB && !tkJosaIsRieul(raw)) ? '으로' : '로';
+  return raw + tail;
+}
+// v9.8c: 긴급 경고 로그 — 같은 턴의 일반 로그에 밀려나지 않도록 logs 최상단에 고정한다(수도 함락 · 수도 수비 위험)
+function addLogCritical(text) { addLog(text, 'critical'); }
 function addLog(text, type = '') {
-  state.logs.unshift({ turn: state.turn, text, type });
+  const entry = { turn: state.turn, text, type };
+  state.logs.unshift(entry);
+  // v9.8c (58차 패치): 이번 턴의 긴급 경고(type 'critical')가 이미 최상단에 있으면, 일반 로그는 그 묶음 바로 아래에 놓는다
+  //  · 수도 함락 경고가 뒤따르는 AI 정책·외교 알림에 묻히지 않도록 토스트·로그 패널 최상단을 경고로 유지 (다음 턴이 되면 새 로그가 위로 올라간다)
+  if (type !== 'critical' && state.logs.length > 1) {
+    const groupTop = state.logs[1];   // 방금 넣은 entry 바로 아래(직전 최상단)
+    if (groupTop && groupTop.type === 'critical' && groupTop.turn === entry.turn) {
+      let i = 1;
+      while (i < state.logs.length && state.logs[i].type === 'critical' && state.logs[i].turn === entry.turn) i++;
+      state.logs.splice(0, 1);
+      state.logs.splice(i - 1, 0, entry);
+    }
+  }
   if (state.logs.length > 50) state.logs.pop();
   tkActionHistoryPush(text, type);   // v9.7i (55차 패치): 화면 표시용 50줄과 별도로 전체 턴 행동 로그를 state.actionHistory 에 누적
 }
@@ -3812,6 +3915,8 @@ function startNewGame(scenId, facId) {
   if (typeof resetHangangAcc === 'function') resetHangangAcc();   // v8.4: 새 게임 — 한강·승리 조건 아코디언도 접힘으로
   if (typeof resetEraQuestList === 'function') resetEraQuestList();   // v8.9: 새 게임 — 시대 퀘스트 전체 보기는 접힘으로
   if (typeof tkFxSkip === 'function') tkFxSkip();   // v9.7a: 새 게임 — 남아 있던 지도 연출 대기열 정리
+  if (typeof tkEventQueueReset === 'function') tkEventQueueReset();   // v9.8c: 새 게임 — 남아 있던 정치 이벤트 대기열 비우기
+  if (typeof resetCapitalRiskWarn === 'function') resetCapitalRiskWarn();   // v9.8c: 새 게임 — 수도 수비 위험 경고 기록 초기화
 
   if (scenId === '5c') {
     addLog(facId === 'goguryeo'
@@ -3825,7 +3930,7 @@ function startNewGame(scenId, facId) {
   if (hasHangang(facId)) addLog('한강(위례) 점령 중! 국가 보너스가 적용됩니다.', 'hangang');
   // v9.6.6 (38차 패치): 챌린지 모드 — 자기 국가 전용 편이 아닌 시나리오에 도전할 때 로그 한 줄
   if (scen.faction !== facId) {
-    addLog(`[🔓 챌린지 모드] ${pf.name}로 ${scen.name}에 도전합니다!`, 'hangang');
+    addLog(`[🔓 챌린지 모드] ${josa(pf.name, '으로/로')} ${scen.name}에 도전합니다!`, 'hangang');
   }
 
   saveState();
@@ -5485,14 +5590,14 @@ function renderHegemonPanel() {
     const investSub = `AP 1 · 금 ${HEGEMON_INVEST_COST}`;
     const investDisabled = state.ap < 1 || state.gold < HEGEMON_INVEST_COST;
     const investDesc = inv
-      ? `${cur.name}을(를) 다시 책봉해 우호도 +${HEGEMON_REINVEST_FAVOR} (최대 ${HEGEMON_FAVOR_MAX}). 현재 우호도 ${cur.favor}. AP 1 · 금 ${HEGEMON_INVEST_COST}.`
-      : `${cur.name}을(를) 책봉국으로 삼습니다 (우호도 ${HEGEMON_INVEST_FAVOR} · 우호도 ${HEGEMON_LOYAL_MIN} 이상이면 반패권 연합 가담·유지 억제). AP 1 · 금 ${HEGEMON_INVEST_COST}.`;
+      ? `${josa(cur.name, '을/를')} 다시 책봉해 우호도 +${HEGEMON_REINVEST_FAVOR} (최대 ${HEGEMON_FAVOR_MAX}). 현재 우호도 ${cur.favor}. AP 1 · 금 ${HEGEMON_INVEST_COST}.`
+      : `${josa(cur.name, '을/를')} 책봉국으로 삼습니다 (우호도 ${HEGEMON_INVEST_FAVOR} · 우호도 ${HEGEMON_LOYAL_MIN} 이상이면 반패권 연합 가담·유지 억제). AP 1 · 금 ${HEGEMON_INVEST_COST}.`;
     const tributeLabel = inv ? `💰 조공 징수 (AP 1 · 금 +${cur.tributeGold} · 정예 +${fmtTroops(cur.tributeElite)})` : '💰 조공 징수 (책봉 필요)';
     const tributeSub = inv ? `AP 1 · 금+${cur.tributeGold} · 정예+${fmtTroops(cur.tributeElite)}` : '책봉 필요';
     const tributeDisabled = !inv || !cur.canTribute || state.ap < 1;
-    const tributeDesc = !inv ? `${cur.name}은(는) 아직 책봉국이 아닙니다 — 먼저 책봉 선포가 필요합니다.`
-      : (!cur.canTribute ? `${cur.name}의 우호도가 ${cur.favor}로 낮아 조공을 거부합니다 (기준 ${HEGEMON_TRIBUTE_MIN_FAVOR} 이상). 재책봉으로 회유하세요.`
-        : `${cur.name}에게서 조공 금 +${cur.tributeGold} · 수도 정예 +${fmtTroops(cur.tributeElite)}을 받습니다 (AP 1). 우호도 -${HEGEMON_TRIBUTE_FAVOR_COST} → ${Math.max(0, cur.favor - HEGEMON_TRIBUTE_FAVOR_COST)}.`);
+    const tributeDesc = !inv ? `${josa(cur.name, '은/는')} 아직 책봉국이 아닙니다 — 먼저 책봉 선포가 필요합니다.`
+      : (!cur.canTribute ? `${cur.name}의 우호도가 ${josa(cur.favor, '으로/로')} 낮아 조공을 거부합니다 (기준 ${HEGEMON_TRIBUTE_MIN_FAVOR} 이상). 재책봉으로 회유하세요.`
+        : `${cur.name}에게서 조공 금 +${cur.tributeGold} · 수도 정예 +${josa(fmtTroops(cur.tributeElite), '을/를')} 받습니다 (AP 1). 우호도 -${HEGEMON_TRIBUTE_FAVOR_COST} → ${Math.max(0, cur.favor - HEGEMON_TRIBUTE_FAVOR_COST)}.`);
     actionHtml = `<div class="hg-actions">`
       + `<button type="button" class="btn btn-gold hg-action" id="btn-hegemon-invest" onclick="doHegemonInvestiture()"${investDisabled ? ' disabled' : ''} title="${hgEscapeAttr(tkWrapTitle(investDesc)).replace(/\n/g, '&#10;')}" data-label="${hgEscapeAttr(investLabel)}" data-desc="${hgEscapeAttr(investDesc)}"><span class="hg-btn-main">${investMain}</span><span class="hg-btn-sub">${investSub}</span></button>`
       + `<button type="button" class="btn btn-gold hg-action" id="btn-hegemon-tribute" onclick="doHegemonTribute()"${tributeDisabled ? ' disabled' : ''} title="${hgEscapeAttr(tkWrapTitle(tributeDesc)).replace(/\n/g, '&#10;')}" data-label="${hgEscapeAttr(tributeLabel)}" data-desc="${hgEscapeAttr(tributeDesc)}"><span class="hg-btn-main">💰 조공 징수</span><span class="hg-btn-sub">${tributeSub}</span></button>`
@@ -5633,7 +5738,7 @@ function signPact(fid, opts) {
   addPolicyStat(state.player, 'diplomacy');
   const payTxt = state.pact.payer === 'player' && state.pact.payPerTurn > 0 ? ` · 턴당 금 ${state.pact.payPerTurn} 지불`
     : (state.pact.lump ? ' · 일시불 지불 완료' : (state.pact.payer === 'ai' ? ` · 턴당 금 ${state.pact.payPerTurn} 수령` : ' · 무상'));
-  addLog(`[🤝 화친 체결] ${getFactionDisplay(fid)}와 ${PACT_TURNS}턴 불가침 화친을 맺었습니다${payTxt} (동시 1건 · 2턴 후부터 파기 가능 · 종료 후 ${PACT_COOLDOWN}턴 쿨타임)`, 'hangang');
+  addLog(`[🤝 화친 체결] ${josa(getFactionDisplay(fid), '와/과')} ${PACT_TURNS}턴 불가침 화친을 맺었습니다${payTxt} (동시 1건 · 2턴 후부터 파기 가능 · 종료 후 ${PACT_COOLDOWN}턴 쿨타임)`, 'hangang');
   saveState(); render();
   return true;
 }
@@ -5648,27 +5753,27 @@ function proposePact(fid) {
   const lumpCost = Math.round(d * PACT_TURNS * 0.9);
   const coal = (state.antiHegemonTurns || 0) > 0;
   const pen = (state.diploPenaltyTurns || 0) > 0;
-  const desc = `${name}와(과) ${PACT_TURNS}턴 불가침 — 서로 공격·선전포고 금지 (지도에 '${name} (화친 N)' 표시). 동시 1건 · 종료 후 ${PACT_COOLDOWN}턴 쿨타임 · 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후부터 조기 파기 가능(파기 시 금 -${PACT_BREAK_GOLD} · ${PACT_BAN}턴 재화친 불가 · 타국 외교 비용 1.5배 · 상대 응징). ${d > 0 ? `대가: 턴당 금 ${d} (5턴 총 ${d * PACT_TURNS})` : '대가: 무상(상대에게 이득이 되는 조건)'}${coal ? ' · ⚠️ 반패권 연합 발효 중 — 비용 2배' : ''}${pen ? ' · ⚠️ 외교 신뢰도 하락 — 비용 1.5배' : ''}`;
+  const desc = `${josa(name, '와/과')} ${PACT_TURNS}턴 불가침 — 서로 공격·선전포고 금지 (지도에 '${name} (화친 N)' 표시). 동시 1건 · 종료 후 ${PACT_COOLDOWN}턴 쿨타임 · 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후부터 조기 파기 가능(파기 시 금 -${PACT_BREAK_GOLD} · ${PACT_BAN}턴 재화친 불가 · 타국 외교 비용 1.5배 · 상대 응징). ${d > 0 ? `대가: 턴당 금 ${d} (5턴 총 ${d * PACT_TURNS})` : '대가: 무상(상대에게 이득이 되는 조건)'}${coal ? ' · ⚠️ 반패권 연합 발효 중 — 비용 2배' : ''}${pen ? ' · ⚠️ 외교 신뢰도 하락 — 비용 1.5배' : ''}`;
   const choices = [];
   if (d > 0) {
     choices.push({ label: `턴당 금 ${d} 지불 (5턴 총 ${d * PACT_TURNS} · AP 1)`, desc: `${name}에게 매 턴 금 ${d}씩 지불하고 화친합니다.`, apply: () => {
-      if (!aiWouldAcceptPact(fid)) { addLog(`[🤝 화친 거절] ${name}이(가) 국력 차이를 믿고 화친을 거들떠보지 않습니다.`, 'bad'); return; }
+      if (!aiWouldAcceptPact(fid)) { addLog(`[🤝 화친 거절] ${josa(name, '이/가')} 국력 차이를 믿고 화친을 거들떠보지 않습니다.`, 'bad'); return; }
       signPact(fid, { payer: 'player', payPerTurn: d, lump: false });
     }});
     choices.push({ label: `일시불 금 ${lumpCost} 즉시 지불 (10% 할인 · AP 1)`, desc: `5턴치를 한 번에 내고 10% 할인받습니다 (금 ${d * PACT_TURNS} → ${lumpCost}).`, apply: () => {
       if (state.gold < lumpCost) { addLog(`[🤝 화친] 금이 부족합니다 (일시불 금 ${lumpCost} · 보유 금 ${state.gold}).`, 'bad'); return; }
-      if (!aiWouldAcceptPact(fid)) { addLog(`[🤝 화친 거절] ${name}이(가) 국력 차이를 믿고 화친을 거들떠보지 않습니다.`, 'bad'); return; }
+      if (!aiWouldAcceptPact(fid)) { addLog(`[🤝 화친 거절] ${josa(name, '이/가')} 국력 차이를 믿고 화친을 거들떠보지 않습니다.`, 'bad'); return; }
       state.gold -= lumpCost;
       signPact(fid, { payer: 'player', payPerTurn: 0, lump: true });
     }});
   } else {
-    choices.push({ label: '무상 화친 체결 (AP 1)', desc: `${name}이(가) 대가 없이 ${PACT_TURNS}턴 불가침에 동의하는지 제안합니다.`, apply: () => {
-      if (!aiWouldAcceptPact(fid)) { addLog(`[🤝 화친 거절] ${name}이(가) 국력 우위를 믿고 화친을 거절했습니다.`, 'bad'); return; }
+    choices.push({ label: '무상 화친 체결 (AP 1)', desc: `${josa(name, '이/가')} 대가 없이 ${PACT_TURNS}턴 불가침에 동의하는지 제안합니다.`, apply: () => {
+      if (!aiWouldAcceptPact(fid)) { addLog(`[🤝 화친 거절] ${josa(name, '이/가')} 국력 우위를 믿고 화친을 거절했습니다.`, 'bad'); return; }
       signPact(fid, { payer: 'none', payPerTurn: 0, lump: false });
     }});
   }
   choices.push({ label: '❌ 취소', desc: '제안하지 않고 닫습니다 (AP·금 소모 없음).', apply: () => {} });
-  showPoliticalEvent(`🤝 ${name}에 화친 제안 (${PACT_TURNS}턴 불가침)`, desc, choices);
+  showPoliticalEvent(`🤝 ${name}에 화친 제안 (${PACT_TURNS}턴 불가침)`, desc, choices, { modal: true });
 }
 // AI → 플레이어 화친 제안 수락 (endTurn 중 모달에서 호출)
 function signAiPact(fid, offer) {
@@ -5695,7 +5800,7 @@ function breakPact() {
   state.diploPenaltyTurns = PACT_DIPLO_PENALTY_TURNS;
   if (!state.aiModes || typeof state.aiModes !== 'object') state.aiModes = {};
   if (fid !== 'gaya') state.aiModes[fid] = { name: '화친 파기 응징', turns: PACT_BREAK_AGGRO_TURNS };
-  endPact(`[💔 화친 파기] ${name}와의 화친을 깨뜨렸습니다! 금 -${PACT_BREAK_GOLD} · 외교 신뢰도 하락(타국 외교 비용 1.5배 ${PACT_DIPLO_PENALTY_TURNS}턴) · ${PACT_BAN}턴간 재화친 불가 · ${name} 응징 공세(${PACT_BREAK_AGGRO_TURNS}턴)`, true);
+  endPact(`[💔 화친 파기] ${josa(name, '와/과')}의 화친을 깨뜨렸습니다! 금 -${PACT_BREAK_GOLD} · 외교 신뢰도 하락(타국 외교 비용 1.5배 ${PACT_DIPLO_PENALTY_TURNS}턴) · ${PACT_BAN}턴간 재화친 불가 · ${name} 응징 공세(${PACT_BREAK_AGGRO_TURNS}턴)`, true);
   if (!state.lastTurnAlerts) state.lastTurnAlerts = [];
   state.lastTurnAlerts.push(`화친 파기 (${name} 응징)`);
   saveState(); render();
@@ -5727,13 +5832,13 @@ function settlePactOnTurn() {
   if (!p) return;
   const nm = getFactionDisplay(p.fid);
   if (!state.nodes.some(n => n.owner === p.fid)) {   // 화친 상대가 지도에서 사라졌으면 화친 종료
-    endPact(`[🤝 화친 종료] ${nm}이(가) 지도에서 사라져 화친이 끝났습니다.`, false);
+    endPact(`[🤝 화친 종료] ${josa(nm, '이/가')} 지도에서 사라져 화친이 끝났습니다.`, false);
     return;
   }
   if (state.turn > p.expiresTurn) {   // 이미 만료 시점을 지났으면 지불 없이 종료 정리
     state.pact = null;
     state.pactCooldown[p.fid] = state.turn + PACT_COOLDOWN;
-    addLog(`[🤝 화친 종료] ${nm}와의 ${PACT_TURNS}턴 화친이 끝났습니다 (${PACT_COOLDOWN}턴 쿨타임).`, '');
+    addLog(`[🤝 화친 종료] ${josa(nm, '와/과')}의 ${PACT_TURNS}턴 화친이 끝났습니다 (${PACT_COOLDOWN}턴 쿨타임).`, '');
     return;
   }
   if (p.payer === 'player' && !p.lump && p.payPerTurn > 0) {
@@ -5742,14 +5847,14 @@ function settlePactOnTurn() {
       addLog(`[🤝 화친 지불] ${nm}에 턴당 금 ${p.payPerTurn} 지불 (남은 ${Math.max(0, p.expiresTurn - state.turn)}턴)`, '');
     } else {
       state.gold = 0;
-      endPact(`[🤝 화친 무효] 국고 부족으로 ${nm}에 턴당 금 ${p.payPerTurn}을 지불하지 못해 화친이 깨졌습니다.`, false);
+      endPact(`[🤝 화친 무효] 국고 부족으로 ${nm}에 턴당 금 ${josa(p.payPerTurn, '을/를')} 지불하지 못해 화친이 깨졌습니다.`, false);
       return;
     }
   } else if (p.payer === 'ai' && p.payPerTurn > 0) {
     ensureAiGold();
     const aiG = Number(state.aiGold[p.fid]) || 0;
     if (aiG < p.payPerTurn) {   // v8.2 밸런스: AI 국고에서 실제로 지급 — 국고가 바닥나면 화친 중단
-      endPact(`[🤝 화친 중단] ${nm}이(가) 국고 부족(보유 금 ${Math.round(aiG)})으로 턴당 금 ${p.payPerTurn}을 지급하지 못해 화친이 끝났습니다.`, false);
+      endPact(`[🤝 화친 중단] ${josa(nm, '이/가')} 국고 부족(보유 금 ${Math.round(aiG)})으로 턴당 금 ${josa(p.payPerTurn, '을/를')} 지급하지 못해 화친이 끝났습니다.`, false);
       return;
     }
     state.aiGold[p.fid] = aiG - p.payPerTurn;
@@ -5759,7 +5864,7 @@ function settlePactOnTurn() {
   if (state.turn >= p.expiresTurn) {
     state.pact = null;
     state.pactCooldown[p.fid] = state.turn + PACT_COOLDOWN;
-    addLog(`[🤝 화친 종료] ${nm}와의 ${PACT_TURNS}턴 화친이 끝났습니다 (${PACT_COOLDOWN}턴 쿨타임).`, '');
+    addLog(`[🤝 화친 종료] ${josa(nm, '와/과')}의 ${PACT_TURNS}턴 화친이 끝났습니다 (${PACT_COOLDOWN}턴 쿨타임).`, '');
   }
 }
 // 삼한·가야 외교 패널 (🤝 외교 소탭 안 #samhan-diplo-panel)
@@ -5973,12 +6078,40 @@ function render() {
       const penTxt = myCapLoss
         ? ` 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}% (남은 ${myCapLoss.turnsLeft}턴)`
         : ' 3턴 페널티 종료';
-      capLossBanner.innerHTML = `<strong>👑 수도 상실 · ${myCapNode.name} (${getFactionDisplay(myCapNode.owner)} 점령)</strong>정식 수도 ${myCapNode.name}을(를) 빼앗겼습니다 —${penTxt} · 수복하면 페널티가 즉시 해제됩니다.`;
+      capLossBanner.innerHTML = `<strong>👑 수도 상실 · ${myCapNode.name} (${getFactionDisplay(myCapNode.owner)} 점령)</strong>정식 수도 ${josa(myCapNode.name, '을/를')} 빼앗겼습니다 —${penTxt} · 수복하면 페널티가 즉시 해제됩니다.`;
     } else if (myCapLoss) {
       capLossBanner.style.display = 'block';
       capLossBanner.innerHTML = `<strong>👑 수도 상실 페널티</strong>세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}% (남은 ${myCapLoss.turnsLeft}턴) — 수복하면 즉시 해제됩니다.`;
     } else {
       capLossBanner.style.display = 'none';
+    }
+  }
+
+  // v9.8c (58차 패치): 지도 위 수도 경고 배너 — 수도 함락(붉음) · 수도 수비 위험(노랑). 서랍 밖에서도 바로 보이고, 탭하면 그 수도 거점을 연다
+  const capAlertEl = document.getElementById('tk-capital-alert');
+  if (capAlertEl) {
+    const myCapIdA = getFormalCapitalId(state.scenarioId, state.player);
+    const myCapNodeA = myCapIdA ? state.nodes.find(n => n.id === myCapIdA) : null;
+    const myCapLossA = getCapitalLoss(state.player);
+    const capRiskA = capitalDefenseRiskInfo();
+    if (myCapIdA && myCapNodeA && myCapNodeA.owner !== state.player) {
+      const penTxtA = myCapLossA
+        ? `세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}% (남은 ${myCapLossA.turnsLeft}턴)`
+        : '3턴 페널티 종료';
+      capAlertEl.className = 'tk-alert-banner';
+      capAlertEl.setAttribute('data-alert', 'capital-lost');
+      capAlertEl.setAttribute('data-cap-id', myCapIdA);
+      capAlertEl.innerHTML = `<span class="tk-alert-ic" aria-hidden="true">👑</span><span class="tk-alert-txt"><strong>수도 함락 — ${myCapNodeA.name} (${getFactionDisplay(myCapNodeA.owner)} 점령)</strong>${penTxtA} · 수복하면 즉시 해제 — 탭해서 수도를 보세요</span>`;
+    } else if (capRiskA) {
+      capAlertEl.className = 'tk-alert-banner is-risk';
+      capAlertEl.setAttribute('data-alert', 'capital-risk');
+      capAlertEl.setAttribute('data-cap-id', capRiskA.capId);
+      capAlertEl.innerHTML = `<span class="tk-alert-ic" aria-hidden="true">⚠️</span><span class="tk-alert-txt"><strong>수도 수비 위험 — ${capRiskA.cap.name}</strong>수비 병력 ${fmtTroops(capRiskA.garrison)}명 · 인접 ${capRiskA.threatName} 위협 ${fmtTroops(capRiskA.threat)}명 — 징병·방어 보강으로 수도를 지키세요</span>`;
+    } else {
+      capAlertEl.className = 'tk-alert-banner hidden';
+      capAlertEl.setAttribute('data-alert', '');
+      capAlertEl.setAttribute('data-cap-id', '');
+      capAlertEl.innerHTML = '';
     }
   }
 
@@ -6320,13 +6453,17 @@ function render() {
     if (mapHeadEl) mapHeadEl.classList.toggle('is-empty', !sitTitle);
     // v9.0: 최신 로그 1줄 토스트도 로그가 없으면 통째로 숨긴다
     const logToastEl = document.getElementById('tk-log-toast');
-    if (logToastEl) logToastEl.classList.toggle('is-empty', !sitTitle);
+    if (logToastEl) {
+      logToastEl.classList.toggle('is-empty', !sitTitle);
+      // v9.8c: 최신 로그 토스트가 긴급 경고(수도 함락·수도 수비 위험)면 붉게 강조
+      logToastEl.classList.toggle('is-critical', !!(latestLog && latestLog.type === 'critical'));
+    }
   }
   const logMode = (window.logFilterMode === 'war' || window.logFilterMode === 'last') ? window.logFilterMode : 'all';
   syncLogFilterButtons(logMode, alerts.length);
 
   const logBox = document.getElementById('log-list');
-  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수|요충지|원정군 방어/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함 / v9.6.11: 요충지 수비 집결·수복 로그도 포함 / v9.6.13: 원정군 방어 전환 로그 포함
+  const isWarLog = t => /적습|방어 성공|전투 수치|점령|공략 실패|통수|연합|반란|부흥|트리거|퀘스트|대업|장수 성장|포로|거점 철수|요충지|원정군 방어|수도 함락|수도 수비 위험/.test(t);   // v9.6.9b: 거점 철수(플레이어·AI) 로그도 전투·외교 필터에 포함 / v9.6.11: 요충지 수비 집결·수복 로그도 포함 / v9.6.13: 원정군 방어 전환 로그 포함
   if (logMode === 'last') {
     logBox.innerHTML = alerts.length
       ? `<div class="log-item last-turn-item">${alertHtml}</div>`
@@ -6359,7 +6496,7 @@ function checkVictory() {
     return;
   }
   if (koreaUnited) {
-    showEnd('삼국 통일 달성!', `${FACTIONS[state.player].name}가 ${state.turn}턴 만에 한반도와 요동 ${koreaNodes.length}개 성을 모두 통일했습니다!`);
+    showEnd('삼국 통일 달성!', `${josa(FACTIONS[state.player].name, '이/가')} ${state.turn}턴 만에 한반도와 요동 ${koreaNodes.length}개 성을 모두 통일했습니다!`);
     return;
   }
   // v9.7a (47차 패치): 「동북아 제패」 — 평양성·한강 중 1곳 이상 + 대륙 핵심 4거점 중 3곳 이상(낙양 또는 장안 최소 1곳 필수)
@@ -6367,7 +6504,7 @@ function checkVictory() {
   if (koreaCoreHeld && eastAsia.achieved) {
     const nameOf = id => { const n = state.nodes.find(x => x.id === id); return n ? n.name : id; };
     const heldTxt = eastAsia.heldIds.map(nameOf).join('·');
-    showEnd('동북아 제패 달성!', `${FACTIONS[state.player].name}가 ${state.turn}턴 만에 평양성·한강 중 1곳을 확보한 채 대륙 핵심 4거점 중 ${eastAsia.heldCount}곳(${heldTxt})을 점령해 동북아의 패권을 쥐었습니다!`);
+    showEnd('동북아 제패 달성!', `${josa(FACTIONS[state.player].name, '이/가')} ${state.turn}턴 만에 평양성·한강 중 1곳을 확보한 채 대륙 핵심 4거점 중 ${eastAsia.heldCount}곳(${heldTxt})을 점령해 동북아의 패권을 쥐었습니다!`);
     return;
   }
 }
@@ -6824,8 +6961,58 @@ function renderAttackObjectiveBar(selectedMode, cooldownLeft, onPick) {
   });
 }
 
+// ==== v9.8c (58차 패치): showPoliticalEvent 팝업 대기열 — 같은 턴에 여러 이벤트가 겹쳐도 서로 덮어쓰지 않는다 ====
+//  · 팝업이 이미 열려 있으면 새 이벤트를 대기열에 넣고, 현재 팝업이 닫힐 때 대기열에서 다음 이벤트를 꺼내 차례로 띄운다.
+//  · 우선순위: 역사 퀘스트·시나리오 이벤트(opts.priority 'quest' = 2) > 경고('warn' = 1) > 일반 내정·외교 팝업(0)
+//    — 대기열에 넣을 때 우선순위가 높은 이벤트가 앞에 온다(같은 우선순위는 먼저 들어온 순서).
+//  · 플레이어가 직접 여는 선택 모달(출진·수송·파견 등)은 opts.modal = true — 대기열에 밀리지 않고 바로 뜬다.
+const TK_EVENT_PRIORITY_QUEST = 2;
+let tkEventQueue = [];
+let tkEventSeq = 0;
+let tkEventModalActive = false;   // v9.8c: tkEventOpenNow 로 연 팝업이 지금 열려 있는지 (DOM 없이 돌리는 테스트 스텁은 HTML 의 class="overlay hidden" 을 모르므로 이 열림 표시를 함께 본다)
+function tkEventPriorityOf(opts) {
+  const p = opts && opts.priority;
+  if (p === 'quest') return TK_EVENT_PRIORITY_QUEST;
+  if (p === 'warn') return 1;
+  if (typeof p === 'number') return p;
+  return 0;
+}
+function tkEventQueueReset() { tkEventQueue = []; tkEventModalActive = false; }
+function tkEventQueueSize() { return tkEventQueue.length; }
+function tkEventQueuePush(ev) {
+  let i = tkEventQueue.length;
+  while (i > 0 && tkEventQueue[i - 1].priority < ev.priority) i--;   // 높은 우선순위가 앞 · 같은 우선순위는 FIFO
+  tkEventQueue.splice(i, 0, ev);
+  return i;
+}
+function tkEventModalOpen() {
+  const ov = document.getElementById('event-overlay');
+  if (!ov || !ov.classList || ov.classList.contains('hidden')) return false;
+  return tkEventModalActive;
+}
+// 대기열의 다음 이벤트를 꺼내 띄운다 — 현재 팝업이 닫힌 직후 호출
+function tkEventFlushNext() {
+  if (tkEndTourLocked()) { tkEventQueue = []; return false; }
+  if (tkEventModalOpen()) return false;   // 아직 다른 팝업이 열려 있음
+  const next = tkEventQueue.shift();
+  if (!next) return false;
+  tkEventOpenNow(next.title, next.desc, next.choices, next.opts);
+  return true;
+}
 function showPoliticalEvent(title, desc, choices, opts) {
   if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 어떤 선택 모달도 열지 않는다
+  opts = opts || {};
+  if (opts.modal) {   // 플레이어가 직접 여는 선택 모달(출진·수송·파견 등)은 대기열을 거치지 않고 바로 띄운다
+    tkEventOpenNow(title, desc, choices, opts);
+    return;
+  }
+  const ev = { title, desc, choices, opts, priority: tkEventPriorityOf(opts), seq: ++tkEventSeq };
+  tkEventQueuePush(ev);
+  if (tkEventModalOpen()) return;   // 이미 팝업이 열려 있으면 대기열에서 기다린다(현재 팝업이 닫힐 때 차례대로)
+  const next = tkEventQueue.shift();
+  tkEventOpenNow(next.title, next.desc, next.choices, next.opts);
+}
+function tkEventOpenNow(title, desc, choices, opts) {
   opts = opts || {};
   document.getElementById('ev-title').textContent = title;
   document.getElementById('ev-desc').textContent = desc;
@@ -6864,7 +7051,10 @@ function showPoliticalEvent(title, desc, choices, opts) {
       btn.onclick = () => {
         const ovEl = document.getElementById('event-overlay');
         ovEl.classList.add('hidden');
+        tkEventModalActive = false;
         c.apply();
+        // v9.8c: 이 팝업이 닫히면 대기열에서 다음 이벤트를 이어서 띄운다 (apply()가 다른 모달을 열었다면 그대로 둔다)
+        if (ovEl.classList.contains('hidden')) tkEventFlushNext();
         saveState();
         render();
         // v9.6.2: 모달이 완전히 닫힌 뒤 공격 전 지도 시점이 남아 있으면 복원(취소·전술 선택 밖의 경로 포함)
@@ -6875,6 +7065,7 @@ function showPoliticalEvent(title, desc, choices, opts) {
     box.appendChild(btn);
   });
   document.getElementById('event-overlay').classList.remove('hidden');
+  tkEventModalActive = true;
   if (typeof syncTkBackGuard === 'function') syncTkBackGuard();   // v9.1: 모달이 열려 있는 동안 뒤로 가기 가드 확보
 }
 
@@ -6989,7 +7180,7 @@ function chooseAttackTarget(from) {
       desc: '출진하지 않고 돌아갑니다 (행동력 소모 없음).',
       apply: () => { if (typeof restoreAttackView === 'function') restoreAttackView(); }   // v9.6.2: 출진! 전 지도 시점으로 복원
     }
-  ]);
+  ], { modal: true });
 }
 
 function doAttack(target) {
@@ -7003,7 +7194,7 @@ function doAttack(target) {
     return;
   }
   showPoliticalEvent(`${target.name} 공략 — 출발 거점 선택`,
-    `어느 아군 거점에서 ${target.name}으로 출진할지 선택하세요.`,
+    `어느 아군 거점에서 ${josa(target.name, '으로/로')} 출진할지 선택하세요.`,
     [...candidates.slice(0, 6).map(c => ({
       label: `${c.node.name}에서 출진 (${c.hop === 2 ? '⚡강행군 AP 2' : '인접 AP 1'})`,
       desc: `보유 병력: 일반 ${fmtTroops(c.node.troops)} · 정예 ${fmtTroops(c.node.elite)}${(c.node.special || 0) ? ` · 특수 ${fmtTroops(c.node.special)}` : ''} · ${c.sea ? '해로' : '육로'}${c.node.siegeGear ? ` · ${nodeSiegeGear(c.node).icon} ${nodeSiegeGear(c.node).name} (${c.hop === 2 ? '장착 중 강행군 불가' : '강행군 불가'})` : ''}`,
@@ -7013,19 +7204,20 @@ function doAttack(target) {
       label: '❌ 공격 취소',
       desc: '출진하지 않고 돌아갑니다 (행동력 소모 없음).',
       apply: () => { if (typeof restoreAttackView === 'function') restoreAttackView(); }   // v9.6.2: 출진! 전 지도 시점으로 복원
-    }]
+    }],
+    { modal: true }
   );
 }
 
 function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
   if (tkEndTourLocked()) return;   // v9.6.12: 게임 종료(둘러보기) 중에는 출진할 수 없다
   if (state.ap < apCost) {
-    addLog(`강행군 우회 출진에는 행동력 ${apCost}이 필요합니다!`, 'bad');
+    addLog(`강행군 우회 출진에는 행동력 ${josa(apCost, '이/가')} 필요합니다!`, 'bad');
     render();
     return;
   }
   if (pactWith(target.owner)) {   // v8.2: 화친 중인 나라와는 상호 공격 금지
-    addLog(`[🤝 화친] ${getFactionDisplay(target.owner)}와(과) 화친 중입니다 — 먼저 🤝 외교 소탭에서 화친을 파기해야 공격할 수 있습니다.`, 'bad');
+    addLog(`[🤝 화친] ${josa(getFactionDisplay(target.owner), '와/과')} 화친 중입니다 — 먼저 🤝 외교 소탭에서 화친을 파기해야 공격할 수 있습니다.`, 'bad');
     render();
     return;
   }
@@ -7033,7 +7225,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
 
   const navalCost = getNavalCost(from, sea);
   if (sea && navalCost > 0 && state.gold < navalCost) {
-    addLog(`해로 출진에는 수군 유지비 금 ${navalCost}이 필요합니다!`, 'bad');
+    addLog(`해로 출진에는 수군 유지비 금 ${josa(navalCost, '이/가')} 필요합니다!`, 'bad');
     render();
     return;
   }
@@ -7098,9 +7290,10 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult) {
     showPoliticalEvent(`${from.name} → ${target.name} 출진 전술 선택`, tacticDesc, [
       { label: `${tacticPrefix}정면 돌격 (공격력 +15% · 피해 ↑)`, desc: raidMode ? '타격 후 회군 — 정면 돌격 뒤 성을 점령하지 않고 본진으로 돌아옵니다.' : '기마·주력 부대로 적 성문을 정면 돌파합니다.', apply: () => executeBattle(from, target, sea, 1.15, 0.65, '정면 돌격', apCost, marchMult, plan.ratioKey, raidMode) },
       { label: `${tacticPrefix}방진 압박 (공격력 기본 · 아군 피해 ↓)`, desc: raidMode ? '타격 후 회군 — 방진 압박 뒤 성을 점령하지 않고 본진으로 돌아옵니다.' : '창병·방진으로 안정적으로 포위 압박합니다.', apply: () => executeBattle(from, target, sea, 1.0, 0.85, '방진 압박', apCost, marchMult, plan.ratioKey, raidMode) },
-      { label: `${tacticPrefix}우회 기습 (변수 ↑ · 성공 시 대승)`, desc: raidMode ? `타격 후 회군 — 정예·${playerElite}로 배후를 찌른 뒤 본진으로 돌아옵니다.` : `정예·${playerElite}로 배후를 찌릅니다.`, apply: () => executeBattle(from, target, sea, ambushMult, 0.75, '우회 기습', apCost, marchMult, plan.ratioKey, raidMode) },
+      { label: `${tacticPrefix}우회 기습 (변수 ↑ · 성공 시 대승)`, desc: raidMode ? `타격 후 회군 — 정예·${josa(playerElite, '으로/로')} 배후를 찌른 뒤 본진으로 돌아옵니다.` : `정예·${josa(playerElite, '으로/로')} 배후를 찌릅니다.`, apply: () => executeBattle(from, target, sea, ambushMult, 0.75, '우회 기습', apCost, marchMult, plan.ratioKey, raidMode) },
       { label: '❌ 출진 취소', desc: '출진하지 않고 돌아갑니다 (행동력·병력 소모 없음).', apply: () => { if (typeof restoreAttackView === 'function') restoreAttackView(); } }   // v9.6.2: 출진! 전 지도 시점으로 복원
     ], {
+      modal: true,
       objectiveBar: { selected: raidMode ? 'raid' : 'capture', cooldownLeft: raidCd, onPick: (k) => { raidMode = (k === 'raid'); if (raidMode && raidCd > 0) return; renderAttackTacticModal(plan.ratioKey); } },
       ratioBar: { selected: plan.ratioKey, onPick: (k) => renderAttackTacticModal(k) }
     });
@@ -7134,11 +7327,45 @@ const CAPITAL_LOSS_TAX_MULT = 0.88;            // 전체 세수 -12%
 const CAPITAL_LOSS_ATK_MULT = 0.95;            // 아군 공격력 -5% (AP 감소·추가 병력 손실 없음)
 const CAPITAL_CAPTURE_REWARD_GOLD = 100;       // 적 정식 수도 함락 보상 금 +100 (플레이어·AI 동일 · 공격력 버프 없음)
 const CAPITAL_CAPTURE_REWARD_COOLDOWN = 10;    // 같은 수도 보상은 10턴에 1회만 (핑퐁 파밍 방지)
+// ==== v9.8c (58차 패치): 수도 수비 위험 경고 — 수도 병력이 거의 비고 인접 적 위협이 크면 미리 알린다 ====
+const CAPITAL_RISK_TROOP_MAX = 60;            // 내부 수치 (표시 ×5 = 300명) — 수도 수비 병력(일반+정예+특수)이 이 이하로 떨어지고
+const CAPITAL_RISK_THREAT_MIN = 80;           // 인접 적(화친 제외) 거점 병력(내부 수치 · 표시 ×5 = 400명)이 이 이상이면 '수비 위험'
 
 function getFormalCapitalId(scenarioId, factionId) {
   const sc = FORMAL_CAPITALS[scenarioId];
   return (sc && sc[factionId]) || null;
 }
+// 수도 수비 위험 판정 — 플레이어 정식 수도가 아직 곱이고, 수비 병력이 CAPITAL_RISK_TROOP_MAX 이하인데
+// 인접한 적(화친 중 제외) 거점 병력이 CAPITAL_RISK_THREAT_MIN 이상일 때 위험 정보를 돌려준다 (아니면 null)
+function capitalDefenseRiskInfo() {
+  if (!state || state.gameOver) return null;
+  const capId = getFormalCapitalId(state.scenarioId, state.player);
+  if (!capId) return null;
+  const cap = state.nodes.find(n => n.id === capId);
+  if (!cap || cap.owner !== state.player) return null;   // 이미 잃은 수도는 '수도 함락' 경고 쪽에서 다룬다
+  const garrison = cap.troops + cap.elite + (cap.special || 0);
+  if (garrison > CAPITAL_RISK_TROOP_MAX) return null;
+  let threat = 0, threatOwner = null;
+  getAdjacent(capId).forEach(e => {
+    const nb = state.nodes.find(n => n.id === e.id);
+    if (!nb || nb.owner === state.player || nb.owner === 'neutral') return;
+    if (pactWith(nb.owner)) return;
+    const g = nb.troops + nb.elite + (nb.special || 0);
+    if (g > threat) { threat = g; threatOwner = nb.owner; }
+  });
+  if (threat < CAPITAL_RISK_THREAT_MIN) return null;
+  return { capId, cap, garrison, threat, threatOwner, threatName: getFactionDisplay(threatOwner) };
+}
+// 턴 종료(AI 턴 시작 직전)에 한 번 — 수도 수비 위험을 최상단 고정 경고 로그로 남긴다 (같은 턴 1회)
+function warnPlayerCapitalRisk() {
+  const info = capitalDefenseRiskInfo();
+  if (!info) return null;
+  if (state.capitalRiskWarnTurn === state.turn) return info;
+  state.capitalRiskWarnTurn = state.turn;
+  addLogCritical(`[⚠️ 수도 수비 위험] ${info.cap.name} 수비 병력 ${fmtTroops(info.garrison)}명 — 인접 ${info.threatName} 위협 ${fmtTroops(info.threat)}명! 징병·방어 보강으로 수도를 지키세요 (함락 시 3턴간 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%)`);
+  return info;
+}
+function resetCapitalRiskWarn(st) { const s = st || state; if (s) delete s.capitalRiskWarnTurn; }
 // 이 거점이 어느 세력의 정식 수도 자리인지 (수도를 뺏겼어도 본래 주인을 알 수 있게)
 function getFormalCapitalFactionOfNode(scenarioId, nodeId) {
   const sc = FORMAL_CAPITALS[scenarioId];
@@ -7234,7 +7461,7 @@ function syncCapitalOnCapture(node, prevOwnerId, newOwnerId) {
     if (had) {
       delete state.capitalLoss[newOwnerId];
       res.penaltyCleared = true;
-      addLog(`[👑 수도 수복!] ${getFactionDisplay(newOwnerId)}이(가) ${node.name}을(를) 되찾아 수도 상실 페널티(세수·공격력)가 즉시 해제되었습니다.`, newOwnerId === state.player ? 'good' : 'hangang');
+      addLog(`[👑 수도 수복!] ${josa(getFactionDisplay(newOwnerId), '이/가')} ${josa(node.name, '을/를')} 되찾아 수도 상실 페널티(세수·공격력)가 즉시 해제되었습니다.`, newOwnerId === state.player ? 'good' : 'hangang');
     }
   }
   // 2) 이전 주인의 정식 수도 상실 → 3턴 페널티 (핑퐁이어도 중첩 없이 갱신)
@@ -7244,7 +7471,11 @@ function syncCapitalOnCapture(node, prevOwnerId, newOwnerId) {
     res.penaltySet = true;
     const who = getFactionDisplay(prevOwnerId);
     const by = getFactionDisplay(newOwnerId);
-    addLog(`[👑 수도 상실] ${who}의 정식 수도 ${node.name}이(가) ${by}에게 함락! ${who}: 3턴간 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}% (수복 시 즉시 해제${refreshed ? ' · 남은 기간 3턴으로 갱신' : ''})`, prevOwnerId === state.player ? 'bad' : '');
+    addLog(`[👑 수도 상실] ${who}의 정식 수도 ${josa(node.name, '이/가')} ${by}에게 함락! ${who}: 3턴간 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}% (수복 시 즉시 해제${refreshed ? ' · 남은 기간 3턴으로 갱신' : ''})`, prevOwnerId === state.player ? 'bad' : '');
+    // v9.8c (58차 패치): 플레이어의 정식 수도가 함락되면 — 같은 턴의 AI 정책·외교 알림에 묻히지 않게 최상단 고정 + 토스트 강조
+    if (prevOwnerId === state.player) {
+      addLogCritical(`[🚨 수도 함락!] ${josa(node.name, '이/가')} ${by}에게 빼앗겼습니다! 3턴간 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% · 공격력 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%${refreshed ? ' (기간 갱신)' : ''} — 수복하면 즉시 해제 · 수도를 최우선으로 되찾으세요!`);
+    }
     // 3) 적 수도 함락 보상 — 같은 수도 보상은 10턴에 1회만 (반란군은 보상 대상 아님)
     if (newOwnerId !== 'rebel') {
       const last = Number(state.capitalRewardAt[node.id]);
@@ -7260,7 +7491,7 @@ function syncCapitalOnCapture(node, prevOwnerId, newOwnerId) {
         } else {
           ensureAiGold();
           state.aiGold[newOwnerId] = Math.min(aiGoldCapFor(newOwnerId), Math.max(0, (Number(state.aiGold[newOwnerId]) || 0) + CAPITAL_CAPTURE_REWARD_GOLD));
-          addLog(`[👑 적 수도 함락 보상] ${by}이(가) ${who}의 수도 ${node.name}을(를) 점령 — 금 +${CAPITAL_CAPTURE_REWARD_GOLD}`, newOwnerId === state.player ? 'hangang' : 'bad');
+          addLog(`[👑 적 수도 함락 보상] ${josa(by, '이/가')} ${who}의 수도 ${josa(node.name, '을/를')} 점령 — 금 +${CAPITAL_CAPTURE_REWARD_GOLD}`, newOwnerId === state.player ? 'hangang' : 'bad');
         }
       }
     }
@@ -7602,7 +7833,7 @@ function openGeneralDispatchModal() {
   });
   opts.push({ label: '❌ 파견 취소', desc: '파견하지 않고 닫습니다 (AP·금 소모 없음).', apply: () => {} });
   showPoliticalEvent(`🐎 장수 파견 — ${node.name} (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD})`,
-    `파견할 장수와 도착 성을 고르세요.\n연결된 다른 아군 성의 빈 슬롯(⚔️ 주장 → 🛡️ 부장 순)으로 이동합니다. (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD})`, opts);
+    `파견할 장수와 도착 성을 고르세요.\n연결된 다른 아군 성의 빈 슬롯(⚔️ 주장 → 🛡️ 부장 순)으로 이동합니다. (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD})`, opts, { modal: true });
 }
 // ---- 📋 우리 세력 장수 목록 — 주장·부장·예비 전부 · 검색/정렬 · 누르면 그 성을 지도에서 선택 ----
 let tkGenRosterOpenFlag = false;
@@ -7725,14 +7956,14 @@ function tkGenRosterPick(nodeId) {
 function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, apCost = 1, marchMult = 1.0, ratioArg = DEFAULT_ATTACK_RATIO, isRaid = false) {
   const attackSelBefore = state ? state.selectedNodeId : null;   // v9.6.2: 공격 완료 후 선택 거점이 바뀌었는지 비교용
   if (pactWith(target.owner)) {   // v8.2: 화친 중인 나라는 공격 불가(상호 불가침)
-    addLog(`[🤝 화친] ${getFactionDisplay(target.owner)}와(과) 화친 중입니다 — 먼저 화친을 파기해야 공격할 수 있습니다.`, 'bad');
+    addLog(`[🤝 화친] ${josa(getFactionDisplay(target.owner), '와/과')} 화친 중입니다 — 먼저 화친을 파기해야 공격할 수 있습니다.`, 'bad');
     render();
     if (typeof restoreAttackView === 'function') restoreAttackView();   // v9.6.2: 출진! 전 지도 시점으로 복원
     return;
   }
   // v9.6.8 (40차 패치): 타격 후 회군은 같은 거점에 3턴 면역 — 면역 중이면 출진·AP 소모 없이 취소
   if (isRaid && raidCooldownLeft(target) > 0) {
-    addLog(`[🩸 소모 공격 면역] ${target.name}은(는) 소모 공격 면역 중입니다 (남은 ${raidCooldownLeft(target)}턴).`, 'bad');
+    addLog(`[🩸 소모 공격 면역] ${josa(target.name, '은/는')} 소모 공격 면역 중입니다 (남은 ${raidCooldownLeft(target)}턴).`, 'bad');
     render();
     if (typeof restoreAttackView === 'function') restoreAttackView();
     return;
@@ -7851,7 +8082,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     target.elite = Math.max(5, Math.round(sendElite * 0.85));
     // 22차 패치(v8.12): 특수병 승전 생존 — 출진 sendSpec의 85%가 점령지로 이동(0명 출정이면 0명 유지 · 점령 전 적의 특수병은 사라짐). 정예와 같은 고정 85%라 전술 surviveMult·trSurviveBoost는 적용하지 않는다.
     target.special = Math.round(sendSpec * 0.85);
-    if (wasAbandoned) addLog(`[🏃 무주지 점령] ${target.name}은(는) 철수로 버려진 무주지 — 점령 보상(승격·정예·금·대업·장수 특성)과 점령 직후 보호 없음`, '');
+    if (wasAbandoned) addLog(`[🏃 무주지 점령] ${josa(target.name, '은/는')} 철수로 버려진 무주지 — 점령 보상(승격·정예·금·대업·장수 특성)과 점령 직후 보호 없음`, '');
     // Combat promotion: part of surviving normal troops promote to elite (v9.6.9: 무주지 점령은 승격·점령 보너스 없음)
     if (!wasAbandoned) {
       const promo = Math.min(10, Math.floor(target.troops * 0.08));
@@ -7879,11 +8110,11 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     const fallenDef = clearGeneralsOnNodeFall(target);
     if (fallenDef.general || fallenDef.deputy) {
       const fallenTxt = [fallenDef.general ? `⚔️ 주장 ${fallenDef.general.name}` : null, fallenDef.deputy ? `🛡️ 부장 ${fallenDef.deputy.name}` : null].filter(Boolean).join(' · ');
-      addLog(`[성 함락] ${target.name}의 ${fallenTxt}이(가) 함락과 함께 소실되었습니다.`, '');
+      addLog(`[성 함락] ${target.name}의 ${josa(fallenTxt, '이/가')} 함락과 함께 소실되었습니다.`, '');
     }
     target.general = from.general;
     from.general = null;
-    if (from.deputy) addLog(`[🛡️ 부장 잔류] ${from.deputy.name}은(는) ${from.name}에 남아 본진을 지킵니다.`, '');
+    if (from.deputy) addLog(`[🛡️ 부장 잔류] ${josa(from.deputy.name, '은/는')} ${from.name}에 남아 본진을 지킵니다.`, '');
     if (target.general && target.general.power < GENERAL_POWER_MAX) {
       if (target.general.basePower === undefined) target.general.basePower = target.general.power;   // v9.7g: 구 세이브 — 성장 시작값 기록
       target.general.power = Math.min(GENERAL_POWER_MAX, target.general.power + GENERAL_WIN_GROWTH);
@@ -7942,7 +8173,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     if (from.siegeGear) {   // v8.2 공성 병기: 공격 패배 시 소실
       const lostGear = nodeSiegeGear(from);
       from.siegeGear = null;
-      addLog(`[공성 병기 소실] ${from.name}의 ${lostGear ? lostGear.icon + ' ' + lostGear.name : '공성 병기'}이(가) 공략 실패로 소실되었습니다.`, 'bad');
+      addLog(`[공성 병기 소실] ${from.name}의 ${josa(lostGear ? lostGear.icon + ' ' + lostGear.name : '공성 병기', '이/가')} 공략 실패로 소실되었습니다.`, 'bad');
     }
     if (from.general && Math.random() < 0.35) {
       const capGen = from.general;
@@ -7952,22 +8183,22 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
         `${target.name} 공략 실패 후 퇴각하던 ${capGen.name}(+${capGen.power}%)이 ${captor}군에 생포되었습니다.`, [
         {
           label: '몸값 금 55로 석방 교섭',
-          desc: `${capGen.name}을 즉시 구출해 ${from.name}으로 복귀시킵니다.`,
+          desc: `${josa(capGen.name, '을/를')} 즉시 구출해 ${josa(from.name, '으로/로')} 복귀시킵니다.`,
           apply: () => {
             if (state.gold >= 55) {
               state.gold -= 55; from.general = capGen;
               addLog(`[포로 석방] 금 55를 지급해 ${capGen.name} 장수를 되찾았습니다!`, 'good');
             } else {
-              addLog(`[포로 상실] 국고 부족으로 ${capGen.name}을 구출하지 못했습니다.`, 'bad');
+              addLog(`[포로 상실] 국고 부족으로 ${josa(capGen.name, '을/를')} 구출하지 못했습니다.`, 'bad');
             }
           }
         },
         {
           label: '냉정히 포기 (국고 보존)',
           desc: '몸값을 내지 않고 새 장수 등용을 준비합니다.',
-          apply: () => addLog(`[장수 상실] ${capGen.name}이 포로로 남았습니다.`, 'bad')
+          apply: () => addLog(`[장수 상실] ${josa(capGen.name, '이/가')} 포로로 남았습니다.`, 'bad')
         }
-      ]);
+      ], { modal: true });
     }
   }
   // v9.6.2: 공격 완료 후 출진! 전 지도 시점(줌·위치)으로 복원 · 점령 등으로 선택 거점이 바뀌었으면 새 성이 화면 안에 들게 보정
@@ -8115,7 +8346,7 @@ window.openCivilWarModal = function() {
   // 8차 핫픽스: '내전 수습' 버튼으로 연 모달에서도 아무것도 정하지 않고 닫을 수 있게 취소 버튼 추가
   opts.push({ label: '❌ 취소 (나중에 수습)', desc: '아무것도 정하지 않고 닫습니다 (금·AP·병력 소모 없음).', apply: () => {} });
   showPoliticalEvent('🔥 평양 천도 내전 수습 [가상역사]',
-    `국내성 구귀족 반란군(병력 ${gn ? fmtTroops(gn.troops + gn.elite) : 0})을 어떻게 수습하시겠습니까? (6턴 안 조기 종식)`, opts);
+    `국내성 구귀족 반란군(병력 ${gn ? fmtTroops(gn.troops + gn.elite) : 0})을 어떻게 수습하시겠습니까? (6턴 안 조기 종식)`, opts, { modal: true });
 };
 
 // ==== 19차 패치 (v8.9): AI 지능 향상 상수 ====
@@ -8351,7 +8582,7 @@ function endTurn() {
             addLog('[북방 제국 루트] 외척과 손잡아 북방 전투 +20% · 만주 세수 +12를 얻었습니다 (10턴간 남진 공격력 -18%).', 'hangang');
           }
         }
-      ]);
+      ], { priority: 'quest' });
     } else if (state.civilWarMethod === 'appease') {
       showPoliticalEvent('⚖️ 귀족 재반발: 회유파의 추가 이권 요구',
         '과거 회유로 달랬던 국내성 귀족들이 세력 회복을 틈타 추가 군비와 이권을 요구합니다.', [
@@ -8360,7 +8591,7 @@ function endTurn() {
           ['gungnae','pyongyang'].forEach(id => { const nd = state.nodes.find(x => x.id === id && x.owner === state.player); if (nd) nd.troops = Math.max(20, nd.troops - 20); });
           addLog('[귀족 재반발] 요구를 거절해 북부 거점 병력이 일부 이탈했습니다.', 'bad');
         }}
-      ]);
+      ], { priority: 'quest' });
     } else {
       showPoliticalEvent('📜 천도 후 지방 통제 정국',
         '내전 수습 이후 지방 세력과 평양 신귀족 간의 균형을 조율할 시점입니다.', [
@@ -8373,7 +8604,7 @@ function endTurn() {
         { label: '지방 자치 인정 (금 +60)', desc: '지방 호족의 조세를 일부 거둬 국고를 채웁니다.', apply: () => {
           state.gold += 60; addLog('[정국 정비] 지방 조세 징수로 금 +60 확보', 'good');
         }}
-      ]);
+      ], { priority: 'quest' });
     }
   }
 
@@ -8399,7 +8630,7 @@ function endTurn() {
           captured ? `목표 거점(${tNode.name})을 기한 내 장악했습니다! 역사가 움직입니다.` : `기한 내 ${tNode ? tNode.name : '목표'} 장악에 미치지 못했습니다. 다음 수를 정하세요.`, [
           {
             label: captured ? `대업 완수 — 패권 보상 수령! (금 +120 · 정예 +${fmtTroops(20)})` : `추가 군비 투입으로 전열 재정비 (금 -30 · 정예 +${fmtTroops(10)})`,
-            desc: captured ? `국고 +120 · 목표 거점 정예 +${fmtTroops(20)}` : `금 30을 들여 수도 정예 +${fmtTroops(10)}을 확보합니다.`,
+            desc: captured ? `국고 +120 · 목표 거점 정예 +${fmtTroops(20)}` : `금 30을 들여 수도 정예 +${josa(fmtTroops(10), '을/를')} 확보합니다.`,
             apply: () => {
               if (captured) {
                 state.gold += 120;
@@ -8412,14 +8643,14 @@ function endTurn() {
               }
             }
           }
-        ]);
+        ], { priority: 'quest' });
       }
     } else if (trig.mode === 'choice') {
       showPoliticalEvent(`📜 역사적 결단: ${trig.title}`,
         trig.hint || '국가의 향후 노선을 선택하세요.', [
         {
           label: `적극 공세·외교 투자 (금 40 → 정예 +${fmtTroops(20)} · 공격 보강)`,
-          desc: `금 40을 투자해 수도 정예 +${fmtTroops(20)}과 전선 병력 +${fmtTroops(20)}을 확보합니다.`,
+          desc: `금 40을 투자해 수도 정예 +${josa(fmtTroops(20), '와/과')} 전선 병력 +${josa(fmtTroops(20), '을/를')} 확보합니다.`,
           apply: () => {
             if (state.gold >= 40) {
               state.gold -= 40;
@@ -8440,7 +8671,7 @@ function endTurn() {
             addLog(`[역사 결단] ${trig.title} — 실리 선택으로 금 +75 · 방어 +5%`, 'good');
           }
         }
-      ]);
+      ], { priority: 'quest' });
     } else {
       const prepared = tNode && tNode.owner === state.player && (tNode.troops + tNode.elite >= 120 || tNode.defBonus >= 25);
       showPoliticalEvent(`🛡️ 퀘스트: ${trig.title}`,
@@ -8465,10 +8696,10 @@ function endTurn() {
           desc: '피해 없이 안전하게 턴을 넘깁니다.',
           apply: () => {
             state.gold = Math.max(0, state.gold - 35);
-            addLog(`[퀘스트 외교] ${trig.title}을(를) 금 35 교섭으로 무마했습니다.`, '');
+            addLog(`[퀘스트 외교] ${josa(trig.title, '을/를')} 금 35 교섭으로 무마했습니다.`, '');
           }
         }
-      ]);
+      ], { priority: 'quest' });
     }
   }
 
@@ -8541,7 +8772,7 @@ function endTurn() {
         apply: () => {
           if (state.gold >= reliefCost) {
             state.gold -= reliefCost;
-            addLog(`[흉년 구휼] 금 ${reliefCost}을 풀어 민심을 안정시켰습니다.`, 'good');
+            addLog(`[흉년 구휼] 금 ${josa(reliefCost, '을/를')} 풀어 민심을 안정시켰습니다.`, 'good');
           } else {
             state.nextTurnEcoMult = 0.8;
             addLog(`[구휼 실패] 국고 부족으로 다음 턴 세수가 -20% 감소합니다.`, 'bad');
@@ -8587,7 +8818,7 @@ function endTurn() {
       }
       const effTxt = doneDef && doneDef.effect ? ` — ${doneDef.effect}` : '';
       if (doneIsBuild) addLog(`[🏛️ 국가 대업 완성!] 「${doneName}」 건설 완수${effTxt} (건설 대업 ${state.completedBuilds.length}/${BUILD_PROJECT_MAX})`, 'hangang');
-      else addLog(`[🏛️ 국가 대업 완성!] 「${doneName}」이(가) 완수되었습니다${effTxt} (다른 분기 대업은 잠김)`, 'hangang');
+      else addLog(`[🏛️ 국가 대업 완성!] ${josa('「' + doneName + '」', '이/가')} 완수되었습니다${effTxt} (다른 분기 대업은 잠김)`, 'hangang');
     }
   }
   // v8.4 건설 대업: 첨성대·국학 건립 · v9.8b 6세기 대업 능사·불교 중흥 — 매 턴 수도 정예 +25(내부 +5)
@@ -8687,8 +8918,11 @@ function endTurn() {
     state.aiPacts.push({ a, b, turns: 4 });
     addPolicyStat(a, 'diplomacy'); addPolicyStat(b, 'diplomacy');   // 10차 패치: AI 외교 밀약도 외교 카운터에 누적
     const nameOf = id => id === 'china' ? state.chinaName : (id === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[id].name);
-    addLog(`[🤝 AI 외교 연합] ${nameOf(a)}와(과) ${nameOf(b)}가 4턴간 불가침·공동전선 밀약을 맺었습니다!`, 'hangang');
+    addLog(`[🤝 AI 외교 연합] ${josa(nameOf(a), '와/과')} ${josa(nameOf(b), '이/가')} 4턴간 불가침·공동전선 밀약을 맺었습니다!`, 'hangang');
   }
+
+  // v9.8c (58차 패치): AI 턴 시작 직전 — 플레이어 수도 병력이 거의 비고 인접 적 위협이 크면 최상단 고정 경고를 남긴다
+  if (typeof warnPlayerCapitalRisk === 'function') warnPlayerCapitalRisk();
 
   // Era-based AI turns with difficulty scaling (behavior & gap-targeting)
   const diff = DIFFICULTIES.find(d => d.id === (state.difficultyId || 'normal')) || DIFFICULTIES[0];
@@ -8989,7 +9223,7 @@ function endTurn() {
         addLog(`[🩸 소모 공격] ${aiName} ${strong.name}→${t.name} 타격 성공 후 회군 — 수비 병력 -${fmtTroops(raidDmgT)} (잔여 ${fmtTroops(t.troops)}) · ${t.name} 소모 공격 면역 ${RAID_COOLDOWN_TURNS}턴`, wasMine ? 'bad' : '');
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(소모 공격 피격 · ${aiName})`);
-          addLog(`[🩸 적습 피격] ${aiName}군이 ${t.name}을(를) 타격 후 회군했습니다! 성은 지켜냈지만 수비 병력 -${fmtTroops(raidDmgT)} (잔여 ${fmtTroops(t.troops)})`, 'bad');
+          addLog(`[🩸 적습 피격] ${aiName}군이 ${josa(t.name, '을/를')} 타격 후 회군했습니다! 성은 지켜냈지만 수비 병력 -${fmtTroops(raidDmgT)} (잔여 ${fmtTroops(t.troops)})`, 'bad');
           tkFxEnqueue({ kind: 'raid', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, raidDmgT), captured: false, troopText: fxAiTroop, compact: true });
         }
         aiStrikesByTarget[t.id] = (aiStrikesByTarget[t.id] || 0) + 1;
@@ -9015,7 +9249,7 @@ function endTurn() {
         t.deputy = null;
         if (!wasAbandonedT) markCaptured(t);   // 4차 패치: 점령 직후 1턴 방어 +20% (v9.6.9: 무주지 점령은 보호 없음)
         addPolicyStat(ai, 'wins'); if (!wasAbandonedT) addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터 (v9.6.9: 무주지 점령은 captures 제외)
-        if (wasAbandonedT) addLog(`[🏃 무주지 점령] ${aiName}이(가) 철수로 버려진 ${t.name}을(를) 무주지에서 점령 — 점령 보상·점령 직후 보호 없음`, wasMine ? 'bad' : '');
+        if (wasAbandonedT) addLog(`[🏃 무주지 점령] ${josa(aiName, '이/가')} 철수로 버려진 ${josa(t.name, '을/를')} 무주지에서 점령 — 점령 보상·점령 직후 보호 없음`, wasMine ? 'bad' : '');
         syncCapitalOnCapture(t, prevOwnerT, ai);   // v8.15: 수도 상실/수복·적 수도 함락 보상(+100금 · 같은 수도 10턴 1회)
         if (t.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active') {
           // v9.6.6 (38차 패치): 타국 플레이어의 5c 챌린지에서 AI가 반란군 국내성을 수복하면 내분 종결 처리(플레이어가 고구려일 때는 필터로 AI가 국내성을 치지 않는다)
@@ -9024,15 +9258,15 @@ function endTurn() {
         }
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(피격 함락 · ${aiName}${isMarch ? ' ⚡강행군' : ''})`);
-          addLog(`[⚔️ 적습 피격] ${aiName}군이 ${t.name}을(를) 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
-          if (fallenMineTxt) addLog(`[성 함락] ${t.name}의 ${fallenMineTxt}이(가) 함락과 함께 소실되었습니다.`, 'bad');
+          addLog(`[⚔️ 적습 피격] ${aiName}군이 ${josa(t.name, '을/를')} 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}`, 'bad');
+          if (fallenMineTxt) addLog(`[성 함락] ${t.name}의 ${josa(fallenMineTxt, '이/가')} 함락과 함께 소실되었습니다.`, 'bad');
           tkFxEnqueue({ kind: 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, fxAiDefBefore), captured: true, troopText: fxAiTroop, compact: true });
         }
         // v9.6.11: 잃었던 전략 요충지를 되찾음 — 계측·로그 (점령 보상·수치는 기존 그대로)
         if (!wasAbandonedT && aiLostStrategicSet.has(t.id)) {
           AI_V814_STATS.strategicRecaptures = (AI_V814_STATS.strategicRecaptures || 0) + 1;
           AI_V814_STATS.lastStrategicRecapture = { ai, node: t.id, turn: state.turn, prevOwner: prevOwnerT };
-          addLog(`[🏴 요충지 수복!] ${aiName}이(가) 전략 요충지 ${t.name}을(를) 되찾았습니다`, 'hangang');
+          addLog(`[🏴 요충지 수복!] ${josa(aiName, '이/가')} 전략 요충지 ${josa(t.name, '을/를')} 되찾았습니다`, 'hangang');
         }
       } else {
         const beforeRaidDefT = t.troops;
@@ -9046,11 +9280,11 @@ function endTurn() {
         if (strong.siegeGear) {   // v8.9 AI 공성 병기: 공격 패배 시 소실
           const lostG = nodeSiegeGear(strong);
           strong.siegeGear = null;
-          addLog(`[공성 병기 소실] ${aiName} ${strong.name}의 ${lostG.icon} ${lostG.name}이(가) 공략 실패로 소실되었습니다.`, '');
+          addLog(`[공성 병기 소실] ${aiName} ${strong.name}의 ${lostG.icon} ${josa(lostG.name, '이/가')} 공략 실패로 소실되었습니다.`, '');
         }
         if (wasMine) {
           state.lastTurnAlerts.push(`${t.name}(방어 성공 · ${aiName}${isMarch ? ' ⚡강행군' : ''}${isRaid ? ' 🩸소모 공격' : ''})`);
-          addLog(`[🛡️ 방어 성공] ${aiName}군이 ${t.name}을(를) 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}${isRaid ? ' (🩸 소모 공격 · 타격 후 회군 실패)' : ''}`, 'hangang');
+          addLog(`[🛡️ 방어 성공] ${aiName}군이 ${josa(t.name, '을/를')} 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}${isRaid ? ' (🩸 소모 공격 · 타격 후 회군 실패)' : ''}`, 'hangang');
           tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, beforeRaidDefT - t.troops), captured: false, failed: true, troopText: fxAiTroop, compact: true });
         }
         if (isRaid) addLog(`[🩸 소모 공격 실패] ${aiName} ${strong.name}→${t.name} 타격 후 회군 실패 — 수비 병력 -${fmtTroops(Math.max(0, beforeRaidDefT - t.troops))} (잔여 ${fmtTroops(t.troops)})`, wasMine ? 'bad' : '');
@@ -9206,7 +9440,7 @@ function endTurn() {
         state.aiPacts.push({ a: ai, b: partner, turns: 5 });
         addPolicyStat(ai, 'diplomacy'); addPolicyStat(partner, 'diplomacy');
         const nmOf = id => id === 'china' ? state.chinaName : (id === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[id].name);
-        addLog(`[🤝 AI 양면전 화친] ${nmOf(ai)}이(가) 2개 전선을 줄이려 ${nmOf(partner)}와 5턴 별도 불침약을 맺고 남은 전선에 집중합니다!`, 'hangang');
+        addLog(`[🤝 AI 양면전 화친] ${josa(nmOf(ai), '이/가')} 2개 전선을 줄이려 ${josa(nmOf(partner), '와/과')} 5턴 별도 불침약을 맺고 남은 전선에 집중합니다!`, 'hangang');
       }
     }
     // v9.6.11 (44차 패치): 수송 우선순위 = 수도 긴급 > 전략 요충지 긴급 > 일반 균등 수송(후방 집결).
@@ -9223,7 +9457,7 @@ function endTurn() {
         if (aiCapRiskNow && aiCapRiskNow.atRisk && aiCapRiskNow.need > 0) {
           const moved = aiPullTroopsFor([aiCapNode], aiCapRiskNow.need, AI_CAPITAL_DEF_MAX_SOURCES, AI_CAPITAL_DEF_MAX_TRANSFER);
           aiCapNeed = Math.max(0, aiCapRiskNow.need - moved);
-          if (moved > 0) addLog(`[👑 수도 수비 보강] ${aiName}이(가) ${aiCapNode.name}에 병력 +${fmtTroops(moved)} 집결 (수도 위협 대응 · 전선 여유 유지)`, '');
+          if (moved > 0) addLog(`[👑 수도 수비 보강] ${josa(aiName, '이/가')} ${aiCapNode.name}에 병력 +${fmtTroops(moved)} 집결 (수도 위협 대응 · 전선 여유 유지)`, '');
         }
       } else if (aiCapLost) {
         // 잃은 수도 수복 준비 — 화친·휴전·여제동맹 상대가 점령 중이면 집결하지 않는다
@@ -9233,7 +9467,7 @@ function endTurn() {
         const capAdjFronts = aiFronts.filter(n => getAdjacent(n.id).some(e => e.id === aiCapNode.id) && n.troops + n.elite >= 65);
         if (capCanAttack && capAdjFronts.length) {
           const moved2 = aiPullTroopsFor(capAdjFronts, AI_CAPITAL_RECAPTURE_GATHER, 2, AI_CAPITAL_RECAPTURE_GATHER);
-          if (moved2 > 0) addLog(`[👑 수도 수복 집결] ${aiName}이(가) ${aiCapNode.name} 수복을 위해 인접 전선에 병력 +${fmtTroops(moved2)} 집결`, '');
+          if (moved2 > 0) addLog(`[👑 수도 수복 집결] ${josa(aiName, '이/가')} ${aiCapNode.name} 수복을 위해 인접 전선에 병력 +${fmtTroops(moved2)} 집결`, '');
         }
       }
     }
@@ -9352,9 +9586,9 @@ function endTurn() {
             AI_V814_STATS.coreDefGathers = (AI_V814_STATS.coreDefGathers || 0) + 1;
             AI_V814_STATS.coreDefGatherTroops = (AI_V814_STATS.coreDefGatherTroops || 0) + movedS;
             AI_V814_STATS.lastCoreDefGather = { ai, node: c.node.id, moved: movedS, threat: Math.round(c.threat), def: Math.round(c.def), reason: reasonTxt };
-            addLog(`[🛡️ 요충지 수비 집결] ${aiName}이(가) ${c.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (원정 억제 · 핵심 거점 위협 대응)`, '');
+            addLog(`[🛡️ 요충지 수비 집결] ${josa(aiName, '이/가')} ${c.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (원정 억제 · 핵심 거점 위협 대응)`, '');
           } else {
-            addLog(`[🛡️ 요충지 수비 집결] ${aiName}이(가) ${c.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (전략 요충지 위협 대응)`, '');
+            addLog(`[🛡️ 요충지 수비 집결] ${josa(aiName, '이/가')} ${c.node.name}에 병력 +${fmtTroops(movedS)} 긴급 집결 (전략 요충지 위협 대응)`, '');
           }
         }
       }
@@ -9386,7 +9620,7 @@ function endTurn() {
           AI_V814_STATS.strategicRecapGathers = (AI_V814_STATS.strategicRecapGathers || 0) + 1;
           AI_V814_STATS.strategicRecapGatherTroops = (AI_V814_STATS.strategicRecapGatherTroops || 0) + movedR;
           AI_V814_STATS.lastStrategicRecapGather = { ai, node: lostN.id, moved: movedR };
-          addLog(`[⚔️ 요충지 수복 집결] ${aiName}이(가) ${lostN.name} 탈환을 위해 인접 전선에 병력 +${fmtTroops(movedR)} 집결 (전략 요충지 수복 준비)`, '');
+          addLog(`[⚔️ 요충지 수복 집결] ${josa(aiName, '이/가')} ${lostN.name} 탈환을 위해 인접 전선에 병력 +${fmtTroops(movedR)} 집결 (전략 요충지 수복 준비)`, '');
         }
       }
     }
@@ -9562,7 +9796,7 @@ function endTurn() {
             if (weakAllyTarget && Math.random() < Math.min(0.9, (0.25 + diff.atkBoost) * ((aiPers && aiPers.diplo && aiPers.diplo.backstab) || 1))) {   // v9.8a: 성향별 외교 — 통수 성향
               state.aiPacts.splice(pactIdx, 1);
               const nameOf = id => id === 'china' ? state.chinaName : (id === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[id].name);
-              addLog(`[🗡️ AI 통수!] ${nameOf(ai)}가 동맹 ${nameOf(ally)}의 빈틈(${weakAllyTarget.name})을 노려 밀약을 파기하고 급습했습니다!`, 'bad');
+              addLog(`[🗡️ AI 통수!] ${josa(nameOf(ai), '이/가')} 동맹 ${nameOf(ally)}의 빈틈(${weakAllyTarget.name})을 노려 밀약을 파기하고 급습했습니다!`, 'bad');
               targets = [weakAllyTarget];
             } else {
               targets = targets.filter(t => t.owner !== ally);
@@ -9762,7 +9996,7 @@ function endTurn() {
             gCand.n.siegeGear = gType;
             aiGearBuilt = true;
             state.aiGearTurn[ai] = state.turn;
-            addLog(`[공성 병기 제작] ${aiName}이 ${gCand.n.name}에 ${SIEGE_GEARS[gType].icon} ${SIEGE_GEARS[gType].name}을(를) 제작했습니다 (금 -${gCost})`, '');
+            addLog(`[공성 병기 제작] ${josa(aiName, '이/가')} ${gCand.n.name}에 ${SIEGE_GEARS[gType].icon} ${josa(SIEGE_GEARS[gType].name, '을/를')} 제작했습니다 (금 -${gCost})`, '');
             aiAp -= 1;
             acted = true;
             continue;
@@ -9931,7 +10165,7 @@ function endTurn() {
                 n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실
                 syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
                 state.maxAp = calcMaxAp();
-                addLog(`[거점 이탈!] 국고 부족으로 ${n.name}이 반란군으로 이탈했습니다!`, 'bad');
+                addLog(`[거점 이탈!] 국고 부족으로 ${josa(n.name, '이/가')} 반란군으로 이탈했습니다!`, 'bad');
               }
             }
           },
@@ -9965,7 +10199,7 @@ function endTurn() {
           `옛 ${rfName} 유민과 잔존 세력이 ${n.name}에서 거병했습니다. 섣불리 넘기면 주변 성까지 흔들립니다!`, [
             { label: '금 55로 민심 회유 (세수 -4)', desc: '큰 비용과 감세로 부흥군을 해산합니다.', apply: () => {
               if (state.gold >= 55) { state.gold -= 55; n.income = Math.max(10, n.income - 4); addLog(`[부흥운동 회유] ${n.name} 금 55·세수 4 감소로 진정`, 'good'); }
-              else { n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp(); addLog(`[부흥 성공!] 국고 부족으로 ${n.name}을 ${rfName}에 도로 뺏겼습니다!`, 'bad'); }   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
+              else { n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp(); addLog(`[부흥 성공!] 국고 부족으로 ${josa(n.name, '을/를')} ${rfName}에 도로 뺏겼습니다!`, 'bad'); }   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
             }},
             { label: `무력 진압 (병력 -${fmtTroops(30)} · 남은 기간 -2턴)`, desc: '병력 부족 시 거점을 도로 내줍니다.', apply: () => {
               if (n.troops + n.elite >= 35) {
@@ -9974,7 +10208,7 @@ function endTurn() {
                 addLog(`[부흥운동 진압] ${n.name} 병력 -${fmtTroops(30)}, 남은 기간 ${n.revivalTurns}턴`, 'hangang');
               } else {
                 n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp();   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
-                addLog(`[부흥 성공!] 수비 병력 부족으로 ${n.name}이 ${rfName}으로 복귀했습니다!`, 'bad');
+                addLog(`[부흥 성공!] 수비 병력 부족으로 ${josa(n.name, '이/가')} ${josa(rfName, '으로/로')} 복귀했습니다!`, 'bad');
               }
             }}
           ]);
@@ -9994,8 +10228,8 @@ function endTurn() {
     state.nobleUnrestCooldown = NOBLE_UNREST_COOLDOWN;
     const target = myNodes[Math.floor(Math.random() * myNodes.length)];
     showPoliticalEvent('고구려 귀족 내분 발생!', `왕권과 귀족 세력 간의 갈등이 ${target.name}에서 불거졌습니다. 어떻게 대응할까요?`, [
-      { label: `금 ${bribeNoble}으로 귀족 회유`, desc: `국고 ${bribeNoble}을 써서 병력 손실 없이 내분을 잠재웁니다.`, apply: () => {
-        if (state.gold >= bribeNoble) { state.gold -= bribeNoble; addLog(`[내분 회유] 금 ${bribeNoble}을 지급해 갈등을 봉합했습니다.`, 'good'); }
+      { label: `금 ${josa(bribeNoble, '으로/로')} 귀족 회유`, desc: `국고 ${josa(bribeNoble, '을/를')} 써서 병력 손실 없이 내분을 잠재웁니다.`, apply: () => {
+        if (state.gold >= bribeNoble) { state.gold -= bribeNoble; addLog(`[내분 회유] 금 ${josa(bribeNoble, '을/를')} 지급해 갈등을 봉합했습니다.`, 'good'); }
         else { target.troops = Math.max(10, target.troops - crackNoble); addLog(`[내분] 국고가 부족해 병력 -${fmtTroops(crackNoble)} 손실`, 'bad'); }
       }},
       { label: `강경 진압 (병력 -${fmtTroops(crackNoble)}, 정예 +${fmtTroops(10)})`, desc: '병력 피해가 나지만 반란 주동자를 숙청해 정예군을 정비합니다.', apply: () => {
@@ -10065,8 +10299,8 @@ function endTurn() {
       const nm = getFactionDisplay(fid);
       state.aiPactOfferCooldown = 4;   // 역제안은 4턴 간격으로만 (매 턴 스팸 방지)
       showPoliticalEvent(`🤝 ${nm} 화친 제안`,
-        `${nm}이(가) 다면전에 밀려 화친을 요청합니다 — ${PACT_TURNS}턴 불가침 대신 턴당 금 ${offer}을 지급하겠다고 합니다. 수락하면 ${PACT_TURNS}턴간 서로 공격하지 않으며(지도에 '${nm} (화친 N)' 표시), 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후부터 파기할 수 있습니다.`, [
-        { label: `수락 (턴당 금 +${offer} · ${PACT_TURNS}턴 불가침)`, desc: `${nm}에게서 ${PACT_TURNS}턴간 매 턴 금 ${offer}을 받고 불가침을 지킵니다.`, apply: () => { signAiPact(fid, offer); } },
+        `${josa(nm, '이/가')} 다면전에 밀려 화친을 요청합니다 — ${PACT_TURNS}턴 불가침 대신 턴당 금 ${josa(offer, '을/를')} 지급하겠다고 합니다. 수락하면 ${PACT_TURNS}턴간 서로 공격하지 않으며(지도에 '${nm} (화친 N)' 표시), 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후부터 파기할 수 있습니다.`, [
+        { label: `수락 (턴당 금 +${offer} · ${PACT_TURNS}턴 불가침)`, desc: `${nm}에게서 ${PACT_TURNS}턴간 매 턴 금 ${josa(offer, '을/를')} 받고 불가침을 지킵니다.`, apply: () => { signAiPact(fid, offer); } },
         { label: '거절 (지금 전선 유지)', desc: '화친을 거절하고 계속 공세를 이어갑니다.', apply: () => { addLog(`[🤝 화친 거절] ${nm}의 화친 제안을 거절했습니다.`, ''); } }
       ]);
       return;
@@ -10234,14 +10468,14 @@ function showSiegeGearModal() {
     { label: `${SIEGE_GEARS.ram.icon} 충차 제작·장착 (금 ${SIEGE_GEARS.ram.cost} · AP 1)`, desc: SIEGE_GEARS.ram.desc, apply: () => buildSiegeGear(n, 'ram') },
     { label: `${SIEGE_GEARS.catapult.icon} 투석기 제작·장착 (금 ${SIEGE_GEARS.catapult.cost} · AP 1)`, desc: SIEGE_GEARS.catapult.desc, apply: () => buildSiegeGear(n, 'catapult') }
   ];
-  if (cur) opts.push({ label: `🔧 ${cur.name} 해제 (AP·금 소모 없음)`, desc: '장착한 공성 병기를 내려놓습니다 (강행군 가능해짐).', apply: () => { n.siegeGear = null; addLog(`[공성 병기 해제] ${n.name}의 ${cur.name}을(를) 내려놓았습니다.`, ''); } });
+  if (cur) opts.push({ label: `🔧 ${cur.name} 해제 (AP·금 소모 없음)`, desc: '장착한 공성 병기를 내려놓습니다 (강행군 가능해짐).', apply: () => { n.siegeGear = null; addLog(`[공성 병기 해제] ${n.name}의 ${josa(cur.name, '을/를')} 내려놓았습니다.`, ''); } });
   opts.push({ label: '❌ 취소', desc: '제작하지 않고 닫습니다 (AP·금 소모 없음).', apply: () => {} });
-  showPoliticalEvent(`${n.name} 공성 병기 제작 (충차·투석기)`, `출진 부대에 장착 — 적 성곽 방어 상쇄 (AP 1)\n🛡️ 충차 금 45: 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 −8%p + 수비 8%↓\n강행군(2칸) 불가 · 공격 패배 시 소실 · ${cur ? `현재 장착: ${cur.icon} ${cur.name}` : '현재 장착 없음'}`, opts);
+  showPoliticalEvent(`${n.name} 공성 병기 제작 (충차·투석기)`, `출진 부대에 장착 — 적 성곽 방어 상쇄 (AP 1)\n🛡️ 충차 금 45: 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 −8%p + 수비 8%↓\n강행군(2칸) 불가 · 공격 패배 시 소실 · ${cur ? `현재 장착: ${cur.icon} ${cur.name}` : '현재 장착 없음'}`, opts, { modal: true });
 }
 function buildSiegeGear(n, gid) {
   const g = SIEGE_GEARS[gid];
   if (!state || !n || !g || n.owner !== state.player) return false;
-  if (state.ap < 1 || state.gold < g.cost) { addLog(`[공성 병기] AP 1과 금 ${g.cost}이 필요합니다.`, 'bad'); return false; }
+  if (state.ap < 1 || state.gold < g.cost) { addLog(`[공성 병기] AP 1과 금 ${josa(g.cost, '이/가')} 필요합니다.`, 'bad'); return false; }
   state.ap -= 1; state.gold -= g.cost;
   n.siegeGear = gid;
   addLog(`[공성 병기 제작] ${n.name}에 ${g.icon} ${g.name} 장착 (금 -${g.cost} · AP 1) — ${g.desc}`, 'hangang');
@@ -10285,7 +10519,7 @@ function startGreatProject(pid) {
     label: '❌ 취소',
     desc: '대업을 추진하지 않고 닫습니다 (금 소모 없음).',
     apply: () => {}
-  }]);
+  }], { modal: true });
 }
 
 // ==== 14차 패치 (v8.3 ⑨): 국가 대업 아코디언 — 제목+진행바 한 줄, ▾/▸를 누르면 기존 카드 상세가 펼쳐진다 ====
@@ -10793,7 +11027,8 @@ document.getElementById('act-transfer').onclick = () => {
         desc: '수송하지 않고 닫습니다 (AP·병력·금 소모 없음).',
         apply: () => {}
       }
-    ]
+    ],
+    { modal: true }
   );
 };
 
@@ -10817,7 +11052,7 @@ document.getElementById('act-retreat').onclick = () => {
   const moveTxt = `일반 +${fmtTroops(moveN)}${moveE > 0 ? ` · 정예 +${fmtTroops(moveE)}` : ''}${moveS > 0 ? ` · 특수 +${fmtTroops(moveS)}` : ''}`;
   const keepGens = [from.general, from.deputy].filter(Boolean).map(g => g.name).join(' · ');
   showPoliticalEvent(`🏃 ${from.name} 거점 철수 — 도착 성 선택 (AP ${RETREAT_AP_COST})`,
-    `${from.name} 포기 → 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST})\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (이동${moveTxt} · 이탈 손실 ${lostTxt})\n${from.name}은(는) 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명) — 점령 보상·점령 직후 보호가 없습니다\nAP ${RETREAT_AP_COST} 소모 · 철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가${keepGens ? ` · 장수(${keepGens})는 도착 성 빈 슬롯으로 합류(자리 없으면 다른 아군 성·예비 장수로 보존)` : ''}.`,
+    `${from.name} 포기 → 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST})\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (이동${moveTxt} · 이탈 손실 ${lostTxt})\n${josa(from.name, '은/는')} 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명) — 점령 보상·점령 직후 보호가 없습니다\nAP ${RETREAT_AP_COST} 소모 · 철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가${keepGens ? ` · 장수(${keepGens})는 도착 성 빈 슬롯으로 합류(자리 없으면 다른 아군 성·예비 장수로 보존)` : ''}.`,
     [
       ...dests.map(({ node: d, sea }) => {
         const destHasSlot = !d.general || !d.deputy;
@@ -10832,7 +11067,8 @@ document.getElementById('act-retreat').onclick = () => {
         desc: '철수하지 않고 돌아갑니다 (AP·병력 소모 없음).',
         apply: () => {}
       }
-    ]
+    ],
+    { modal: true }
   );
 };
 
@@ -10878,18 +11114,19 @@ document.getElementById('act-split-coalition').onclick = () => {
     '금 220과 행동력 1을 써서 반패권 연합 중 1개국을 3턴간 이탈(휴전)시킵니다.',
     activeAIs.map(aiId => ({
       label: `${nameOf(aiId)} 이간질 (3턴 휴전)`,
-      desc: `${nameOf(aiId)}은(는) 3턴간 아군 거점을 공격하지 않습니다.`,
+      desc: `${josa(nameOf(aiId), '은/는')} 3턴간 아군 거점을 공격하지 않습니다.`,
       apply: () => {
         state.ap -= 1; state.gold -= 220;
         if (!state.truceFactions) state.truceFactions = {};
         state.truceFactions[aiId] = 3;
-        addLog(`[연합 이간질 성공!] ${nameOf(aiId)}이(가) 3턴간 반패권 연합에서 이탈해 휴전합니다!`, 'hangang');
+        addLog(`[연합 이간질 성공!] ${josa(nameOf(aiId), '이/가')} 3턴간 반패권 연합에서 이탈해 휴전합니다!`, 'hangang');
       }
     })).concat([{
       label: '❌ 취소',
       desc: '이간질하지 않고 닫습니다 (금·AP 소모 없음).',
       apply: () => {}
     }])
+    , { modal: true }
   );
 };
 
@@ -10938,13 +11175,13 @@ document.getElementById('act-diplomacy').onclick = () => {
     const cededTxt = cededNodes.map(n => n.name).join('·');
     const eastAsiaNote = `동북아 제패는 평양성·한강 중 1곳과 대륙 핵심 4거점(${eastAsiaCoreNote(state.scenarioId)}) 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 인정됩니다.`;
     addLog(cededNodes.length
-      ? `압도적 국력과 외교로 ${state.chinaName}가 항복했습니다! 남은 거점 ${cededNodes.length}곳(${cededTxt})을 넘겨받았습니다 — ${eastAsiaNote}`
-      : `압도적 국력과 외교로 ${state.chinaName}가 항복했습니다! — ${eastAsiaNote}`, 'good');
+      ? `압도적 국력과 외교로 ${josa(state.chinaName, '이/가')} 항복했습니다! 남은 거점 ${cededNodes.length}곳(${cededTxt})을 넘겨받았습니다 — ${eastAsiaNote}`
+      : `압도적 국력과 외교로 ${josa(state.chinaName, '이/가')} 항복했습니다! — ${eastAsiaNote}`, 'good');
   } else {
     const diploBonus = state.player === 'silla' ? (playerHasHg ? 2 : 1) : (playerHasHg ? 1 : 0);
     const gain = Math.round((30 + diploBonus * 20) * polDipGoldMult(state.player));   // 10차 패치: eco_3 B 교역·조공 진흥 +15%
     state.gold += gain;
-    addLog(`${state.chinaName}과 교역 (금 +${gain} · 항복 조건: 아군 ${req}성 이상 & 중국 2성 이하 · 동북아 제패는 평양성·한강 중 1곳 + 대륙 핵심 4거점 중 3곳, 낙양 또는 장안 중 1곳 필수)`, 'hangang');
+    addLog(`${josa(state.chinaName, '와/과')} 교역 (금 +${gain} · 항복 조건: 아군 ${req}성 이상 & 중국 2성 이하 · 동북아 제패는 평양성·한강 중 1곳 + 대륙 핵심 4거점 중 3곳, 낙양 또는 장안 중 1곳 필수)`, 'hangang');
   }
   saveState(); render();
 };
@@ -11013,7 +11250,7 @@ document.getElementById('act-tamna').onclick = () => {
     },
     {
       label: '직접 영토화·복속 (금 65 · 거점/병력 특화)',
-      desc: `탐라를 직할 영토로 편입해 거점 수 +1(AP 확보) & 매 턴 정예수군 +${fmtTroops(5)}를 얻습니다. (무역 보너스는 +12로 감소)`,
+      desc: `탐라를 직할 영토로 편입해 거점 수 +1(AP 확보) & 매 턴 정예수군 +${josa(fmtTroops(5), '을/를')} 얻습니다. (무역 보너스는 +12로 감소)`,
       apply: () => {
         const tc2 = dipGold(65);
         if (state.gold < tc2) { addLog(`금이 부족합니다 (필요: ${tc2})`, 'bad'); return; }
@@ -11030,7 +11267,7 @@ document.getElementById('act-tamna').onclick = () => {
       desc: '외교 방향을 정하지 않고 닫습니다 (AP·금 소모 없음).',
       apply: () => {}
     }
-  ]);
+  ], { modal: true });
 };
 
 // v8.0: 전황판 3버튼 필터 [⚔️ 직전 턴 요약 | 전체 | ⚔️ 전투·외교만]
@@ -11197,7 +11434,11 @@ function closeTkEventModalByBack() {
     return true;
   }
   ov.classList.add('hidden');
-  if (typeof restoreAttackView === 'function') restoreAttackView();   // v9.6.2: 취소 선택지가 없는 모달이 닫히면 출진! 전 지도 시점으로 복원
+  tkEventModalActive = false;
+  // v9.8c: 뒤로 가기로 모달이 닫혀도 대기열의 다음 이벤트를 이어서 띄운다
+  if (typeof tkEventFlushNext === 'function') tkEventFlushNext();
+  const ovNow = document.getElementById('event-overlay');
+  if ((!ovNow || ovNow.classList.contains('hidden')) && typeof restoreAttackView === 'function') restoreAttackView();   // v9.6.2: 취소 선택지가 없는 모달이 닫히면 출진! 전 지도 시점으로 복원
   syncTkBackGuard();
   return true;
 }
@@ -11590,6 +11831,9 @@ function syncTkLayout() {
     const toast = document.getElementById('tk-log-toast');
     let cut = hudB;
     if (toast && toast.offsetHeight && !toast.classList.contains('is-empty')) cut = toast.offsetTop + toast.offsetHeight;
+    // v9.8c: 수도 경고 배너(#tk-capital-alert)가 보이면 그 아래로 툴바·로그 패널·범례·서랍이 내려간다
+    const capAlert = document.getElementById('tk-capital-alert');
+    if (capAlert && capAlert.offsetHeight && !capAlert.classList.contains('hidden')) cut = Math.max(cut, capAlert.offsetTop + capAlert.offsetHeight);
     root.setProperty('--tk-top-cut', cut + 'px');
   } catch (e) {}
 }
@@ -11655,6 +11899,15 @@ function handleEmptyMapTap() {
   if (tkDrawerOpen) { closeTkDrawer(); changed = true; }
   return changed;
 }
+// v9.8c (58차 패치): 지도 위 수도 경고 배너 — 탭하면 그 수도 거점으로 선택·서랍 열기
+(function bindTkCapitalAlert() {
+  const el = document.getElementById('tk-capital-alert');
+  if (!el) return;
+  el.onclick = () => {
+    const id = el.getAttribute && el.getAttribute('data-cap-id');
+    if (id && typeof selectNodeFromMap === 'function') selectNodeFromMap(id);
+  };
+})();
 // ---- 전황 로그 패널 · 범례 ----
 function setTkLogPanel(open) {
   tkLogPanelOpen = !!open;
@@ -11980,7 +12233,7 @@ const TK_BTN_DESC = {
     const cost = (state && (state.completedProjects || []).includes('yullyeong')) ? Math.max(20, base - 10) : base;
     return `인구(세수·병력 상한) 확대\n세수 +${CITY_DEV_INCOME} · 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}) · 성당 최대 ${CITY_DEV_MAX}회.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
   },
-  'act-recruit': () => `일반 병력 +${fmtTroops(40)}을 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   'act-elite': () => `국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
@@ -12004,7 +12257,7 @@ const TK_BTN_DESC = {
     const cn = (state && state.chinaName) || '중국';
     return `화북 정권(${cn})과 교역해 금 +30(신라 +20, 한강 보유 시 +20 더)을 얻습니다 (AP 1 · 3턴 쿨타임). 요구 성수(신라 12~13성, 그 외 13~14성) 이상이고 중국이 2성 이하이면 항복을 받아내 남은 중국 거점을 넘겨받습니다. 단, 동북아 제패는 평양성 또는 한강 중 1곳과 대륙 핵심 4거점 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 달성됩니다. 📜 교역·조공 진흥 채택 시 외교 금 수입 +15%.`;
   },
-  'act-south-china': () => `남조 ${(state && state.southChinaName) || '유송'}와 해상 교역·북조 협공 (AP 1 · 금 30 · 3턴 쿨타임): 수도 정예 +${fmtTroops(15)} · 금 +45 · 중국 전선 병력 -${fmtTroops(25)}.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 금 +15%.' : ''),
+  'act-south-china': () => `남조 ${josa((state && state.southChinaName) || '유송', '와/과')} 해상 교역·북조 협공 (AP 1 · 금 30 · 3턴 쿨타임): 수도 정예 +${fmtTroops(15)} · 금 +45 · 중국 전선 병력 -${fmtTroops(25)}.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 금 +15%.' : ''),
   'act-vassal': () => {
     const lbl = (state && FACTIONS[state.player] && FACTIONS[state.player].vassalLabel || '').replace(/\s*\(금 35\)/, '');
     return `다음 주변 세력을 복속합니다${lbl ? ' (' + lbl + ')' : ''} (AP 1 · 금 35): 수도 정예 +${fmtTroops(10)} · 매 턴 금 +25.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 매 턴 금 +15%.' : '');
