@@ -4757,6 +4757,23 @@ function drawRasterLabelText(ctx, text, x, y, opt) {
   drawPass(false);
 }
 
+// v9.8k (67차 패치): 이름표 연결선(지시선) — 이름표가 자기 성곽·자기 배지에서 멀어진 경우에만 아주 얇고 은은한 점선으로 이어 준다
+//   (일반 뷰는 모든 이름표가 자기 성에 1.4단위로 붙어 없음 · 좁은 화면 보정 narrow 등 부득이 먼 자리만)
+function drawRasterLeaderLine(ctx, ln) {
+  const S = TK_LABEL_RASTER_SCALE;
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = CASTLE_INK;
+  ctx.lineWidth = 0.9 * S * 0.55;
+  ctx.lineCap = 'round';
+  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([2.0 * S, 1.8 * S]);
+  ctx.beginPath();
+  ctx.moveTo(ln.x1 * S, ln.y1 * S);
+  ctx.lineTo(ln.x2 * S, ln.y2 * S);
+  ctx.stroke();
+  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
+  ctx.restore();
+}
 function renderMapLabelLayer(kind, items, meta) {
   const st = __tkMapLabels;
   st[kind] = items;
@@ -4784,7 +4801,7 @@ function renderMapLabelLayer(kind, items, meta) {
       }
     }
   }
-  const key = JSON.stringify([meta, visible.map(it => [it.id || it.fid, it.text, it.x, it.y, it.fontSize, it.fill, it.fillOpacity, it.haloStroke, it.haloWidth, it.letterSpacingEm || 0])]);
+  const key = JSON.stringify([meta, visible.map(it => [it.id || it.fid, it.text, it.x, it.y, it.fontSize, it.fill, it.fillOpacity, it.haloStroke, it.haloWidth, it.letterSpacingEm || 0, it.leader ? [it.leader.x1, it.leader.y1, it.leader.x2, it.leader.y2] : null])]);
   if (st[kind + 'key'] === key && st[kind + 'drawn']) {
     st[kind + 'CacheHits'] = (st[kind + 'CacheHits'] || 0) + 1;
     return;
@@ -4794,6 +4811,10 @@ function renderMapLabelLayer(kind, items, meta) {
   if (!ctx) return;
   if (typeof ctx.setTransform === 'function') ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, TK_LABEL_RASTER_W, TK_LABEL_RASTER_H);
+  // v9.8k: 연결선(지시선) — 이름표가 자기 성에서 멀어진 극소수 경우(좁은 화면 보정)에만 먼저 얇게 그린다
+  if (kind === 'node') {
+    visible.forEach(it => { if (it.leader) drawRasterLeaderLine(ctx, it.leader); });
+  }
   visible.forEach(it => {
     drawRasterLabelText(ctx, it.text, it.x, it.y, it);
   });
@@ -5329,6 +5350,12 @@ tkFxPrefLoad();
 // · 성곽: 잉크 외곽선 #1c0f04(기존 #3a2412보다 짙게) 굵기 16(기존 11.5, 불투명 1) · 채움 #fff8e6/#f6e9ca/#ecd8a8(소성 #d7c090에서 명도·대비 보강) · 수도 금빛 궁성 유지.
 // · 장수 점: GEN_DOT_SPEC 등급별 반지름(대 3.2/3.7 · 중 2.6/3.0 · 소 1.9/2.3 · 2슬롯 링 5.3/4.4/3.5) · 성 우상단 바깥 모서리 귀퉁이 · computeMapMarkerLayout 장애물에 포함.
 // · 배지: 화면 안 가시 영역(viewBox 단위 clampRect) 안으로 안전 클램프 · 국명 라벨 상자도 겹침 검사 · getVisibleMapRect 가 우측 세로 레일 제외 · 한반도 포커스 여백(우 28·하 34·레일 +4·FAB +6px).
+// ==== v9.8k (67차 패치): 이름표 ↔ 자기 성 결합 강화 — 밀집 4성(관미성·한강·국원성·사벌주) 이름표·배지 오독 수정 ====
+// · v9.8j: 겹침만 피해 '먼저 맞는 후보'를 고르다 국원성 이름표가 3줄 위로 점프해 관미성 520 배지 바로 옆([520] 국원성)에 붙었다.
+// · 이름표 후보마다 비용(labelBindCost)을 매겨 가장 낮은 자리 하나를 고른다 — 자기 성곽·자기 배지 거리 비례 비용 · 다른 성 배지 안전 여백(2.8)·다른 성곽 여유(4.0) 감점 · 국명 라벨은 작은 감점(1.6) · 보로노이(거리 우위) 위배 큰 감점(8.0).
+// · 후보 추가: 'above-badge'(자기 병력 배지 바로 위 — 이름→숫자→성 한 묶음) · 'above/below-left/right'(넓은 선택 이름표를 성 좌우 끝에 맞춰 미는 자리).
+// · 연결선(지시선): 이름표가 자기 성곽·자기 배지에서 4.0 넘게 떨어진 경우만 canvas 레이어에 아주 얇은 점선(drawRasterLeaderLine) — 일반 뷰는 0개, 좁은 화면 보정(narrow) 부득이한 자리만.
+// · 전투·AI·밸런스 수치 무변경(렌더/레이아웃 전용).
 const CASTLE_TIER3 = new Set(['changan','luoyang','taiyuan','pingcheng','ye','jiankang','xiangyang','chengdu','gungnae','pyongyang','hangang','ungjin','sabi','seorabeol','liaodong','ogol']);
 const CASTLE_TIER2 = new Set(['shandong','liucheng','xuzhou','hefei','wuchang','kuaiji','ansi','yamato','mujin','geumgwan','khitan','mohe','jolbon']);
 const CASTLE_STONE_FILL = { 3: '#fff8e6', 2: '#f6e9ca', 1: '#ecd8a8' };   // v9.8j (66차 패치): 밝은 양피지/상아색 성곽 채움(등급별 — 소성 #d7c090→#ecd8a8 명도·대비 보강)
@@ -5509,6 +5536,26 @@ function _tkGeoLabelBoxesFor(nodes) {
   } catch (e) { return []; }
   return out;
 }
+// ==== v9.8k (67차 패치): 이름표 ↔ 자기 성 결합 강화 — 밀집 4성(관미성·한강·국원성·사벌주) 이름표·배지 오독 수정 ====
+// · v9.8j 는 겹침만 피해 '먼저 맞는 후보'를 고르다 국원성 이름표가 3줄 위로 점프해 관미성 520 배지 바로 옆([520] 국원성)에 붙었다.
+// · 이제 이름표 후보마다 비용을 매겨 가장 낮은 자리를 고른다:
+//   - 자기 성곽·자기 배지와의 최단 거리(가까울수록 좋음) — 멀리 점프할수록 비용이 커진다.
+//   - 다른 성 병력 배지와의 안전 여백(SAFE 미만이면 닿을수록 가파르게 감점) — 다른 성 숫자 옆에 붙어 오독되는 현상 차단.
+//   - 보로노이(거리 우위): 다른 성 배지가 자기 성곽·자기 배지보다 가까운 자리는 큰 감점 — '자기 성 이름표'로 읽히는 자리만 고른다.
+//   - 국명(세력) 라벨은 흐린 배경 글씨라 하드 회피 대신 작은 감점 — 국명을 피하려 국원성 이름표가 멀리 점프하지 않는다.
+const LABEL_BIND_OWN_W = 1.0;               // 자기 성곽·자기 배지까지의 최단 거리(단위) 1당 비용
+const LABEL_BIND_GRID_EXTRA = 1.0;          // 2차 격자 후보 추가 비용(1차 후보 우선)
+const LABEL_BIND_OTHER_BADGE_SAFE = 2.8;    // 이름표 상자와 다른 성 배지 상자 사이 안전 여백(단위)
+const LABEL_BIND_OTHER_BADGE_W = 1.6;       // 안전 여백보다 가까울수록 커지는 비용 가중치
+const LABEL_BIND_GEO_PENALTY = 1.6;         // 국명 라벨 위에 올라가는 비용
+const LABEL_BIND_DOMINANCE_MARGIN = 0.6;    // 다른 성 배지가 자기 앵커보다 이만큼은 더 멀어야 자기 성 이름표로 읽힌다
+const LABEL_BIND_DOMINANCE_PENALTY = 8.0;   // 거리 우위 위배(다른 성 배지가 더 가까움)
+const LABEL_BIND_OTHER_CASTLE_MARGIN = 2.0; // 다른 성곽이 자기 앵커보다 이보다 더 가까우면 위배
+const LABEL_BIND_OTHER_CASTLE_PENALTY = 5.0;
+const LABEL_BIND_OTHER_CASTLE_SAFE = 4.0;   // 다른 성곽에도 이만큼은 여유를 둔다(남의 성 영역을 가리지 않게)
+const LABEL_BIND_OTHER_CASTLE_W = 1.5;      // 다른 성곽에 바짝 붙을수록 커지는 비용 가중치
+const LABEL_BIND_SLOT_STEP = 0.04;          // 동점일 때 1차 후보 순서(위→오른쪽→왼쪽…) 우선
+const LABEL_LEADER_MIN_GAP = 4.0;           // v9.8k: 이름표가 자기 성곽·자기 배지에서 이보다 떨어졌을 때만 아주 얇은 연결선(지시선) — 일반 뷰는 항상 1.4라 미사용, 좁은 화면 보정(narrow)때만 걸린다
 function computeMapMarkerLayout(opts) {
   const nodes = opts.nodes || [];
   const selId = opts.selId;
@@ -5620,15 +5667,23 @@ function computeMapMarkerLayout(opts) {
     const belowBase = (B && B.visible) ? Math.max(n.y + cm.drop, B.box.y2) : (n.y + cm.drop);
     const aboveY = n.y - cm.topH - 1.4;
     const belowY = belowBase + lfs * 0.86 + 1.2;
+    // v9.8k: 넓은 이름표(선택 시 '국원성(충주)' 등)가 성 옆 칸에 안 들어갈 때 성 오른/왼쪽 끝에 맞춰 살짝 밀어 준 후보
+    const edgeShift = Math.max(0, w / 2 - cm.halfW);
     return { cm, isSel, isHg, lfs, txt, w, bh2, topY, botY, sideY, sideX, aboveY, belowY,
       cands: [
         { x: n.x, y: aboveY, slot: 'above' },
+        // v9.8k: 자기 병력 배지 바로 위 — 배지가 옆(오른쪽·왼쪽)에 있을 때 이름표가 배지 위에 딱 붙어 '이름 → 숫자 → 성' 한 묶음으로 읽힌다
+        { x: (B && B.visible) ? B.x : n.x, y: (B && B.visible) ? (B.box.y1 - 1.4 - botY) : aboveY, slot: 'above-badge' },
+        { x: n.x - edgeShift, y: aboveY, slot: 'above-left' },
+        { x: n.x + edgeShift, y: aboveY, slot: 'above-right' },
         { x: n.x + sideX, y: sideY, slot: 'right' },
         { x: n.x - sideX, y: sideY, slot: 'left' },
         { x: n.x, y: aboveY - bh2, slot: 'above2' },
         { x: n.x + sideX, y: n.y - cm.topH + lfs * 0.66, slot: 'right-up' },
         { x: n.x - sideX, y: n.y - cm.topH + lfs * 0.66, slot: 'left-up' },
         { x: n.x, y: belowY, slot: 'below' },
+        { x: n.x - edgeShift, y: belowY, slot: 'below-left' },
+        { x: n.x + edgeShift, y: belowY, slot: 'below-right' },
         { x: n.x + sideX, y: n.y + cm.drop + lfs * 0.80, slot: 'right-down' },
         { x: n.x - sideX, y: n.y + cm.drop + lfs * 0.80, slot: 'left-down' },
         { x: n.x, y: aboveY - bh2 * 2, slot: 'above3' }
@@ -5666,8 +5721,9 @@ function computeMapMarkerLayout(opts) {
     if (compact && !(n.id === selId || cmMap[n.id].capHeld || n.isHangang)) return;
     const lc = labelCandsOf(n);
     let cnt = 0;
-    for (let i = 0; i < lc.cands.length; i++) if (staticFits(n, lc, lc.cands[i]) && !geoHits(n, lc, lc.cands[i])) cnt += 1;
-    if (cnt === 0) { for (let i = 0; i < lc.grid.length; i++) if (staticFits(n, lc, lc.grid[i]) && !geoHits(n, lc, lc.grid[i])) { cnt += 1; if (cnt >= 2) break; } }
+    // v9.8k: 국명 라벨은 감점 항목으로 내려갔으므로 MRV 빈자리 수는 정적 장애물만으로 센다
+    for (let i = 0; i < lc.cands.length; i++) if (staticFits(n, lc, lc.cands[i])) cnt += 1;
+    if (cnt === 0) { for (let i = 0; i < lc.grid.length; i++) if (staticFits(n, lc, lc.grid[i])) { cnt += 1; if (cnt >= 2) break; } }
     labelMeta[n.id] = { lc, cnt };
   });
   const selNode = nodes.find(n => n.id === selId);
@@ -5682,40 +5738,82 @@ function computeMapMarkerLayout(opts) {
     const d = _tkMapNodePriority(b, cmMap[b.id], selId) - _tkMapNodePriority(a, cmMap[a.id], selId);
     return d !== 0 ? d : ((a.y - b.y) || (a.id < b.id ? -1 : 1));
   });
+  // v9.8k (67차 패치): 상자끼리 최단 거리(겹치면 0) — 이름표↔자기 성/다른 배지 거리 비용 계산용
+  const _tkRectGap = (a, b) => {
+    const dx = Math.max(0, Math.max(a.x1 - b.x2, b.x1 - a.x2));
+    const dy = Math.max(0, Math.max(a.y1 - b.y2, b.y1 - a.y2));
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+  // v9.8k: 이름표 후보 비용 — 자기 성곽·자기 배지에 가까울수록 유리 · 다른 성 배지에 바짝 붙거나 다른 성 배지가 자기 앵커보다 가까우면 큰 감점 · 국명 라벨은 작은 감점
+  const labelBindCost = (n, lc, c, box, isGrid, idx) => {
+    const ownCb = castleBoxes.find(cb => cb.id === n.id);
+    let dOwn = ownCb ? _tkRectGap(box, ownCb) : 99;
+    const ownB = badges[n.id];
+    if (ownB && ownB.visible) dOwn = Math.min(dOwn, _tkRectGap(box, ownB.box));
+    let dOtherB = Infinity, dOtherC = Infinity;
+    for (let i = 0; i < badgeBoxes.length; i++) {
+      const bb = badgeBoxes[i];
+      if (bb.id === n.id) continue;
+      const g = _tkRectGap(box, bb);
+      if (g < dOtherB) dOtherB = g;
+    }
+    for (let i = 0; i < castleBoxes.length; i++) {
+      const cb = castleBoxes[i];
+      if (cb.id === n.id) continue;
+      const g = _tkRectGap(box, cb);
+      if (g < dOtherC) dOtherC = g;
+    }
+    let cost = dOwn * LABEL_BIND_OWN_W + (isGrid ? LABEL_BIND_GRID_EXTRA : 0) + idx * LABEL_BIND_SLOT_STEP;
+    if (dOtherB < LABEL_BIND_OTHER_BADGE_SAFE) cost += (LABEL_BIND_OTHER_BADGE_SAFE - dOtherB) * LABEL_BIND_OTHER_BADGE_W;
+    if (geoHits(n, lc, c)) cost += LABEL_BIND_GEO_PENALTY;
+    if (dOtherC < LABEL_BIND_OTHER_CASTLE_SAFE) cost += (LABEL_BIND_OTHER_CASTLE_SAFE - dOtherC) * LABEL_BIND_OTHER_CASTLE_W;
+    if (dOtherB < dOwn + LABEL_BIND_DOMINANCE_MARGIN) cost += LABEL_BIND_DOMINANCE_PENALTY;
+    else if (dOtherC + LABEL_BIND_OTHER_CASTLE_MARGIN < dOwn) cost += LABEL_BIND_OTHER_CASTLE_PENALTY;
+    return cost;
+  };
   lOrder.forEach(n => {
     if (compact && !(n.id === selId || cmMap[n.id].capHeld || n.isHangang)) { labels[n.id] = { visible: false, slot: 'compact-hidden' }; return; }
     const lc = labelMeta[n.id].lc;
-    const tryPlace = (c, allowGeo) => {
-      if (!staticFits(n, lc, c)) return null;
-      if (!allowGeo && geoHits(n, lc, c)) return null;
+    let best = null;
+    const consider = (c, isGrid, idx) => {
+      if (!staticFits(n, lc, c)) return;
       const box = { id: n.id, x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y + lc.botY };
-      if (_tkRectHitsAny(box, labelBoxes, 0.8)) return null;
-      return box;
+      if (_tkRectHitsAny(box, labelBoxes, 0.8)) return;
+      const cost = labelBindCost(n, lc, c, box, isGrid, idx);
+      if (!best || cost < best.cost) best = { c, box, cost };
     };
-    let placed = null;
-    // v9.8j: ① 가까운 후보 중 국명 라벨을 피하는 자리 → ② 가까운 후보(국명 라벨 위라도 — 격자로 멀리 튀지 않게) → ③ 격자 2차 탐색
-    for (let i = 0; i < lc.cands.length && !placed; i++) {
-      const box = tryPlace(lc.cands[i], false);
-      if (box) placed = { c: lc.cands[i], box };
-    }
-    for (let i = 0; i < lc.cands.length && !placed; i++) {
-      const box = tryPlace(lc.cands[i], true);
-      if (box) placed = { c: lc.cands[i], box };
-    }
-    for (let i = 0; i < lc.grid.length && !placed; i++) {
-      const box = tryPlace(lc.grid[i], false);
-      if (box) placed = { c: lc.grid[i], box };
-    }
-    for (let i = 0; i < lc.grid.length && !placed; i++) {
-      const box = tryPlace(lc.grid[i], true);
-      if (box) placed = { c: lc.grid[i], box };
-    }
-    if (placed) {
+    // v9.8k: 1차 후보(위→오른쪽→왼쪽→위 2줄…) + 격자 후보 모두 비용을 매겨 가장 낮은 자리 하나만 고른다
+    //   (기존 '먼저 맞는 후보' 순차 선택은 국원성 이름표를 3줄 위 관미성 배지 옆으로 밀어냈다)
+    for (let i = 0; i < lc.cands.length; i++) consider(lc.cands[i], false, i);
+    for (let i = 0; i < lc.grid.length; i++) consider(lc.grid[i], true, i);
+    if (best) {
+      const placed = best;
       labels[n.id] = { visible: true, slot: placed.c.slot, x: placed.c.x, y: placed.c.y, w: lc.w, h: lc.bh2, box: placed.box, text: lc.txt, fontSize: lc.lfs };
       labelBoxes.push(placed.box);
     } else {
       labels[n.id] = { visible: false, slot: 'hidden' };
     }
+  });
+  // v9.8k: 연결선(지시선) — 이름표가 자기 성곽·자기 배지에서 LABEL_LEADER_MIN_GAP 넘게 떨어진 경우만(밀집 narrow 등)
+  //   이름표 상자에서 가장 가까운 점 → 자기 성곽(또는 자기 배지) 상자에서 가장 가까운 점을 이어 주는 짧은 선분
+  nodes.forEach(n => {
+    const T = labels[n.id];
+    if (!T || !T.visible || !T.box) return;
+    T.leader = null;
+    const anchors = [];
+    const ownCb = castleBoxes.find(cb => cb.id === n.id);
+    if (ownCb) anchors.push(ownCb);
+    const ownB = badges[n.id];
+    if (ownB && ownB.visible && ownB.box) anchors.push(ownB.box);
+    let bestA = null, bestG = Infinity;
+    anchors.forEach(a => { const g = _tkRectGap(T.box, a); if (g < bestG) { bestG = g; bestA = a; } });
+    if (!bestA || bestG <= LABEL_LEADER_MIN_GAP) return;
+    const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const acx = (bestA.x1 + bestA.x2) / 2, acy = (bestA.y1 + bestA.y2) / 2;
+    const qx = clampN(acx, T.box.x1, T.box.x2), qy = clampN(acy, T.box.y1, T.box.y2);
+    const px = clampN(qx, bestA.x1, bestA.x2), py = clampN(qy, bestA.y1, bestA.y2);
+    if (Math.hypot(px - qx, py - qy) < 0.5) return;
+    T.leader = { x1: qx, y1: qy, x2: px, y2: py, gap: bestG };
   });
   return { cmMap, badges, labels, badgeBoxes, labelBoxes, castleBoxes, crownBoxes, genDotBoxes, genDots, geoLabelBoxes };
 }
@@ -6021,7 +6119,8 @@ function renderMap() {
         haloWidth: 2.2 * (_hiCap < 1 ? _hiCap * 0.65 : 1),
         isSel: !!isSel,
         isHangang: !!n.isHangang,
-        slot: L.slot
+        slot: L.slot,
+        leader: L.leader || null   // v9.8k: 이름표가 자기 성에서 멀어진 경우만(보통 null) — canvas 레이어가 얇은 점선을 그린다
       });
     }
 
