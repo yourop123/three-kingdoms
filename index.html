@@ -5325,15 +5325,28 @@ tkFxPrefLoad();
 // · 소유국 구분은 성 옆 깃발을 없애고 **성 바로 아래 병력 숫자 배지**에 국가색을 직접 칠한다(글자 대비 4.5:1 이상 — 어두운 국가색은 밝은 글자, 밝은 국가색은 어두운 글자, 미달 시 배경만 최소 보정).
 // · 정식 수도(👑 왕관 거점)는 금빛 궁성 채움 + 금빛 테두리(.node-castle-gold · #f4d35e) + 👑 로 구분.
 // · 줌 버킷별 정보량: 축소(전체 보기, 단위 px < 1)는 성·배지 0.72배 컴팩트 + 우선 라벨만, 한반도·확대(단위 px ≥ 1)는 44성 이름·병력 배지 전부를 겹침 없이 배치(computeMapMarkerLayout).
+// ==== v9.8j (66차 패치): 실기기(폴드·모바일) 가독성 마감 — 잉크 외곽선·소성 대비 보강 · 장수 점 등급 비례 축소/우상단 귀퉁이 · 배지 안전 클램프 · 한반도 포커스 여백 ====
+// · 성곽: 잉크 외곽선 #1c0f04(기존 #3a2412보다 짙게) 굵기 16(기존 11.5, 불투명 1) · 채움 #fff8e6/#f6e9ca/#ecd8a8(소성 #d7c090에서 명도·대비 보강) · 수도 금빛 궁성 유지.
+// · 장수 점: GEN_DOT_SPEC 등급별 반지름(대 3.2/3.7 · 중 2.6/3.0 · 소 1.9/2.3 · 2슬롯 링 5.3/4.4/3.5) · 성 우상단 바깥 모서리 귀퉁이 · computeMapMarkerLayout 장애물에 포함.
+// · 배지: 화면 안 가시 영역(viewBox 단위 clampRect) 안으로 안전 클램프 · 국명 라벨 상자도 겹침 검사 · getVisibleMapRect 가 우측 세로 레일 제외 · 한반도 포커스 여백(우 28·하 34·레일 +4·FAB +6px).
 const CASTLE_TIER3 = new Set(['changan','luoyang','taiyuan','pingcheng','ye','jiankang','xiangyang','chengdu','gungnae','pyongyang','hangang','ungjin','sabi','seorabeol','liaodong','ogol']);
 const CASTLE_TIER2 = new Set(['shandong','liucheng','xuzhou','hefei','wuchang','kuaiji','ansi','yamato','mujin','geumgwan','khitan','mohe','jolbon']);
-const CASTLE_STONE_FILL = { 3: '#efe1bd', 2: '#e4d1a6', 1: '#d7c090' };   // v9.8i (65차 패치): 양피지/상아색 성곽 채움(등급별)
-const CASTLE_CAPITAL_FILL = { 3: '#f7e5a6', 2: '#f5df9c', 1: '#f2da92' }; // v9.8i: 정식 수도(보유) 금빛 궁성 채움
-const CASTLE_INK = '#3a2412';          // v9.8i: 짙은 갈색 잉크 외곽선
+const CASTLE_STONE_FILL = { 3: '#fff8e6', 2: '#f6e9ca', 1: '#ecd8a8' };   // v9.8j (66차 패치): 밝은 양피지/상아색 성곽 채움(등급별 — 소성 #d7c090→#ecd8a8 명도·대비 보강)
+const CASTLE_CAPITAL_FILL = { 3: '#f7e5a6', 2: '#f5df9c', 1: '#f2da92' }; // v9.8i: 정식 수도(보유) 금빛 궁성 채움(유지)
+const CASTLE_INK = '#1c0f04';          // v9.8j: 더 짙은 갈색 잉크 외곽선(v9.8i #3a2412 → #1c0f04)
+const CASTLE_INK_STROKE = 16;          // v9.8j: 잉크 외곽선 두께(비선택 · v9.8i 11.5 → 16 · 약 +39% 굵게 · 불투명)
+const CASTLE_SEL_STROKE = 20;          // 선택 거점 금빛 외곽선 두께(유지)
 const CASTLE_GOLD = '#f4d35e';         // 정식 수도 금빛 테두리 · 선택 강조
 const CASTLE_GATE_FILL = '#4b3017';    // v9.8i: 어두운 갈색 성문
-const CASTLE_SHADOW_FILL = 'rgba(43, 26, 11, 0.30)';   // v9.8i: 바닥 그림자(진한 겹)
-const CASTLE_SHADOW_SOFT = 'rgba(43, 26, 11, 0.15)';   // v9.8i: 바닥 그림자(번지는 겹)
+const CASTLE_SHADOW_FILL = 'rgba(28, 15, 4, 0.34)';   // v9.8j: 바닥 그림자(진한 겹 — 명암 대비 보강)
+const CASTLE_SHADOW_SOFT = 'rgba(28, 15, 4, 0.18)';   // v9.8j: 바닥 그림자(번지는 겹)
+// v9.8j: 장수 표시 점(.gen-dot) — 성 등급(1·2·3)에 비례해 축소하고, 성문·성곽 본체를 가리지 않는 우상단 바깥 모서리 귀퉁이에 붙인다
+const GEN_DOT_SPEC = {
+  3: { r: 3.2, dualR: 3.7, ringR: 5.3 },
+  2: { r: 2.6, dualR: 3.0, ringR: 4.4 },
+  1: { r: 1.9, dualR: 2.3, ringR: 3.5 }
+};
+const GEN_DOT_EDGE_OUT = 0.35;   // 점 반지름 대비 바깥(우상단 대각선)으로 내미는 비율 — 성곽 본체·성문 비가림
 const TROOP_BADGE_TEXT_LIGHT = '#fff8ea';              // 어두운 국가색 위 밝은 글자
 const TROOP_BADGE_TEXT_DARK = '#1a1208';               // 밝은 국가색 위 어두운 글자
 const TROOP_BADGE_BORDER = '#2a1a0c';                  // 배지 잉크 테두리
@@ -5391,6 +5404,18 @@ function castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut) {
   const formalOwner = (state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null;
   const capHeld = !!formalOwner && n.owner === formalOwner;
   return { tier, cp, k, w, h, drop, halfW, topH, capHeld, formalOwner };
+}
+// v9.8j: 장수 표시 점의 등급 비례 치수와 우상단 바깥 모서리 위치 — computeMapMarkerLayout(겹침 검사)과 renderMap 이 같은 값을 쓴다
+function genDotMetrics(n, cm, _hiCap, dualSlots) {
+  const sp = GEN_DOT_SPEC[cm.tier] || GEN_DOT_SPEC[1];
+  const cap = (_hiCap > 0) ? _hiCap : 1;
+  const r = (dualSlots ? sp.dualR : sp.r) * cap;
+  const ringR = dualSlots ? sp.ringR * cap : 0;
+  const reach = Math.max(r, ringR);
+  const cx = n.x + cm.halfW + reach * GEN_DOT_EDGE_OUT;
+  const cy = n.y - cm.topH - reach * GEN_DOT_EDGE_OUT;
+  const box = { id: n.id, x1: cx - reach, y1: cy - reach, x2: cx + reach, y2: cy + reach };
+  return { r, ringR, reach, cx, cy, box, tier: cm.tier, dual: !!dualSlots, strokeW: (dualSlots ? 1.5 : 0.9) * cap };
 }
 
 // ---- v9.8i (65차 패치): 국가색 병력 배지 팔레트 (글자 대비 ≥ 4.5:1) ----
@@ -5458,13 +5483,40 @@ function _tkRectHitsAny(box, list, pad, skipId) {
 function _tkMapNodePriority(n, cm, selId) {
   return (n.id === selId ? 1000 : 0) + (cm.capHeld ? 600 : 0) + (n.isHangang ? 500 : 0) + (cm.tier === 3 ? 200 : (cm.tier === 2 ? 100 : 0));
 }
+// v9.8j: 배지 상자를 안전 사각형(화면 안 가시 영역을 viewBox 단위로 바꾼 것) 안으로 최소 이동 — 화면 경계·우측 레일·하단 FAB 잘림 방지
+function _tkClampBoxToRect(box, cr) {
+  if (!cr) return box;
+  const w = box.x2 - box.x1, h = box.y2 - box.y1;
+  let x1 = box.x1, y1 = box.y1;
+  if (cr.x2 - cr.x1 >= w) { if (x1 < cr.x1) x1 = cr.x1; if (x1 + w > cr.x2) x1 = cr.x2 - w; }
+  if (cr.y2 - cr.y1 >= h) { if (y1 < cr.y1) y1 = cr.y1; if (y1 + h > cr.y2) y1 = cr.y2 - h; }
+  if (Math.abs(x1 - box.x1) < 1e-6 && Math.abs(y1 - box.y1) < 1e-6) return box;
+  return { id: box.id, x1, y1, x2: x1 + w, y2: y1 + h, clamped: true };
+}
+// v9.8j: 국명(세력) 라벨 점유 상자 — computeMapMarkerLayout 이 배지·이름표와 겹침 검사할 때 쓴다
+function _tkGeoLabelBoxesFor(nodes) {
+  const out = [];
+  try {
+    if (typeof getFactionLabelPositions !== 'function' || typeof factionLabelTextBox !== 'function') return out;
+    const lp = getFactionLabelPositions();
+    ['china', 'yusong', 'goguryeo', 'baekje', 'silla', 'gaya', 'wa'].forEach(fid => {
+      const pos = lp[fid]; if (!pos) return;
+      const txt = (typeof factionLabelTextOf === 'function') ? factionLabelTextOf(fid) : '';
+      if (!txt) return;
+      const b = factionLabelTextBox(fid, txt, pos.x, pos.y);
+      out.push({ id: 'geo:' + fid, fid, x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
+    });
+  } catch (e) { return []; }
+  return out;
+}
 function computeMapMarkerLayout(opts) {
   const nodes = opts.nodes || [];
   const selId = opts.selId;
   const hiCap = opts._hiCap || 1;
   const compact = !!opts.isZoomedOut;
   const bw = opts.TROOP_BW, bh = opts.TROOP_BH;
-  const cmMap = {}, castleBoxes = [], crownBoxes = [];
+  const clampRect = opts.clampRect || null;   // v9.8j: 배지 안전 클램프 사각형(viewBox 단위 · renderMap 이 브라우저에서만 넘긴다)
+  const cmMap = {}, castleBoxes = [], crownBoxes = [], genDotBoxes = [], genDots = {};
   nodes.forEach(n => {
     const cm = castleMetrics(n, n.id === selId, opts.narrowMap, hiCap, compact);
     cmMap[n.id] = cm;
@@ -5475,7 +5527,15 @@ function computeMapMarkerLayout(opts) {
       const rr = compact ? 3.2 : 4.4 * hiCap;
       crownBoxes.push({ id: n.id, x1: crx - rr, y1: cry - rr * 1.5, x2: crx + rr, y2: cry + rr * 0.5 });
     }
+    // v9.8j: 장수 점(주장·부장) — 등급 비례 점유 상자를 겹침 검사 장애물로 넣는다
+    if ((n.general || n.deputy) && !compact) {
+      const gd = genDotMetrics(n, cm, hiCap, !!(n.general && n.deputy));
+      genDots[n.id] = gd;
+      genDotBoxes.push(gd.box);
+    }
   });
+  // v9.8j: 국명 라벨 영역 — 배지·이름표가 국명 글씨 위에 올라가지 않게 한다
+  const geoLabelBoxes = Array.isArray(opts.geoLabelBoxes) ? opts.geoLabelBoxes.slice() : _tkGeoLabelBoxesFor(nodes);
   const order = nodes.slice().sort((a, b) => {
     const d = _tkMapNodePriority(b, cmMap[b.id], selId) - _tkMapNodePriority(a, cmMap[a.id], selId);
     return d !== 0 ? d : (a.id < b.id ? -1 : 1);
@@ -5502,17 +5562,42 @@ function computeMapMarkerLayout(opts) {
       { dx: -sideDx, cy: midCy + bh + 1.2, slot: 'left-down' }
     ];
     const nCands = compact ? 6 : cands.length;
-    let placed = null;
-    for (let i = 0; i < nCands && !placed; i++) {
-      const c = cands[i];
-      const box = { id: n.id, x1: n.x + c.dx - bw / 2, y1: n.y + c.cy - bh / 2, x2: n.x + c.dx + bw / 2, y2: n.y + c.cy + bh / 2 };
-      if (_tkRectHitsAny(box, castleBoxes, 0.5, n.id)) continue;
-      if (_tkRectHitsAny(box, badgeBoxes, 0.8)) continue;
-      if (_tkRectHitsAny(box, crownBoxes, 0.3, n.id)) continue;
-      placed = { c, box };
+    // v9.8j: 성 중심이 가시 안전 영역 안쪽(여유 1단위)에 있는(화면에 보이는) 성만 배지 상자를 안전 사각형 안으로 클램프 — 화면 밖·경계 바로 위 성은 그대로 두어 누락 없이 보이게
+    const nodeInClamp = !!clampRect && (n.x >= clampRect.x1 + 1) && (n.x <= clampRect.x2 - 1) &&
+      (n.y >= clampRect.y1 + 1) && (n.y <= clampRect.y2 - 1);
+    let placed = null, blocked = false;
+    for (let badgeGeoPass1 = 0; badgeGeoPass1 < 2 && !placed; badgeGeoPass1++) {
+      blocked = false;
+      for (let i = 0; i < nCands && !placed; i++) {
+        const c = cands[i];
+        let box = { id: n.id, x1: n.x + c.dx - bw / 2, y1: n.y + c.cy - bh / 2, x2: n.x + c.dx + bw / 2, y2: n.y + c.cy + bh / 2 };
+        if (nodeInClamp) box = _tkClampBoxToRect(box, clampRect);
+        if (_tkRectHitsAny(box, castleBoxes, 0.5, n.id)) continue;
+        // v9.8j: 클램프로 밀려 자기 성곽 위에 올라앉는 경우는 제외 — 다음 후보(옆·위 등)로
+        if (box.clamped) { const ownCb = castleBoxes.find(cb => cb.id === n.id); if (ownCb && _tkRectHit(box, ownCb, 0.3)) continue; }
+        if (_tkRectHitsAny(box, badgeBoxes, 0.8)) continue;
+        if (_tkRectHitsAny(box, crownBoxes, 0.3, n.id)) continue;
+        if (_tkRectHitsAny(box, genDotBoxes, 0.35)) continue;
+        if (!badgeGeoPass1 && _tkRectHitsAny(box, geoLabelBoxes, 0.15)) { blocked = true; continue; }
+        placed = { c, box };
+      }
+    }
+    if (!placed && nodeInClamp) {
+      // v9.8j: 클램프 자리(경계 바로 옆)가 막히면 클램프 없이 기본 후보로 배치 — 배지 누락 방지
+      for (let i = 0; i < nCands && !placed; i++) {
+        const c = cands[i];
+        const box = { id: n.id, x1: n.x + c.dx - bw / 2, y1: n.y + c.cy - bh / 2, x2: n.x + c.dx + bw / 2, y2: n.y + c.cy + bh / 2 };
+        if (_tkRectHitsAny(box, castleBoxes, 0.5, n.id)) continue;
+        if (_tkRectHitsAny(box, badgeBoxes, 0.8)) continue;
+        if (_tkRectHitsAny(box, crownBoxes, 0.3, n.id)) continue;
+        if (_tkRectHitsAny(box, genDotBoxes, 0.35)) continue;
+        if (_tkRectHitsAny(box, geoLabelBoxes, 0.15)) continue;
+        placed = { c, box };
+      }
     }
     if (placed) {
-      badges[n.id] = { visible: true, slot: placed.c.slot, x: n.x + placed.c.dx, cy: n.y + placed.c.cy, w: bw, h: bh, box: placed.box };
+      const px = (placed.box.x1 + placed.box.x2) / 2, py = (placed.box.y1 + placed.box.y2) / 2;
+      badges[n.id] = { visible: true, slot: placed.c.slot, x: px, cy: py, w: bw, h: bh, box: placed.box, clamped: !!placed.box.clamped, geoBlocked: !!blocked };
       badgeBoxes.push(placed.box);
     } else {
       badges[n.id] = { visible: false, slot: 'hidden', w: bw, h: bh };
@@ -5568,15 +5653,21 @@ function computeMapMarkerLayout(opts) {
     if (_tkRectHitsAny(box, badgeBoxes, 0.6)) return false;
     if (_tkRectHitsAny(box, castleBoxes, 0.45, n.id)) return false;
     if (_tkRectHitsAny(box, crownBoxes, 0.2, n.id)) return false;
+    if (_tkRectHitsAny(box, genDotBoxes, 0.15)) return false;   // v9.8j: 장수 점과 겹침 금지
     return true;
+  };
+  // v9.8j: 국명 라벨과 겹치는 이름표 후보는 '정적(refuse)' 판정에서만 감점 — 자리가 없을 때는 국명 위라도 이름표를 남긴다
+  const geoHits = (n, lc, c) => {
+    const box = { id: n.id, x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y + lc.botY };
+    return !!_tkRectHitsAny(box, geoLabelBoxes, 0.1);
   };
   const labelMeta = {};
   nodes.forEach(n => {
     if (compact && !(n.id === selId || cmMap[n.id].capHeld || n.isHangang)) return;
     const lc = labelCandsOf(n);
     let cnt = 0;
-    for (let i = 0; i < lc.cands.length; i++) if (staticFits(n, lc, lc.cands[i])) cnt += 1;
-    if (cnt === 0) { for (let i = 0; i < lc.grid.length; i++) if (staticFits(n, lc, lc.grid[i])) { cnt += 1; if (cnt >= 2) break; } }
+    for (let i = 0; i < lc.cands.length; i++) if (staticFits(n, lc, lc.cands[i]) && !geoHits(n, lc, lc.cands[i])) cnt += 1;
+    if (cnt === 0) { for (let i = 0; i < lc.grid.length; i++) if (staticFits(n, lc, lc.grid[i]) && !geoHits(n, lc, lc.grid[i])) { cnt += 1; if (cnt >= 2) break; } }
     labelMeta[n.id] = { lc, cnt };
   });
   const selNode = nodes.find(n => n.id === selId);
@@ -5594,22 +5685,30 @@ function computeMapMarkerLayout(opts) {
   lOrder.forEach(n => {
     if (compact && !(n.id === selId || cmMap[n.id].capHeld || n.isHangang)) { labels[n.id] = { visible: false, slot: 'compact-hidden' }; return; }
     const lc = labelMeta[n.id].lc;
-    const tryPlace = (c) => {
+    const tryPlace = (c, allowGeo) => {
       if (!staticFits(n, lc, c)) return null;
+      if (!allowGeo && geoHits(n, lc, c)) return null;
       const box = { id: n.id, x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y + lc.botY };
       if (_tkRectHitsAny(box, labelBoxes, 0.8)) return null;
       return box;
     };
     let placed = null;
+    // v9.8j: ① 가까운 후보 중 국명 라벨을 피하는 자리 → ② 가까운 후보(국명 라벨 위라도 — 격자로 멀리 튀지 않게) → ③ 격자 2차 탐색
     for (let i = 0; i < lc.cands.length && !placed; i++) {
-      const box = tryPlace(lc.cands[i]);
+      const box = tryPlace(lc.cands[i], false);
       if (box) placed = { c: lc.cands[i], box };
     }
-    if (!placed) {
-      for (let i = 0; i < lc.grid.length && !placed; i++) {
-        const box = tryPlace(lc.grid[i]);
-        if (box) placed = { c: lc.grid[i], box };
-      }
+    for (let i = 0; i < lc.cands.length && !placed; i++) {
+      const box = tryPlace(lc.cands[i], true);
+      if (box) placed = { c: lc.cands[i], box };
+    }
+    for (let i = 0; i < lc.grid.length && !placed; i++) {
+      const box = tryPlace(lc.grid[i], false);
+      if (box) placed = { c: lc.grid[i], box };
+    }
+    for (let i = 0; i < lc.grid.length && !placed; i++) {
+      const box = tryPlace(lc.grid[i], true);
+      if (box) placed = { c: lc.grid[i], box };
     }
     if (placed) {
       labels[n.id] = { visible: true, slot: placed.c.slot, x: placed.c.x, y: placed.c.y, w: lc.w, h: lc.bh2, box: placed.box, text: lc.txt, fontSize: lc.lfs };
@@ -5618,7 +5717,69 @@ function computeMapMarkerLayout(opts) {
       labels[n.id] = { visible: false, slot: 'hidden' };
     }
   });
-  return { cmMap, badges, labels, badgeBoxes, labelBoxes, castleBoxes, crownBoxes };
+  return { cmMap, badges, labels, badgeBoxes, labelBoxes, castleBoxes, crownBoxes, genDotBoxes, genDots, geoLabelBoxes };
+}
+
+// v9.8j: renderMap 과 팬·줌 정착 후 재배치 검사가 같은 마커 파라미터를 쓰도록 한곳에 모은다
+function tkMarkerParams() {
+  const _mapBox = document.getElementById('map-box');
+  const _unitPx = (typeof mapUnitPx === 'function') ? mapUnitPx(_mapBox) : 1.5;
+  const isZoomedOut = _unitPx > 0 && _unitPx < 1.0;
+  const narrowMap = (typeof isNarrowMapViewport === 'function') && isNarrowMapViewport(_mapBox);
+  const _hiCap = _unitPx > 2.2 ? (2.2 / _unitPx) : 1;
+  const COMPACT_K = isZoomedOut ? 0.72 : 1;
+  const LABEL_FS = (narrowMap ? 10.5 : 8.6) * _hiCap;
+  const SEL_LABEL_FS = (narrowMap ? 12.5 : 10.5) * _hiCap;
+  const TROOP_FS = (narrowMap ? 9.5 : 8.5) * _hiCap * COMPACT_K;
+  const TROOP_BW = (narrowMap ? 26 : 24) * _hiCap * COMPACT_K, TROOP_BH = (narrowMap ? 12.5 : 11) * _hiCap * COMPACT_K;
+  const HIT_R = (narrowMap ? 19 : 18) * Math.max(_hiCap, 0.8);
+  const TRP_DY1 = (narrowMap ? 10 : 8) * _hiCap * COMPACT_K;
+  const CRN_DX = (narrowMap ? 3.5 : 5.8) * _hiCap, CRN_DY = (narrowMap ? 8.0 : 6.0) * _hiCap;
+  return { _mapBox, _unitPx, isZoomedOut, narrowMap, _hiCap, COMPACT_K, LABEL_FS, SEL_LABEL_FS, TROOP_FS, TROOP_BW, TROOP_BH, HIT_R, TRP_DY1, CRN_DX, CRN_DY };
+}
+// v9.8j: 화면(뷰포트) 경계 안쪽 2px 안전 사각형을 viewBox 단위로 바꾼 배지 클램프 영역 — 화면 밖으로 잘리는 배지가 없게
+//   (우측 레일·하단 FAB 밑 가려짐은 한반도 포커스 여백·ensureNodeVisible 의 레일 제외 가시 영역이 맡고, 클램프는화면 경계 잘림만 막는다)
+function tkMarkerClampRect() {
+  try {
+    const box = document.getElementById('map-box');
+    if (!box || !box.clientWidth || typeof mapUnitPx !== 'function') return null;
+    if (typeof window === 'undefined' || !window.innerWidth || !window.innerHeight) return null;
+    // 실제 브라우저 레이아웃일 때만(#map-box 가 뷰포트를 꽉 채움) — QJS 스텁·시험 환경에서는 클램프를 끈다
+    if (box.clientWidth !== window.innerWidth || box.clientHeight !== window.innerHeight) return null;
+    if (!isFinite(mapTx) || !isFinite(mapTy)) return null;
+    const u = mapUnitPx(box);
+    if (!(u > 0)) return null;
+    const pad = 2, bw = box.clientWidth, bh = box.clientHeight;
+    const cr = { x1: (pad - mapTx) / u, y1: (pad - mapTy) / u, x2: (bw - pad - mapTx) / u, y2: (bh - pad - mapTy) / u };
+    if (cr.x2 - cr.x1 < 24 || cr.y2 - cr.y1 < 24) return null;
+    return cr;
+  } catch (e) { return null; }
+}
+function tkMarkerLayoutSig(layout) {
+  const b = [], l = [];
+  Object.keys(layout.badges).forEach(id => { const x = layout.badges[id]; if (x.visible) b.push(id + ':' + x.x.toFixed(1) + ',' + x.cy.toFixed(1)); });
+  Object.keys(layout.labels).forEach(id => { const x = layout.labels[id]; if (x.visible) l.push(id + ':' + x.x.toFixed(1) + ',' + x.y.toFixed(1)); });
+  b.sort(); l.sort();
+  return b.join('|') + '#' + l.join('|');
+}
+var __tkMarkerLayoutSig = '';
+var __tkEdgeClampTimer = null;
+// v9.8j: 팬·핀치·줌이 멈춘 뒤 가시 영역이 바뀌어 배지 클램프/배치가 달라지면 renderMap 1회로 다시 맞춘다
+function scheduleMapEdgeClampCheck() {
+  if (__tkEdgeClampTimer !== null) { try { clearTimeout(__tkEdgeClampTimer); } catch (e) {} }
+  __tkEdgeClampTimer = setTimeout(() => {
+    __tkEdgeClampTimer = null;
+    // v9.8j: 출진·점령 연출 재생 중에는 풀 재배치를 미루고(프레임 부하 방지) 끝난 뒤 다시 검사한다
+    if (typeof tkFxIsPlaying === 'function' && tkFxIsPlaying()) { scheduleMapEdgeClampCheck(); return; }
+    if (!state || !state.nodes || typeof computeMapMarkerLayout !== 'function') return;
+    if (typeof document === 'undefined' || !document.getElementById('map-box')) return;
+    const box = document.getElementById('map-box');
+    if (!box || !box.clientWidth) return;
+    const P = tkMarkerParams();
+    const L = computeMapMarkerLayout({ nodes: state.nodes, selId: state.selectedNodeId, LABEL_FS: P.LABEL_FS, SEL_LABEL_FS: P.SEL_LABEL_FS,
+      TROOP_BW: P.TROOP_BW, TROOP_BH: P.TROOP_BH, TRP_DY1: P.TRP_DY1, isZoomedOut: P.isZoomedOut, narrowMap: P.narrowMap, _hiCap: P._hiCap, clampRect: tkMarkerClampRect() });
+    if (tkMarkerLayoutSig(L) !== __tkMarkerLayoutSig) renderMap();
+  }, 170);
 }
 
 function renderMap() {
@@ -5645,8 +5806,9 @@ function renderMap() {
   const CRN_DX = (narrowMap ? 3.5 : 5.8) * _hiCap, CRN_DY = (narrowMap ? 8.0 : 6.0) * _hiCap;
   const layout = computeMapMarkerLayout({
     nodes: state.nodes, selId, LABEL_FS, SEL_LABEL_FS, TROOP_BW, TROOP_BH, TRP_DY1,
-    isZoomedOut, narrowMap, _hiCap
+    isZoomedOut, narrowMap, _hiCap, clampRect: (typeof tkMarkerClampRect === 'function') ? tkMarkerClampRect() : null
   });
+  __tkMarkerLayoutSig = tkMarkerLayoutSig(layout);
   EDGES.forEach(([aId, bId, sea]) => {
     if (!selId || (aId !== selId && bId !== selId)) return;
     const a = state.nodes.find(n => n.id === aId);
@@ -5739,10 +5901,11 @@ function renderMap() {
     shape.setAttribute('data-node-id', n.id);
     shape.setAttribute('data-castle-tier', String(cm.tier));
     shape.setAttribute('d', cm.cp.d);
-    shape.setAttribute('fill', capHeld ? (CASTLE_CAPITAL_FILL[cm.tier] || '#f5df9c') : (CASTLE_STONE_FILL[cm.tier] || '#efe1bd'));
+    shape.setAttribute('fill', capHeld ? (CASTLE_CAPITAL_FILL[cm.tier] || '#f5df9c') : (CASTLE_STONE_FILL[cm.tier] || '#fff8e6'));
     shape.setAttribute('fill-rule', 'evenodd');
     shape.setAttribute('stroke', isSel ? CASTLE_GOLD : CASTLE_INK);
-    shape.setAttribute('stroke-width', isSel ? '20' : '11.5');
+    shape.setAttribute('stroke-width', String(isSel ? CASTLE_SEL_STROKE : CASTLE_INK_STROKE));
+    shape.setAttribute('stroke-opacity', '1');
     shape.setAttribute('stroke-linejoin', 'round');
     shape.setAttribute('transform', castleTf);
     g.appendChild(shape);
@@ -5759,27 +5922,31 @@ function renderMap() {
 
     if ((n.general || n.deputy) && !isZoomedOut) {
       // v9.6: 장수 2슬롯 — 주장 또는 부장이 있으면 노란 점, 둘 다 배치된 거점은 흰/금색 이중 링으로 구분
+      // v9.8j: 성 등급(1·2·3) 비례 축소 + 성문·성곽 본체를 가리지 않는 우상단 바깥 모서리 귀퉁이 배치 · 좌표는 genDotMetrics(레이아웃과 동일)
       const dualSlots = !!(n.general && n.deputy);
+      const gd = genDotMetrics(n, cm, _hiCap, dualSlots);
       const gDot = document.createElementNS(ns, 'circle');
       gDot.setAttribute('class', 'gen-dot' + (dualSlots ? ' gen-dot-dual' : ''));
       gDot.setAttribute('data-general-slots', dualSlots ? '2' : '1');
-      const gCx = n.x + halfW - (narrowMap ? 7.0 : 6.4) * _hiCap, gCy = n.y - topH + 1.2 * _hiCap;
-      gDot.setAttribute('cx', gCx.toFixed(2));
-      gDot.setAttribute('cy', gCy.toFixed(2));
-      gDot.setAttribute('r', dualSlots ? '4.6' : '4');
+      gDot.setAttribute('data-gen-dot-tier', String(cm.tier));
+      gDot.setAttribute('data-node-id', n.id);
+      gDot.setAttribute('data-gen-dot-r', String(Number(gd.r.toFixed(2))));
+      gDot.setAttribute('cx', gd.cx.toFixed(2));
+      gDot.setAttribute('cy', gd.cy.toFixed(2));
+      gDot.setAttribute('r', String(Number(gd.r.toFixed(2))));
       gDot.setAttribute('fill', CASTLE_GOLD);
       gDot.setAttribute('stroke', dualSlots ? '#fff7d6' : CASTLE_INK);
-      gDot.setAttribute('stroke-width', dualSlots ? '2.2' : '1.2');
+      gDot.setAttribute('stroke-width', String(Number(gd.strokeW.toFixed(2))));
       g.appendChild(gDot);
       if (dualSlots) {
         const gRing = document.createElementNS(ns, 'circle');
         gRing.setAttribute('class', 'gen-dot-ring');
-        gRing.setAttribute('cx', gCx.toFixed(2));
-        gRing.setAttribute('cy', gCy.toFixed(2));
-        gRing.setAttribute('r', '6.6');
+        gRing.setAttribute('cx', gd.cx.toFixed(2));
+        gRing.setAttribute('cy', gd.cy.toFixed(2));
+        gRing.setAttribute('r', String(Number(gd.ringR.toFixed(2))));
         gRing.setAttribute('fill', 'none');
         gRing.setAttribute('stroke', '#f6e7a8');
-        gRing.setAttribute('stroke-width', '1.3');
+        gRing.setAttribute('stroke-width', String(Number((0.9 * _hiCap).toFixed(2))));
         gRing.setAttribute('pointer-events', 'none');
         g.appendChild(gRing);
       }
@@ -12840,11 +13007,14 @@ function applyMapTransform() {
 //  · 폴드/모바일 기본 "한반도" 보기에서 상단 지도 조작 바(한반도·전체·＋·－·범례)가 북쪽 부여성(동부여)을 가리고
 //    왼쪽 끝 비사성이 반쯤 잘리던 문제 — 한반도·요동 거점 묶음(라벨·병력 박스 여유 포함)이
 //    상단 바 아래·화면 왼쪽 여백·우측 레일 왼쪽·하단 FAB 위의 "안전 영역" 안에 모두 들어오도록 fit 한다.
-const KOREA_VIEW_PAD_X = 20;        // 거점 점 기준 좌우 라벨·병력 박스 여유 (viewBox 단위)
-const KOREA_VIEW_PAD_TOP = 20;      // 성 이름 라벨 높이 여유 (viewBox 단위)
-const KOREA_VIEW_PAD_BOTTOM = 26;   // 병력 숫자 박스 높이 여유 (viewBox 단위)
+const KOREA_VIEW_PAD_LEFT = 20;      // 거점 점 기준 왼쪽 라벨·병력 박스 여유 (viewBox 단위)
+const KOREA_VIEW_PAD_RIGHT = 28;     // v9.8j: 동쪽 밀집(서라벌·금관가야·소문)·우측 레일 쪽 최소 여백 보강 (기존 20)
+const KOREA_VIEW_PAD_TOP = 22;       // v9.8j: 성 이름 라벨 높이 여유 (기존 20 — 상단 HUD·로그 바 아래 여유)
+const KOREA_VIEW_PAD_BOTTOM = 34;    // v9.8j: 남부 밀집(당항·웅진·사비·대가야·무진) 하단 FAB 위 최소 여백 보강 (기존 26)
 const KOREA_VIEW_EDGE = 8;          // 화면 가장자리 여백 (px)
 const KOREA_VIEW_GAP = 6;           // 상단 바·우측 레일·하단 FAB와의 간격 (px)
+const KOREA_VIEW_RAIL_PAD = 4;       // v9.8j: 우측 세로 레일 옆 추가 여유 (px)
+const KOREA_VIEW_FAB_PAD = 6;        // v9.8j: 하단 FAB(출진!/턴 종료) 위 추가 여유 (px)
 const KOREA_VIEW_MIN_SLACK = 0.985; // fit 배율이 cover의 이 비율 이상이면 cover 그대로 유지 (기존 cover 정규화 보존)
 function koreaViewBounds() {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -12854,7 +13024,7 @@ function koreaViewBounds() {
     if (n.y < y0) y0 = n.y; if (n.y > y1) y1 = n.y;
   });
   if (!isFinite(x0)) return { x0: 420, x1: 800, y0: 60, y1: 520 };
-  return { x0: x0 - KOREA_VIEW_PAD_X, x1: x1 + KOREA_VIEW_PAD_X, y0: y0 - KOREA_VIEW_PAD_TOP, y1: y1 + KOREA_VIEW_PAD_BOTTOM };
+  return { x0: x0 - KOREA_VIEW_PAD_LEFT, x1: x1 + KOREA_VIEW_PAD_RIGHT, y0: y0 - KOREA_VIEW_PAD_TOP, y1: y1 + KOREA_VIEW_PAD_BOTTOM };
 }
 // 한반도 기본 시점의 "안전 영역"(px) — HUD·로그 토스트·지도 조작 바(가로: 상단 / 세로: 좌측)·우측 레일·하단 FAB를 피한다
 function getKoreaSafeRect() {
@@ -12875,11 +13045,13 @@ function getKoreaSafeRect() {
   const rail = document.getElementById('tk-rail');
   if (rail && rail.offsetWidth && rail.offsetHeight) {
     // 우측 세로 레일(넓은 화면)은 오른쪽 여백에서, 하단 가로 레일(폰)은 아래 여백에서 제외
-    if (rail.offsetHeight >= rail.offsetWidth) right = Math.min(right, rail.offsetLeft - KOREA_VIEW_GAP);
+    // v9.8j: 레일 옆 추가 여유(KOREA_VIEW_RAIL_PAD) — 동쪽 밀집 성(서라벌·금관가야)이 레일에 붙지 않게
+    if (rail.offsetHeight >= rail.offsetWidth) right = Math.min(right, rail.offsetLeft - KOREA_VIEW_GAP - KOREA_VIEW_RAIL_PAD);
     else bottom = Math.min(bottom, rail.offsetTop - KOREA_VIEW_GAP);
   }
   const fab = document.getElementById('tk-fab');
-  if (fab && fab.offsetHeight) bottom = Math.min(bottom, fab.offsetTop - KOREA_VIEW_GAP);
+  // v9.8j: 하단 FAB(출진!/턴 종료) 위 추가 여유(KOREA_VIEW_FAB_PAD) — 남부 밀집 성(당항·웅진·사비·대가야)이 버튼에 가리지 않게
+  if (fab && fab.offsetHeight) bottom = Math.min(bottom, fab.offsetTop - KOREA_VIEW_GAP - KOREA_VIEW_FAB_PAD);
   if (tkDrawerOpen) {   // 넓은 화면 우측 서랍이 열려 있으면 서랍(과 레일) 왼쪽까지를 가시 폭으로 본다
     const dr = document.getElementById('tk-drawer');
     if (dr && dr.offsetWidth && isWideDrawer()) {
@@ -12922,11 +13094,13 @@ function focusKoreaView() {
     let ty = safe.top - kb.y0 * u;
     ty = Math.min(Math.max(ty, 0), Math.max(0, bh - scaledH));
     const overflow = (ty + kb.y1 * u) - safe.bottom;
-    if (overflow > 0) ty = Math.max(0, ty - overflow);
+    // v9.8j: 세로 여유가 모자라 위로 밀 때도 한반도 윗변(부여성)은 안전 영역 위(상단 바 아래)에서 2px 넘게 올라가지 않는다 — 상단 HUD·조작 바에 이름표가 가리지 않게
+    if (overflow > 0) ty = Math.max(safe.top - kb.y0 * u - 2, ty - overflow);
     mapTy = ty;
   }
   lastUserMapInteract = 0;
   applyMapTransform();
+  if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 포커스 시점이 바뀌면 배지 클램프/레이아웃을 새 가시 영역으로 맞춘다
 }
 function zoomMapBy(factor, cx, cy) {
   const box = document.getElementById('map-box');
@@ -12943,6 +13117,7 @@ function zoomMapBy(factor, cx, cy) {
   mapTy = cy - (cy - mapTy) * (mapScale / prev);
   lastUserMapInteract = Date.now();
   applyMapTransform();
+  if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 줌 후 배지 잘림·겹침 재검사
 }
 // 지도에서 HUD·로그 토스트·서랍·하단 고정 버튼에 가리지 않는 가시 영역(뷰포트 px)
 function getVisibleMapRect() {
@@ -12954,6 +13129,11 @@ function getVisibleMapRect() {
   if (hud && hud.offsetHeight) top = Math.max(top, hud.offsetTop + hud.offsetHeight + 4);
   const toast = document.getElementById('tk-log-toast');
   if (toast && toast.offsetHeight && !toast.classList.contains('is-empty')) top = Math.max(top, toast.offsetTop + toast.offsetHeight + 4);
+  // v9.8j: 우측 세로 레일(넓은·폴드 화면)은 가시 영역 오른쪽에서 제외 — 레일 밑에 가려진 남부 성(당항·웅진·사비·대가야)을 고르거나 출진 대상으로 맞출 때 레일 밑에 숨지 않게
+  const rail = document.getElementById('tk-rail');
+  if (rail && rail.offsetWidth && rail.offsetHeight && rail.offsetHeight >= rail.offsetWidth) {
+    right = Math.min(right, rail.offsetLeft - 4);
+  }
   const fab = document.getElementById('tk-fab');
   if (fab && fab.offsetHeight) {
     const fabTop = fab.offsetTop;
@@ -13021,6 +13201,7 @@ function ensureNodeVisible(nodeId, opts) {
   mapTx = txs - n.x * u2;
   mapTy = tys - n.y * u2;
   applyMapTransform();
+  if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 자동 팬 뒤 배지 클램프/겹침 재검사
   const stage = document.getElementById('map-stage');
   if (stage && stage.classList) {
     stage.classList.add('is-panning');
@@ -13036,6 +13217,7 @@ function restoreAttackView() {
   savedAttackView = null;
   mapScale = v.mapScale; mapTx = v.mapTx; mapTy = v.mapTy;
   applyMapTransform();
+  if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 시점 복원 뒤 배지 클램프/겹침 재검사
   return true;
 }
 // v9.0: 출진! 모드 — 현재 줌에서 공격 대상 적 거점이 화면 밖이면 출발 성 + 공격 가능 거점이 보이게 지도를 축소/이동
@@ -13080,6 +13262,7 @@ function fitAttackTargets(from) {
   mapTy = (r.top + r.height * 0.52) - cy * u2;
   lastUserMapInteract = 0;
   applyMapTransform();
+  if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 출진 대상 맞춤 뒤 배지 클램프/겹침 재검사
   return true;
 }
 function syncTkLayout() {
@@ -13243,6 +13426,7 @@ function onTkViewportResize() {
       mapTx = box.clientWidth / 2 - cx * newUnit;
       mapTy = box.clientHeight / 2 - cy * newUnit;
       applyMapTransform();
+      if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 리사이즈 뒤 배지 클램프/겹침 재검사
     }
   }
   if (tkDrawerOpen && state) ensureNodeVisible(state.selectedNodeId, { force: true });
@@ -13287,6 +13471,7 @@ function initMapPanZoom() {
     pinch = null; dragging = false; downTarget = null; lastUserMapInteract = Date.now();
     // 남은 손가락이 떨어질 때까지 mapMoved 유지 → 핀치 뒤 클릭으로 거점 선택·서랍 닫힘이 일어나지 않는다
     if (activePts.size === 0) setTimeout(() => { mapMoved = false; }, 30);
+    if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 핀치 확대·이동 뒤 배지 잘림 재검사
     return true;
   }
   box.addEventListener('pointerdown', e => {
@@ -13320,6 +13505,7 @@ function initMapPanZoom() {
       );
       if (tappedEmpty) handleEmptyMapTap();
       if (mapMoved) lastUserMapInteract = Date.now();
+      if (mapMoved && typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 드래그 뒤 배지 잘림 재검사
     }
     dragging = false; downTarget = null;
     setTimeout(() => { mapMoved = false; }, 30);
@@ -13344,6 +13530,7 @@ function initMapPanZoom() {
     mapTy = cy - (cy - mapTy) * (mapScale / prev);
     lastUserMapInteract = Date.now();
     scheduleMapTransform();   // v9.2: 휠 연타도 rAF 배칭 — 프레임당 최대 1회 반영
+    if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 휠 줌 뒤 배지 잘림 재검사
   }, { passive: false });
 
   document.getElementById('zoom-korea').onclick = focusKoreaView;
@@ -13353,6 +13540,7 @@ function initMapPanZoom() {
     // v9.6.8: 지도가 화면보다 작을 때 세로 가운데 정렬 (applyMapTransform 이 자동 고정하지 않으므로 여기서 계산)
     mapTy = (box && box.clientWidth && box.clientHeight) ? Math.max(0, (box.clientHeight - box.clientWidth * (562 / 1000)) / 2) : 0;
     lastUserMapInteract = Date.now(); applyMapTransform();
+    if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 전체 보기 뒤 배지 재검사
   };
   document.getElementById('zoom-in').onclick = () => zoomMapBy(1.25);
   document.getElementById('zoom-out').onclick = () => zoomMapBy(0.8);
