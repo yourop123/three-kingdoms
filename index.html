@@ -1562,7 +1562,9 @@ svg.tk-tut-map-layer.is-on { display: block; }
             <!-- v8.3 ③: 자주 쓰는 4개(징병·정예·특수병종·병력 이동)만 기본 노출 + ▾ 더보기에 나머지 접기 -->
             <div class="tk-action-grid">
               <button class="btn" id="act-recruit">징병 +200 (금 35)</button>
-              <button class="btn" id="act-elite">정예 모집 +100 (금 55)</button>
+              <button class="btn" id="act-elite">주력 정예 +150 (금 55)</button>
+              <!-- v9.8n (70차 패치): 보조 정예 직접 생산 — 3국만(그 외 세력은 보조 없음) -->
+              <button class="btn" id="act-elite-sec">보조 정예 +125 (금 40)</button>
               <button class="btn" id="act-special">특수병종 (금 40)</button>
               <button class="btn" id="act-transfer">병력 이동 (수송)</button>
               <!-- v9.6.9 (41차 패치): 거점 철수 — 불가 사유는 버튼 부제로 표시 · 가능 시 인접 아군 성 선택 모달 -->
@@ -1879,7 +1881,7 @@ function cityBaseCapFor(nOrId) {
 }
 function nodeGarrison(n) {
   if (!n) return 0;
-  return (Number(n.troops) || 0) + (Number(n.elite) || 0) + (Number(n.special) || 0);
+  return (Number(n.troops) || 0) + eliteTotalOf(n) + (Number(n.special) || 0);
 }
 function cityPopCapOf(n) {
   if (!n) return 0;
@@ -1978,6 +1980,10 @@ const AI_FOCUS_LEVY_ELITE = 6;
 const AI_NEUTRAL_LEVY_COST = 25;        // 중립 호전 세력(very_hard 한정): 소규모 방어 유지 수준
 const AI_NEUTRAL_LEVY_TROOPS = 18;
 const AI_NEUTRAL_LEVY_ELITE = 2;
+// v9.8n: AI 정예 징병은 주력·보조 분리 보유 + 60:40 비율 — 새 정예 생산량(주력 30·보조 25)에 맞춰 상향한 분리 상수
+const AI_LEVY_ELITE_MAIN = 4, AI_LEVY_ELITE_SEC = 2;                  // 기존 정예 4 → 주력 4 · 보조 2
+const AI_FOCUS_LEVY_ELITE_MAIN = 6, AI_FOCUS_LEVY_ELITE_SEC = 4;      // 기존 정예 6 → 주력 6 · 보조 4
+const AI_NEUTRAL_LEVY_ELITE_MAIN = 2, AI_NEUTRAL_LEVY_ELITE_SEC = 1;  // 기존 정예 2 → 주력 2 · 보조 1
 const AI_NEUTRAL_AGGRO_LEVY = ['wa', 'khitan', 'mohe'];
 const CAPTURE_PROTECT_BONUS = 20;       // 점령 직후 1턴 방어 전투 보너스 +20%
 const NOBLE_UNREST_COOLDOWN = 3;        // 고구려 귀족 내분 이벤트 쿨타임(발생 후 3턴)
@@ -2047,6 +2053,23 @@ function earlyGoguryeoBonusFor(turnEnded, factionId) {
   if (!state || state.scenarioId !== '5c_early' || factionId !== 'goguryeo') return 0;
   if (turnEnded < 1 || turnEnded > EARLY_GOGU_TURNS) return 0;
   return EARLY_GOGU_BONUS;
+}
+// ==== v9.8n (70차 패치): 6세기(6c) 한정 밸런스 — ① 고구려 세수 -5% ② 백제 초반 +20금/턴(1~5턴) ====
+//  · 세수 -5%는 incomeMult 계열(scenarioIncomeMult) — 플레이어·AI 고구려 둘 다 6c 에서만. 4c·5c_early·5c 무변경
+//  · 백제 초반 +20금은 구 5세기 신라 초반 보너스(v9.7h 제거)와 같은 방식 — 턴 종료 기준 1~5턴 한정 · 플레이어·AI 동일 · 6c 백제만
+//  · 반란·호족 반발 빈도 상향과 AI 귀족 내분(쿨 3턴)은 2단계로 유보
+const SCENARIO_INCOME_MULT = { '6c': { goguryeo: 0.95 } };
+function scenarioIncomeMult(fid, scenarioId) {
+  const sid = scenarioId || (state && state.scenarioId);
+  const m = SCENARIO_INCOME_MULT[sid];
+  return (m && m[fid]) ? m[fid] : 1;
+}
+const EARLY_BAEKJE6C_BONUS = 20;        // 6c 백제 초반 세수 +20금/턴
+const EARLY_BAEKJE6C_TURNS = 5;         // 1~5턴 한정 (턴 종료 기준 세수 5회)
+function earlyBaekje6cBonusFor(turnEnded, factionId) {
+  if (!state || state.scenarioId !== '6c' || factionId !== 'baekje') return 0;
+  if (turnEnded < 1 || turnEnded > EARLY_BAEKJE6C_TURNS) return 0;
+  return EARLY_BAEKJE6C_BONUS;
 }
 
 // ==== 7차 패치 (v7.6): 패권국 조공·책봉 (2안 — 황금빛 패권국 전용 패널, 능동 선택지) ====
@@ -2218,7 +2241,7 @@ function doHegemonTribute(fid) {
   const reward = tributeRewardFor(targetFid);
   const cap = playerCapitalNode();
   state.gold += reward.gold;
-  if (cap) cap.elite += reward.elite;
+  if (cap) addEliteMain(cap, reward.elite);
   t.favor = Math.max(0, t.favor - HEGEMON_TRIBUTE_FAVOR_COST);
   t.tributeCount += 1;
   t.lastTributeTurn = state.turn;
@@ -2564,9 +2587,9 @@ function taehakPromotionTargetIds() {
   const cap = mine.find(n => n.id === capId) || playerCapitalNode() || mine[0];
   const ids = cap ? [cap.id] : [];
   const want = TAEHAK_PROMOTE_NODES + (taehakLectureActive() ? TAEHAK_LECTURE_EXTRA_PROMOTE : 0);   // v9.8e: 강학 중 2→4곳
-  const canPromote = (n) => n.troops > 25 && n.elite < Math.floor(n.troops * 0.65);
+  const canPromote = (n) => n.troops > 25 && eliteTotalOf(n) < Math.floor(n.troops * 0.65);
   const frontCands = mine.filter(n => n !== cap && retreatOnFrontline(n, state.player) && canPromote(n))
-    .map(n => ({ n, foes: retreatAdjacentEnemies(n, state.player).length, ratio: (Number(n.elite) || 0) / Math.max(1, Number(n.troops) || 0) }))
+    .map(n => ({ n, foes: retreatAdjacentEnemies(n, state.player).length, ratio: eliteTotalOf(n) / Math.max(1, Number(n.troops) || 0) }))
     .sort((a, b) => (b.foes - a.foes) || (a.ratio - b.ratio) || (a.n.id < b.n.id ? -1 : (a.n.id > b.n.id ? 1 : 0)));
   frontCands.slice(0, Math.max(0, want - ids.length)).forEach(c => ids.push(c.n.id));
   return ids.slice(0, want);
@@ -2609,6 +2632,13 @@ function polEliteCost(fid) {
   const taeDisc = taehakActive(fid) ? Math.round(55 * TAEHAK_RECRUIT_DISCOUNT) : 0;   // v9.6.10 태학: 55→47
   const polDisc = hasPolicy(fid, 'mil_2', 'B') ? 10 : 0;
   return Math.max(TAEHAK_ELITE_FLOOR, 55 - taeDisc - polDisc);
+}
+// v9.8n: 보조 정예 모집 비용 — 기본 금 40 · 태학 -15%(6) · mil_2 B 정예 편제 -10 · 최저 25
+function polEliteSecCost(fid) {
+  fid = polOf(fid);
+  const taeDisc = taehakActive(fid) ? Math.round(ELITE_SEC_COST * TAEHAK_RECRUIT_DISCOUNT) : 0;
+  const polDisc = hasPolicy(fid, 'mil_2', 'B') ? 10 : 0;
+  return Math.max(ELITE_SEC_FLOOR, ELITE_SEC_COST - taeDisc - polDisc);
 }
 function polSpecialCost(fid) { fid = polOf(fid); return 40 - (hasPolicy(fid, 'mil_2', 'B') ? 10 : 0); }
 function polSiegeCost(fid) { fid = polOf(fid); return 40 - (hasPolicy(fid, 'mil_3', 'B') ? 10 : 0); }
@@ -2926,6 +2956,97 @@ function uniqueRepelEliteGain(owner) {
   const u = UNIQUE_ELITES[owner];
   return (u && u.secondary.repelElite) || 0;
 }
+// ==== v9.8n (70차 패치): 정예 3종 직접 생산 — 주력 정예(eliteMain) · 보조 정예(eliteSec) 분리 저장 ====
+//  · 국가별 정예 3종: 일반병(금 35·+40 유지) + 주력 정예(금 55·+30 · 실효 공격 ×1.92 = 1.6 × atkElite +0.20) + 보조 정예(금 40·+25 · 공격 ×1.2)
+//  · 3국(goguryeo·baekje·silla)은 UNIQUE_ELITES 의 primary 가 eliteMain · secondary 가 eliteSec. 그 외 단일 정예 세력은 전부 eliteMain(보조 없음 · eliteSec 0)
+//  · 구 세이브의 elite 하나는 eliteMain 으로 흡수하고 eliteSec = 0 (그대로 두면 공격력이 두 배로 튀므로 마이그레이션 필수)
+//  · 계수는 eliteAtkPower / eliteDefPower 한 곳에서만 곱한다 (이중 적용 금지)
+const ELITE_MAIN_COST = 55;            // 주력 정예 모집 비용 (기존 정예 55 유지)
+const ELITE_SEC_COST = 40;             // 보조 정예 모집 비용
+const ELITE_MAIN_GAIN = 30;            // 주력 정예 +30 (기존 +20 → 상향)
+const ELITE_SEC_GAIN = 25;             // 보조 정예 +25 (기존 +15 → 상향)
+const ELITE_SEC_ATK_BASE = 1.2;        // 보조 정예 공격 실효 배율
+const ELITE_SEC_DEF_BASE = 1.2;        // 보조 정예 방어 배율
+const ELITE_SEC_FLOOR = 25;            // 보조 정예 모집 최저 비용 (금)
+const ELITE_AI_MAIN_SHARE = 0.6;       // AI 정예 징병 분배 — 주력 60% : 보조 40%
+const ELITE_AI_SEC_SHARE = 0.4;
+const ELITE_AI_ATK_MAIN_BASE = 1.5;    // AI 공격 추정 정예 계수 (기존 1.5 유지)
+const ELITE_AI_ATK_SEC_BASE = ELITE_SEC_ATK_BASE * (1.5 / 1.6);   // AI 공격 추정 보조 계수 = 1.125
+function _eliteHasLegacyData(n) { const d = n ? Object.getOwnPropertyDescriptor(n, 'elite') : null; return !!(d && !d.get); }
+// 주력 정예 수량 — 구형 평문 객체({ elite: N })는 elite 하나를 주력으로 읽는다
+function eliteMainOf(n) {
+  if (!n) return 0;
+  if (_eliteHasLegacyData(n)) return Math.max(0, Number(n.elite) || 0);
+  if (n.eliteMain !== undefined) return Math.max(0, Number(n.eliteMain) || 0);
+  return Math.max(0, Number(n.elite) || 0);
+}
+// 보조 정예 수량 — 구형 평문 객체는 0
+function eliteSecOf(n) {
+  if (!n) return 0;
+  if (_eliteHasLegacyData(n)) return 0;
+  return Math.max(0, Number(n.eliteSec) || 0);
+}
+function eliteTotalOf(n) { return eliteMainOf(n) + eliteSecOf(n); }
+// 공격 정예 전력 — 주력 × 1.6 × 고유 atkElite(3국 1.92) + 보조 × 1.2
+function eliteAtkPower(main, sec, owner, sea, formation) {
+  return (Number(main) || 0) * 1.6 * uniqueAtkEliteMult(owner, sea, formation) + (Number(sec) || 0) * ELITE_SEC_ATK_BASE;
+}
+// 방어 정예 전력 — 주력 × defEliteMult(1.5/1.6/1.75) + 보조 × 1.2
+function eliteDefPower(main, sec, owner) {
+  return (Number(main) || 0) * uniqueDefEliteMult(owner) + (Number(sec) || 0) * ELITE_SEC_DEF_BASE;
+}
+function nodeEliteAtkPower(n, owner, sea, formation) { return eliteAtkPower(eliteMainOf(n), eliteSecOf(n), owner || (n && n.owner), sea, formation); }
+function nodeEliteDefPower(n) { return eliteDefPower(eliteMainOf(n), eliteSecOf(n), n && n.owner); }
+// AI 위협도·정렬용 정예 가중치 (주력 w · 보조 w × 0.64 ≈ 1.2/1.92)
+function eliteThreatPower(n, w) { const k = Number(w) || 1.4; return eliteMainOf(n) * k + eliteSecOf(n) * (k * 0.64); }
+function eliteHasSecondary(owner) { const u = UNIQUE_ELITES[owner]; return !!(u && u.secondary); }
+function eliteMainNameOf(owner) {
+  const u = UNIQUE_ELITES[owner];
+  if (u && u.primary) return u.primary.name;
+  const fe = FACTION_ELITE_TRAITS[owner];
+  return fe ? fe.name : '정예';
+}
+function eliteSecNameOf(owner) { const u = UNIQUE_ELITES[owner]; return (u && u.secondary) ? u.secondary.name : ''; }
+// 세이브 마이그레이션: 구 elite → eliteMain 흡수 · eliteSec 0 · elite 필드는 접근자(읽기=합계 · 쓰기=주력)로만 남긴다
+function ensureEliteFields(n) {
+  if (!n || typeof n !== 'object') return n;
+  const legacy = _eliteHasLegacyData(n) ? Math.max(0, Number(n.elite) || 0) : undefined;
+  const hadMain = (typeof n.eliteMain === 'number' && isFinite(n.eliteMain));
+  const hadSec = (typeof n.eliteSec === 'number' && isFinite(n.eliteSec));
+  let main = hadMain ? Math.max(0, n.eliteMain) : 0;
+  let sec = hadSec ? Math.max(0, n.eliteSec) : 0;
+  if (legacy !== undefined && !hadMain && !hadSec) { main = legacy; sec = 0; }
+  n.eliteMain = main; n.eliteSec = sec;
+  delete n.elite;
+  if (!Object.getOwnPropertyDescriptor(n, 'elite')) {
+    Object.defineProperty(n, 'elite', {
+      get() { return (Number(this.eliteMain) || 0) + (Number(this.eliteSec) || 0); },
+      set(v) { this.eliteMain = Math.max(0, Number(v) || 0); this.eliteSec = 0; },
+      enumerable: false, configurable: true
+    });
+  }
+  return n;
+}
+function ensureEliteState(st) {
+  const s = st || state;
+  if (s && Array.isArray(s.nodes)) s.nodes.forEach(ensureEliteFields);
+  return s;
+}
+function setNodeElite(n, main, sec) { if (!n) return; n.eliteMain = Math.max(0, Number(main) || 0); n.eliteSec = Math.max(0, Number(sec) || 0); }
+function addEliteMain(n, v) { if (n) n.eliteMain = Math.max(0, (Number(n.eliteMain) || 0) + (Number(v) || 0)); }
+function addEliteSec(n, v) { if (n) n.eliteSec = Math.max(0, (Number(n.eliteSec) || 0) + (Number(v) || 0)); }
+// 정예 감소 — 주력에서 먼저 빼고 남으면 보조에서 뺀다 (반란·내전 등 소량 손실용)
+function subtractElite(n, v) {
+  if (!n) return 0;
+  let rem = Math.max(0, Number(v) || 0);
+  const takeM = Math.min(eliteMainOf(n), rem); n.eliteMain = eliteMainOf(n) - takeM; rem -= takeM;
+  const takeS = Math.min(eliteSecOf(n), rem); n.eliteSec = eliteSecOf(n) - takeS; rem -= takeS;
+  return takeM + takeS;
+}
+// AI 공격 추정용 정예 전력 (기존 1.5 계수 유지 · 보조 1.2 × 1.5/1.6)
+function aiEliteAtkPower(main, sec, owner, sea, formation) {
+  return (Number(main) || 0) * ELITE_AI_ATK_MAIN_BASE * uniqueAtkEliteMult(owner, sea, formation) + (Number(sec) || 0) * ELITE_AI_ATK_SEC_BASE;
+}
 // ==== v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율 (표시 전용 — 전투 공식·수치 변경 없음) ====
 // 기준값: 일반 1.0 / 정예 공 1.6·방 1.5 / 특수 공 1.8·방 1.6.
 // 고유 정예(UNIQUE_ELITES)가 있는 3국은 실제 공격·방어 배율을 반영한다 — 정예 공격 = 1.6 × 고유 정예 공격 배율(육로 기본 진형),
@@ -2946,6 +3067,7 @@ function unitMultParts(owner) {
     specialAtk: '1.8', specialDef: '1.6',
     normalSub: '일반 1.0',
     eliteSub: `공 ${eliteAtk}·방 ${eliteDef}`,
+    eliteSecSub: `공 1.2·방 1.2`,
     specialSub: '공 1.8·방 1.6',
     castleDefPct, eliteNote
   };
@@ -3101,7 +3223,8 @@ function nodeTagWeights(n, opts) {
   const out = { spear: 0, archer: 0, cavalry: 0 };
   if (!n) return out;
   const troops = Math.max(0, Number(n.troops) || 0);
-  const elite = Math.max(0, Number(n.elite) || 0);
+  const eliteMain = eliteMainOf(n);   // v9.8n: 주력 정예 — 주력 태그로만
+  const eliteSec = eliteSecOf(n);     // v9.8n: 보조 정예 — 보조 태그로만 (공 1.2)
   const special = Math.max(0, Number(n.special) || 0);
   const form = formationOf(n);
   const eliteMult = o.eliteMult || 1.6;
@@ -3116,9 +3239,16 @@ function nodeTagWeights(n, opts) {
     const ut = UNIT_TYPES[n.unitType] ? n.unitType : 'spear';
     out[ut] += troops;
   }
-  if (elite > 0) {
-    const sh = eliteTagShares(n.owner);
-    Object.keys(sh).forEach(t => { out[t] += elite * sh[t] * eliteMult * eliteTrait; });
+  if (eliteMain > 0) {
+    const tags = eliteTagShares(n.owner);
+    const mainTag = (UNIQUE_ELITES[n.owner] && UNIQUE_ELITES[n.owner].primary) ? UNIQUE_ELITES[n.owner].primary.tag : Object.keys(tags)[0];
+    out[mainTag] += eliteMain * eliteMult * eliteTrait;
+  }
+  if (eliteSec > 0) {
+    const u2 = UNIQUE_ELITES[n.owner];
+    const secTag = (u2 && u2.secondary) ? u2.secondary.tag : null;
+    if (secTag) out[secTag] += eliteSec * ELITE_SEC_ATK_BASE;
+    else { const tags2 = eliteTagShares(n.owner); out[Object.keys(tags2)[0]] += eliteSec * ELITE_SEC_ATK_BASE; }
   }
   if (special > 0) out[specialTagFor(n.owner)] += special * specMult;
   return out;
@@ -3577,12 +3707,12 @@ function aiCrisisQuick(fid) {
     const nb = state.nodes.find(x => x.id === e.id);
     if (!nb || nb.owner === fid) return;
     if (nb.owner !== state.player && AI_STRATEGIC_MAJOR_FOES.indexOf(nb.owner) < 0) return;   // 주요 세력·플레이어만 수도 위협으로 센다 (중립 소국 제외)
-    const t = (nb.troops + nb.elite * 1.4) * (FACTIONS[nb.owner] ? FACTIONS[nb.owner].attackBonus : 1) * 0.72 * capitalAtkMult(nb.owner);
+    const t = (nb.troops + eliteThreatPower(nb, 1.4)) * (FACTIONS[nb.owner] ? FACTIONS[nb.owner].attackBonus : 1) * 0.72 * capitalAtkMult(nb.owner);
     if (t > threat) threat = t;
   });
   if (threat <= 0) return false;
   const defPct = defenseBonusPct(cap, fid, cap.defBonus || 0, captureProtectBonus(cap));
-  const def = (cap.troops + cap.elite * 1.4) * (FACTIONS[fid] ? FACTIONS[fid].defBonus : 1) * formationDefMult(cap) * (1 + defPct / 100) * nodeDefGenMult(cap) * polDefMult(fid) * projDefMult(cap);
+  const def = (cap.troops + eliteThreatPower(cap, 1.4)) * (FACTIONS[fid] ? FACTIONS[fid].defBonus : 1) * formationDefMult(cap) * (1 + defPct / 100) * nodeDefGenMult(cap) * polDefMult(fid) * projDefMult(cap);
   return threat >= def * AI_CAPITAL_DEF_THREAT_RATIO;
 }
 
@@ -3875,9 +4005,11 @@ function loadState() {
         if (!parsed.nodes.find(n => n.id === bn.id)) {
           const sc = SCENARIOS.find(s => s.id === parsed.scenarioId) || SCENARIOS[1];
           const ow = sc.owners[bn.id] || 'china';
-          parsed.nodes.push({ ...bn, owner: ow, troops: bn.baseTroops, elite: 10, special: 0, devCount: 0, unitType: 'archer', general: null, deputy: null, income: bn.baseIncome, defBonus: bn.def });
+          parsed.nodes.push({ ...bn, owner: ow, troops: bn.baseTroops, eliteMain: 10, eliteSec: 0, special: 0, devCount: 0, unitType: 'archer', general: null, deputy: null, income: bn.baseIncome, defBonus: bn.def });
         }
       });
+      // v9.8n: 구 세이브의 elite 하나를 eliteMain 으로 흡수하고 eliteSec = 0 — 분리 저장 전 경로 보정 (공격력 두 배 방지)
+      parsed.nodes.forEach(ensureEliteFields);
       if (!parsed.aiGold || typeof parsed.aiGold !== 'object') parsed.aiGold = aiGoldStart(parsed.nodes, parsed.player);
       // 국가별 파워 랭킹 세이브 하위호환: 이전 턴 순위 스냅샷이 없는 구 세이브는 빈 객체로 시작(변화 표시 '–')
       if (!parsed.prevPowerRanks || typeof parsed.prevPowerRanks !== 'object') parsed.prevPowerRanks = {};
@@ -4181,7 +4313,7 @@ function getSeaLongRangeTargets(fromId) {
   const from = (state && state.nodes) ? state.nodes.find(n => n.id === fromId) : null;
   if (!from || !from.navalBase) return [];
   if (factionNavalLevel(from.owner) < NAVAL_RANGE2_LEVEL) return [];
-  if ((from.troops + from.elite) <= 25 || from.siegeGear) return [];
+  if ((from.troops + eliteTotalOf(from)) <= 25 || from.siegeGear) return [];
   const hop1Ids = new Set(getAdjacent(fromId).map(e => e.id));
   const seen = new Set([fromId]);
   const res = [];
@@ -4305,7 +4437,7 @@ function startNewGame(scenId, facId) {
     if (scenId === '5c' && n.id === 'gungnae') {
       troops = 115; elite = 15;
     }
-    return { ...n, owner, troops, elite, special: 0, devCount: 0, trainStack: 0, usedThisTurn: false, unitType: defaultUnit, formation: formationForUnitType(defaultUnit), siegeGear: null, general, deputy: null, income: n.baseIncome, defBonus: n.def };
+    return { ...n, owner, troops, eliteMain: elite, eliteSec: 0, special: 0, devCount: 0, trainStack: 0, usedThisTurn: false, unitType: defaultUnit, formation: formationForUnitType(defaultUnit), siegeGear: null, general, deputy: null, income: n.baseIncome, defBonus: n.def };
   });
 
   const prefCap = facId === 'goguryeo' ? 'pyongyang' : (facId === 'baekje' ? 'sabi' : 'seorabeol');
@@ -4331,6 +4463,7 @@ function startNewGame(scenId, facId) {
     gameOver: false, endTour: false, endTitle: '', endDesc: '',   // v9.6.12: 게임 종료(클리어·멸망) · 둘러보기 상태
     nodes, logs: [], actionHistory: []   // v9.7i: actionHistory — 1턴~엔딩 행동 로그 누적(최대 TK_ACTION_HISTORY_MAX건)
   };
+  ensureEliteState(state);   // v9.8n: 정예 분리 저장 — eliteMain · eliteSec 보장 + 구형 호환 접근자
   ensureAiGold();
   ensurePolicies();
   ensureCityPopCaps(state);
@@ -6256,7 +6389,7 @@ function renderMap() {
       troopTxt.setAttribute('font-size', String(TROOP_FS));
       troopTxt.setAttribute('font-weight', '700');
       troopTxt.setAttribute('fill', isCapLocked ? '#b4b6bc' : pal.text);
-      troopTxt.textContent = fmtTroops(n.troops + n.elite + (n.special || 0));
+      troopTxt.textContent = fmtTroops(n.troops + eliteTotalOf(n) + (n.special || 0));
       g.appendChild(troopTxt);
     }
 
@@ -6312,15 +6445,16 @@ function computeFactionPowers(opts) {
     let milRaw = 0;
     b.nodes.forEach(n => {
       const troops = Math.max(0, Number(n.troops) || 0);
-      const elite = Math.max(0, Number(n.elite) || 0);
+      const eliteMain = eliteMainOf(n);   // v9.8n: 주력 정예 (×1.6)
+      const eliteSec = eliteSecOf(n);     // v9.8n: 보조 정예 (×1.2)
       const special = Math.max(0, Number(n.special) || 0);
       // v9.8f (61차 패치): 주장+부장 배치와 주장 방어 특성을 실제 방어 전투와 같은 배율로 반영 (부장 무력 50% · 합산 상한 ×1.35 · 부장 특성 제외)
       const genMult = nodeDefGenMult(n);
       const defMult = 1 + Math.max(0, Number(n.defBonus) || 0) / POWER_DEF_DIV;
-      milRaw += (troops + elite * POWER_ELITE_MULT + special * POWER_SPECIAL_MULT) * genMult * defMult;
+      milRaw += (troops + eliteMain * POWER_ELITE_MULT + eliteSec * ELITE_SEC_DEF_BASE + special * POWER_SPECIAL_MULT) * genMult * defMult;
     });
     const military = Math.round(milRaw * TROOP_SCALE);
-    const effectiveIncome = Math.round(b.income * (f.incomeMult || 1) * polEcoTaxMult(fid)) + (b.hangang ? POWER_HANGANG_GOLD : 0);
+    const effectiveIncome = Math.round(b.income * (f.incomeMult || 1) * scenarioIncomeMult(fid) * polEcoTaxMult(fid)) + (b.hangang ? POWER_HANGANG_GOLD : 0);
     let treasury = 0;
     if (fid === state.player) treasury = Math.max(0, Number(state.gold) || 0);
     else if (state.aiGold && typeof state.aiGold[fid] === 'number' && !isNaN(state.aiGold[fid])) treasury = Math.max(0, state.aiGold[fid]);
@@ -6793,7 +6927,7 @@ function doGayaTrade() {
   addPolicyStat(state.player, 'diplomacy');
   const cap = playerCapitalNode();
   const eliteGain = 15;
-  if (cap) cap.elite += eliteGain;
+  if (cap) addEliteMain(cap, eliteGain);
   state.gold += Math.round(15 * polDipGoldMult(state.player));
   addLog(`[🔩 가야 철기 교역] 가야의 철을 받아 ${cap ? cap.name : '수도'}에 가야 철기병 정예 +${fmtTroops(eliteGain)} 배치 · 교역 금 +${Math.round(15 * polDipGoldMult(state.player))} (AP 1 · 금 ${cost} · ${PACT_GAYA_TRADE_CD}턴 쿨타임)`, 'hangang');
   saveState(); render();
@@ -6985,6 +7119,16 @@ function render() {
       ? `<br><span class="info-sub" style="margin-top:4px;">🌱 광개토 편 초반 지원 — 1~${EARLY_GOGU_TURNS}턴 한정 턴당 금 +${EARLY_GOGU_BONUS} (남은 ${earlyLeft}턴 종료까지)</span>`
       : `<br><span class="info-sub" style="margin-top:4px;">🌱 광개토 편 초반 지원(1~${EARLY_GOGU_TURNS}턴 한정) 종료 — 이후 세수는 정상</span>`;
   }
+  // v9.8n: 6세기(6c) 백제 초반 지원 +20금(1~5턴) · 고구려 세수 -5% 안내
+  if (state.scenarioId === '6c' && state.player === 'baekje') {
+    const earlyLeft6 = Math.max(0, EARLY_BAEKJE6C_TURNS - (state.turn - 1));
+    hgDetail += earlyLeft6 > 0
+      ? `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 백제 초반 지원 — 1~${EARLY_BAEKJE6C_TURNS}턴 한정 턴당 금 +${EARLY_BAEKJE6C_BONUS} (남은 ${earlyLeft6}턴 종료까지)</span>`
+      : `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 백제 초반 지원(1~${EARLY_BAEKJE6C_TURNS}턴 한정) 종료 — 이후 세수는 정상</span>`;
+  }
+  if (state.scenarioId === '6c' && state.player === 'goguryeo') {
+    hgDetail += `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 고구려 — 전성기 상대 세수 -${Math.round((1 - scenarioIncomeMult('goguryeo')) * 100)}% (1단계 하향)</span>`;
+  }
   const hgTitle = playerHasHg ? '★ 한강 점령 중 · 턴당 금 +40' : '한강 미점령 · 승리 조건';
   const hgOpen = tkHangangAccOpen;
   if (bonusBox) {
@@ -7117,9 +7261,11 @@ function render() {
   }
   const spCnt = sel.special || 0;
   const ownerEliteName = sel.owner === 'baekje' ? '싸울아비' : (FACTIONS[sel.owner]?.eliteName?.split('·')[0] || '정예');
-  // v8.0: 의미 단위 span으로 줄바꿈 정리 (textContent는 기존과 동일한 문자열 유지)
+  const ownerEliteSecName = eliteSecNameOf(sel.owner);   // v9.8n: 보조 정예 이름 (3국만)
+  // v8.0: 의미 단위 span으로 줄바꿈 정리 (textContent는 기존과 동일한 문자열 유지) · v9.8n: 주력·보조 정예를 따로 표시
   document.getElementById('sel-troops').innerHTML =
-    `<span class="troop-part">일반 ${fmtTroops(sel.troops)}</span><span class="troop-sep"> / </span><span class="troop-part">${ownerEliteName} ${fmtTroops(sel.elite)}</span>` +
+    `<span class="troop-part">일반 ${fmtTroops(sel.troops)}</span><span class="troop-sep"> / </span><span class="troop-part">${ownerEliteName} ${fmtTroops(eliteMainOf(sel))}</span>` +
+    (ownerEliteSecName ? `<span class="troop-sep"> / </span><span class="troop-part">${ownerEliteSecName} ${fmtTroops(eliteSecOf(sel))}</span>` : '') +
     (spCnt > 0 ? `<span class="troop-part troop-special"> (+특수 ${fmtTroops(spCnt)})</span>` : '');
   const uType = UNIT_TYPES[sel.unitType || 'spear'];
   // v9.6: 장수 2슬롯 요약 — ⚔️ 주장(출격) · 🛡️ 부장(성 잔류 수비)
@@ -7135,7 +7281,7 @@ function render() {
     const spName = (sel.special > 0 && sel.owner === state.player) ? getUnlockedSpecialName() : null;
     const spEff = specialUnitEffectOf(spName);
     let eliteHtml = '';
-    if (eComp && sel.elite > 0) eliteHtml += `<span class="pop-part">🛡️ 정예 편성: ${eComp}</span><br><span class="pop-part">· ${eEff}</span>`;
+    if (eComp && eliteTotalOf(sel) > 0) eliteHtml += `<span class="pop-part">🛡️ 정예 편성: ${eComp}</span><br><span class="pop-part">· ${eEff}</span>`;
     if (spEff) eliteHtml += (eliteHtml ? '<br>' : '') + `<span class="pop-part">🏹 특수병종: ${spName}(${UNIT_TYPES[spEff.tag].name}·${spEff.role}) ${fmtTroops(sel.special)} — ${spEff.effect}</span>`;
     if (eliteHtml) { eliteCompEl.style.display = ''; eliteCompEl.innerHTML = eliteHtml; }
     else { eliteCompEl.style.display = 'none'; eliteCompEl.innerHTML = ''; }
@@ -7256,6 +7402,7 @@ function render() {
   // 10차 패치: 정책 할인 반영 (모병 개혁 -5 · 정예 편제 -10 · 축성 절감 -20% · 공성 전술 -10)
   const pRecCost = polRecruitCost(state.player);
   const pEliteCost = polEliteCost(state.player);
+  const pEliteSecCost = polEliteSecCost(state.player);   // v9.8n: 보조 정예 모집 비용
   const pSpecCost = polSpecialCost(state.player);
   const pFortCost = polFortifyCost(state.player);
   const pSiegeCost = polSiegeCost(state.player);
@@ -7270,8 +7417,21 @@ function render() {
   document.getElementById('act-recruit').textContent = atPopCap ? `징병 (인구 상한 ${fmtTroops(selCap)})` : `징병 +${fmtTroops(40)} (금 ${pRecCost})`;
   document.getElementById('act-recruit').disabled = !isMine || state.ap < 1 || state.gold < pRecCost || selRoom <= 0;
   const eliteLabel = state.player === 'baekje' ? '싸울아비' : pf.eliteName.split('·')[0];
-  document.getElementById('act-elite').textContent = atPopCap ? `${eliteLabel} (인구 상한 ${fmtTroops(selCap)})` : `${eliteLabel} +${fmtTroops(20)} (금 ${pEliteCost})`;
+  // v9.8n: 주력 정예(개마무사·싸울아비·화랑 +30) · 보조 정예(조의선인·정예수군·서당 +25) 버튼 분리
+  document.getElementById('act-elite').textContent = atPopCap ? `${eliteLabel} (인구 상한 ${fmtTroops(selCap)})` : `${eliteLabel} +${fmtTroops(ELITE_MAIN_GAIN)} (금 ${pEliteCost})`;
   document.getElementById('act-elite').disabled = !isMine || state.ap < 1 || state.gold < pEliteCost || selRoom <= 0;
+  const eliteSecBtn = document.getElementById('act-elite-sec');
+  if (eliteSecBtn) {
+    const eliteSecLabel = eliteSecNameOf(state.player);
+    eliteSecBtn.setAttribute('data-sub', unitSub.eliteSecSub);
+    if (!eliteSecLabel) {
+      eliteSecBtn.textContent = '보조 정예 없음';
+      eliteSecBtn.disabled = true;
+    } else {
+      eliteSecBtn.textContent = atPopCap ? `${eliteSecLabel} (인구 상한 ${fmtTroops(selCap)})` : `${eliteSecLabel} +${fmtTroops(ELITE_SEC_GAIN)} (금 ${pEliteSecCost})`;
+      eliteSecBtn.disabled = !isMine || state.ap < 1 || state.gold < pEliteSecCost || selRoom <= 0;
+    }
+  }
 
   const unlockedSpec = getUnlockedSpecialName();
   const spBtn = document.getElementById('act-special');
@@ -7313,7 +7473,7 @@ function render() {
 
   const myAdjCount = getAdjacent(sel.id).filter(e => state.nodes.find(x => x.id === e.id).owner === state.player).length;
   // 8차 핫픽스: 수송 최소 비용 금 10 — 국고가 10 미만이면 버튼 비활성화 (10차 패치: 역참 정비 시 최소 금 5)
-  document.getElementById('act-transfer').disabled = !isMine || state.ap < 1 || myAdjCount === 0 || (sel.troops + sel.elite) < 20 || state.gold < pTransferMin;
+  document.getElementById('act-transfer').disabled = !isMine || state.ap < 1 || myAdjCount === 0 || (sel.troops + eliteTotalOf(sel)) < 20 || state.gold < pTransferMin;
   // v9.6.9 (41차 패치): 거점 철수 버튼 — 불가 사유를 부제(data-sub)로 명확히 표시 (가능 시 이동 비율 안내)
   const retreatBtn = document.getElementById('act-retreat');
   if (retreatBtn) {
@@ -7357,7 +7517,7 @@ function render() {
 
   const adjToMine = !isMine && getAdjacent(sel.id).some(e => {
     const nb = state.nodes.find(n => n.id === e.id);
-    return nb.owner === state.player && (nb.troops + nb.elite) > 20;
+    return nb.owner === state.player && (nb.troops + eliteTotalOf(nb)) > 20;
   });
   document.getElementById('act-siege').textContent = `공성 약화 (금 ${pSiegeCost})`;
   document.getElementById('act-siege').disabled = isMine || !adjToMine || state.ap < 1 || state.gold < pSiegeCost || sel.defBonus <= 0;
@@ -7375,7 +7535,7 @@ function render() {
   const attackBtn = document.getElementById('act-attack');
   if (isMine) {
     const targets = getAttackTargetsFrom(sel.id);
-    if ((sel.troops + sel.elite) <= 20) {
+    if ((sel.troops + eliteTotalOf(sel)) <= 20) {
       attackBtn.textContent = `병력 부족 (${fmtTroops(21)}명 이상 필요)`;
       attackBtn.disabled = true;
     } else if (!targets.length) {
@@ -7560,7 +7720,7 @@ function showEnd(title, desc) {
 //  · 출진·턴 종료 자리(FAB)에는 [🏆 게임 종료 — 새 시나리오 시작] 버튼 하나만 표시
 const TK_ACTION_BTN_IDS = [
   'act-attack', 'act-end-turn',
-  'act-recruit', 'act-elite', 'act-special', 'act-transfer', 'act-retreat',
+  'act-recruit', 'act-elite', 'act-elite-sec', 'act-special', 'act-transfer', 'act-retreat',
   'act-unittype', 'act-form-shield', 'act-form-volley', 'act-form-charge',
   'act-develop', 'act-fortify', 'act-general', 'act-swap-general', 'act-siege', 'act-siegegear', 'act-naval',
   'act-dispatch-general',
@@ -7907,17 +8067,22 @@ function performRetreat(node, dest, factionId) {
   if (retreatBlockReason(node, fid)) return null;
   if (!retreatDestinations(node, fid).some(x => x.node.id === dest.id)) return null;
   const totalN = Math.max(0, Math.floor(Number(node.troops) || 0));
-  const totalE = Math.max(0, Math.floor(Number(node.elite) || 0));
+  const totalEM = Math.max(0, Math.floor(eliteMainOf(node)));   // v9.8n: 주력 정예
+  const totalES = Math.max(0, Math.floor(eliteSecOf(node)));    // v9.8n: 보조 정예
+  const totalE = totalEM + totalES;
   const totalS = Math.max(0, Math.floor(Number(node.special) || 0));
   const moveN = Math.floor(totalN * RETREAT_RETURN_NORMAL);
-  const moveE = Math.floor(totalE * RETREAT_RETURN_ELITE);
+  const moveEM = Math.floor(totalEM * RETREAT_RETURN_ELITE);
+  const moveES = Math.floor(totalES * RETREAT_RETURN_ELITE);
+  const moveE = moveEM + moveES;
   const moveS = Math.floor(totalS * RETREAT_RETURN_SPECIAL);
   const lostN = totalN - moveN, lostE = totalE - moveE, lostS = totalS - moveS;
   const fromName = node.name, destName = dest.name;
   const seaEdge = getAdjacent(node.id).some(e => e.id === dest.id && e.sea);
-  // ① 병력 이동 — 이탈 25~35%는 소실 (공짜 수송 악용 방지)
+  // ① 병력 이동 — 이발 25~35%는 소실 (공짜 수송 악용 방지) · v9.8n: 주력·보조 정예 각각 보존
   dest.troops = (Number(dest.troops) || 0) + moveN;
-  dest.elite = (Number(dest.elite) || 0) + moveE;
+  dest.eliteMain = eliteMainOf(dest) + moveEM;
+  dest.eliteSec = eliteSecOf(dest) + moveES;
   dest.special = (Number(dest.special) || 0) + moveS;
   if (isPlayer) state.ap -= RETREAT_AP_COST;
   // ② 장수 보존 — 도착 성 빈 슬롯 → 다른 아군 성 빈 슬롯 → 예비 장수(generalReserve)
@@ -7937,7 +8102,7 @@ function performRetreat(node, dest, factionId) {
   const base = BASE_NODES.find(b => b.id === node.id) || {};
   node.owner = 'neutral';
   node.troops = RETREAT_MIN_GARRISON;
-  node.elite = 0;
+  node.eliteMain = 0; node.eliteSec = 0;
   node.special = 0;
   node.siegeGear = null;
   node.formation = null;
@@ -7962,7 +8127,7 @@ function performRetreat(node, dest, factionId) {
   const genTxt = genNotes.length ? ` · 장수: ${genNotes.join(' / ')}` : '';
   const who = isPlayer ? '' : `${getFactionDisplay(fid)} `;
   addLog(`[🏃 거점 철수] ${who}${fromName}→${destName}${seaEdge ? '(해로)' : ''} 전략적 후퇴 — ${moveTxt} (이탈 ${lostTxt}) · ${fromName} 중립(무주지) 처리(최소 수비 ${fmtTroops(RETREAT_MIN_GARRISON)}명) · AP ${RETREAT_AP_COST} · 철수 쿨타임 ${RETREAT_COOLDOWN_TURNS}턴${genTxt}`, isPlayer ? 'good' : '');
-  return { from: node.id, to: dest.id, sea: seaEdge, moveN, moveE, moveS, lostN, lostE, lostS, generals: genNotes.length, abandoned: true };
+  return { from: node.id, to: dest.id, sea: seaEdge, moveN, moveEM, moveES, moveE, moveS, lostN, lostE, lostS, generals: genNotes.length, abandoned: true };
 }
 function getAttackRatioPreset(ratioKey) {
   return ATTACK_RATIO_PRESETS[ratioKey] || ATTACK_RATIO_PRESETS[DEFAULT_ATTACK_RATIO];
@@ -7989,20 +8154,32 @@ function attackRatioRates(ratioArg) {
   return getAttackRatioPreset(DEFAULT_ATTACK_RATIO);
 }
 // 출진/잔류 계획 — 3단 프리셋(ratioKey) · 명시적 비율 · 명시적 병력수({sendNormal, sendElite, sendSpec}) 지원. 기본값 75% 표준.
+// v9.8n: 주력(eliteMain)·보조(eliteSec) 정예를 같은 비율로 나눠 계산 — sendElite 는 둘의 합(기존 호출 호환), sendEliteMain/Sec 가 실제 분리 수량
 function calcAttackSend(from, ratioArg) {
   const totalN = Math.max(0, Math.floor(from.troops || 0));
-  const totalE = Math.max(0, Math.floor(from.elite || 0));
+  const totalEM = Math.max(0, Math.floor(eliteMainOf(from)));
+  const totalES = Math.max(0, Math.floor(eliteSecOf(from)));
+  const totalE = totalEM + totalES;
   const totalS = Math.max(0, Math.floor(from.special || 0));
-  if (ratioArg && typeof ratioArg === 'object' && (typeof ratioArg.sendNormal === 'number' || typeof ratioArg.sendElite === 'number' || typeof ratioArg.sendSpec === 'number')) {
+  if (ratioArg && typeof ratioArg === 'object' && (typeof ratioArg.sendNormal === 'number' || typeof ratioArg.sendElite === 'number' || typeof ratioArg.sendEliteMain === 'number' || typeof ratioArg.sendEliteSec === 'number' || typeof ratioArg.sendSpec === 'number')) {
     const sendNormal = Math.max(0, Math.min(totalN, Math.floor(ratioArg.sendNormal || 0)));
-    const sendElite = Math.max(0, Math.min(totalE, Math.floor(ratioArg.sendElite || 0)));
+    let sendEM, sendES;
+    if (typeof ratioArg.sendEliteMain === 'number' || typeof ratioArg.sendEliteSec === 'number') {
+      sendEM = Math.max(0, Math.min(totalEM, Math.floor(ratioArg.sendEliteMain || 0)));
+      sendES = Math.max(0, Math.min(totalES, Math.floor(ratioArg.sendEliteSec || 0)));
+    } else {
+      const wantE = Math.max(0, Math.min(totalE, Math.floor(ratioArg.sendElite || 0)));
+      sendEM = Math.min(totalEM, wantE);
+      sendES = Math.min(totalES, wantE - sendEM);
+    }
+    const sendElite = sendEM + sendES;
     const sendSpec = Math.max(0, Math.min(totalS, Math.floor(ratioArg.sendSpec || 0)));
     const okKey = typeof ratioArg.ratioKey === 'string' && ATTACK_RATIO_PRESETS[ratioArg.ratioKey];
     return {
       ratioKey: okKey ? ratioArg.ratioKey : 'custom',
       ratioLabel: ratioArg.ratioLabel || (okKey ? ATTACK_RATIO_PRESETS[ratioArg.ratioKey].label : '사용자 병력'),
-      sendNormal, sendElite, sendSpec,
-      remainNormal: totalN - sendNormal, remainElite: totalE - sendElite, remainSpec: totalS - sendSpec,
+      sendNormal, sendEliteMain: sendEM, sendEliteSec: sendES, sendElite, sendSpec,
+      remainNormal: totalN - sendNormal, remainEliteMain: totalEM - sendEM, remainEliteSec: totalES - sendES, remainElite: totalE - sendElite, remainSpec: totalS - sendSpec,
       capApplied: false
     };
   }
@@ -8010,12 +8187,14 @@ function calcAttackSend(from, ratioArg) {
   const capNormal = Math.max(0, totalN - MIN_GARRISON_REMAIN);   // 최소 수비 잔류 15(표시 75명)
   const wantNormal = Math.floor(totalN * p.normal);
   const sendNormal = Math.min(wantNormal, capNormal);
-  const sendElite = Math.floor(totalE * p.elite);
+  const sendEliteMain = Math.floor(totalEM * p.elite);
+  const sendEliteSec = Math.floor(totalES * p.elite);
+  const sendElite = sendEliteMain + sendEliteSec;
   const sendSpec = Math.floor(totalS * p.special);
   return {
     ratioKey: p.key, ratioLabel: p.label,
-    sendNormal, sendElite, sendSpec,
-    remainNormal: totalN - sendNormal, remainElite: totalE - sendElite, remainSpec: totalS - sendSpec,
+    sendNormal, sendEliteMain, sendEliteSec, sendElite, sendSpec,
+    remainNormal: totalN - sendNormal, remainEliteMain: totalEM - sendEliteMain, remainEliteSec: totalES - sendEliteSec, remainElite: totalE - sendElite, remainSpec: totalS - sendSpec,
     capApplied: wantNormal > capNormal
   };
 }
@@ -8183,14 +8362,14 @@ function tkEventOpenNow(title, desc, choices, opts) {
 function getAttackCandidates(targetId) {
   const hop1 = getAdjacent(targetId)
     .map(e => ({ node: state.nodes.find(n => n.id === e.id), sea: e.sea, hop: 1, apCost: 1, marchMult: 1.0, sea2: false }))
-    .filter(x => x.node && x.node.owner === state.player && (x.node.troops + x.node.elite) > 20);
+    .filter(x => x.node && x.node.owner === state.player && (x.node.troops + eliteTotalOf(x.node)) > 20);
   if (hop1.length) return hop1;
 
   // v9.8h (63차 패치): 해로 장거리(2해로) 후보 — 수군 기지 · 수군 Lv.3 이상에서 두 다리 모두 해로인 2해로 경로
   const lr = [];
   if (factionNavalLevel(state.player) >= NAVAL_RANGE2_LEVEL) {
     for (const n of state.nodes) {
-      if (n.owner !== state.player || !n.navalBase || (n.troops + n.elite) <= 25 || n.siegeGear) continue;
+      if (n.owner !== state.player || !n.navalBase || (n.troops + eliteTotalOf(n)) <= 25 || n.siegeGear) continue;
       const hit = getSeaLongRangeTargets(n.id).find(c => c.node.id === targetId);
       if (hit) lr.push({ node: n, sea: true, sea2: true, hop: 2, apCost: NAVAL_LR_AP, marchMult: 1.0, viaId: hit.viaId });
     }
@@ -8204,7 +8383,7 @@ function getAttackCandidates(targetId) {
     for (const e2 of getAdjacent(e1.id)) {
       if (seen.has(e2.id)) continue;
       const n2 = state.nodes.find(n => n.id === e2.id);
-      if (n2 && n2.owner === state.player && !lrIds.has(n2.id) && (n2.troops + n2.elite) > 25 && !n2.siegeGear) {   // v8.2: 공성 병기 장착 성은 강행군 불가 · v9.8h: 장거리 해로 후보는 중복 제외
+      if (n2 && n2.owner === state.player && !lrIds.has(n2.id) && (n2.troops + eliteTotalOf(n2)) > 25 && !n2.siegeGear) {   // v8.2: 공성 병기 장착 성은 강행군 불가 · v9.8h: 장거리 해로 후보는 중복 제외
         seen.add(e2.id);
         hop2.push({ node: n2, sea: e1.sea || e2.sea, hop: 2, apCost: 2, marchMult: 0.82, sea2: false });
       }
@@ -8215,7 +8394,7 @@ function getAttackCandidates(targetId) {
 
 function getAttackTargetsFrom(fromId) {
   const from = state.nodes.find(n => n.id === fromId);
-  if (!from || from.owner !== state.player || (from.troops + from.elite) <= 20) return [];
+  if (!from || from.owner !== state.player || (from.troops + eliteTotalOf(from)) <= 20) return [];
   const seen = new Set([fromId]);
   const hop1 = [];
   for (const e of getAdjacent(fromId)) {
@@ -8234,7 +8413,7 @@ function getAttackTargetsFrom(fromId) {
     lrSeen.add(c.node.id);
   }
   const hop2 = [];
-  if ((from.troops + from.elite) > 25 && !from.siegeGear) {   // v8.2: 공성 병기 장착 성은 강행군 불가
+  if ((from.troops + eliteTotalOf(from)) > 25 && !from.siegeGear) {   // v8.2: 공성 병기 장착 성은 강행군 불가
     for (const e1 of getAdjacent(fromId)) {
       for (const e2 of getAdjacent(e1.id)) {
         if (seen.has(e2.id)) continue;
@@ -8258,6 +8437,7 @@ function chooseAttackTarget(from) {
   const ssn = getSeason(state.turn);
   const previewPlan = calcAttackSend(from, DEFAULT_ATTACK_RATIO);   // v9.5: 기본 75% 표준(최소 수비 잔류 15 포함)
   const sendNormal = previewPlan.sendNormal;
+  const sendEliteMain = previewPlan.sendEliteMain, sendEliteSec = previewPlan.sendEliteSec;   // v9.8n: 주력·보조 정예
   const sendElite = previewPlan.sendElite;
   const sendSpec = previewPlan.sendSpec;
   const atkU = UNIT_TYPES[from.unitType || 'spear'];
@@ -8282,7 +8462,7 @@ function chooseAttackTarget(from) {
       const polAtkProj = polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1);
       const capAtkMultNow = capitalAtkMult(state.player);   // v8.15: 수도 상실 페널티 — 공격력 -5%
       const seaMult = sea ? navalAttackMult(state.player, true, isLR) : 1;   // v9.8h: 해로 상륙 상쇄 배율 포함 수군 보정
-      const estAtk = Math.round((sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * polAtkProj * capAtkMultNow);
+      const estAtk = Math.round((sendNormal + eliteAtkPower(sendEliteMain, sendEliteSec, state.player, sea, from.formation) + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * polAtkProj * capAtkMultNow);
       const naje = getNajeDefense(target, state.player);
       const capProt = captureProtectBonus(target);
       const gearFx = siegeGearEffect(from, target);   // v8.2: 공성 병기 충차·투석기
@@ -8290,7 +8470,7 @@ function chooseAttackTarget(from) {
       const effTroops = Math.max(0, target.troops - gearFx.troopCut);
       const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
       const navalDefPct = navalDefensePct(target.owner, isLR);   // v9.8h: 장거리 해로 상륙 방어 +N% (수비측 수군 레벨 × 3)
-      const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * uniqueDefEliteMult(target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+      const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
       const verdict = estAtk > estDef * 1.12 ? '🟢 우세' : (estAtk > estDef * 0.9 ? '🟡 팽팽' : '🔴 불리');
       const verdictOdds = `${verdict} (×${attackOddsRatio(estAtk, estDef).toFixed(2)})`;   // v9.6.7 (39차 패치): 승산 등급 옆 예상 공/방 배율
       const navalCost = getNavalCost(from, sea);
@@ -8334,7 +8514,7 @@ function chooseAttackTarget(from) {
 
 function doAttack(target) {
   const candidates = getAttackCandidates(target.id)
-    .sort((a, b) => (b.node.troops + b.node.elite * 1.5) - (a.node.troops + a.node.elite * 1.5));
+    .sort((a, b) => (b.node.troops + eliteThreatPower(b.node, 1.5)) - (a.node.troops + eliteThreatPower(a.node, 1.5)));
 
   if (!candidates.length) return;
   if (candidates.length === 1) {
@@ -8346,7 +8526,7 @@ function doAttack(target) {
     `어느 아군 거점에서 ${josa(target.name, '으로/로')} 출진할지 선택하세요.`,
     [...candidates.slice(0, 6).map(c => ({
       label: `${c.node.name}에서 출진 (${c.sea2 ? `⛵장거리 2해로 AP ${NAVAL_LR_AP}` : (c.hop === 2 ? '⚡강행군 AP 2' : '인접 AP 1')})`,
-      desc: `보유 병력: 일반 ${fmtTroops(c.node.troops)} · 정예 ${fmtTroops(c.node.elite)}${(c.node.special || 0) ? ` · 특수 ${fmtTroops(c.node.special)}` : ''} · ${c.sea2 ? `장거리 해로(수군기지${c.viaId && state.nodes.find(n => n.id === c.viaId) ? '·' + state.nodes.find(n => n.id === c.viaId).name + ' 경유' : ''} · ${navalNote(c.node, true, true)})` : (c.sea ? '해로' : '육로')}${c.node.siegeGear ? ` · ${nodeSiegeGear(c.node).icon} ${nodeSiegeGear(c.node).name} (${c.hop === 2 ? '장착 중 강행군 불가' : '강행군 불가'})` : ''}`,
+      desc: `보유 병력: 일반 ${fmtTroops(c.node.troops)} · 정예 ${fmtTroops(eliteTotalOf(c.node))}${(c.node.special || 0) ? ` · 특수 ${fmtTroops(c.node.special)}` : ''} · ${c.sea2 ? `장거리 해로(수군기지${c.viaId && state.nodes.find(n => n.id === c.viaId) ? '·' + state.nodes.find(n => n.id === c.viaId).name + ' 경유' : ''} · ${navalNote(c.node, true, true)})` : (c.sea ? '해로' : '육로')}${c.node.siegeGear ? ` · ${nodeSiegeGear(c.node).icon} ${nodeSiegeGear(c.node).name} (${c.hop === 2 ? '장착 중 강행군 불가' : '강행군 불가'})` : ''}`,
       apply: () => launchAttackFromTo(c.node, target, c.sea, c.hop, c.apCost, c.marchMult, c.sea2, c.viaId)
     })),
     {
@@ -8414,8 +8594,8 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult, sea2, via
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
   const seaMult = sea ? navalAttackMult(state.player, true, isLR) : 1;    // v9.8h: 해로 상륙 상쇄 배율 포함 수군 보정
   const navalDefPct = navalDefensePct(target.owner, isLR);               // v9.8h: 장거리 해로 상륙 방어 +N% (수비측 수군 레벨 × 3)
-  const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + target.elite * defEliteMult + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
-  const calcEstAtkFor = (plan) => Math.round((plan.sendNormal + plan.sendElite * 1.6 * eliteTraitBonus + plan.sendSpec * 1.8 * specAtkMult) * pf.attackBonus * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
+  const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+  const calcEstAtkFor = (plan) => Math.round((plan.sendNormal + eliteAtkPower(plan.sendEliteMain, plan.sendEliteSec, state.player, sea, from.formation) + plan.sendSpec * 1.8 * specAtkMult) * pf.attackBonus * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
 
   // v9.8h: 정식 수도 장거리 해로 기습 가드 — 예상 승산 ×1.20 이상일 때만
   if (isLR && isFormalCapitalOfOwner(target)) {
@@ -8439,11 +8619,11 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult, sea2, via
   const capDefLabel = defBio.capital > 0 ? ` · 👑수도 방어 +${CAPITAL_DEF_BONUS}%` : '';
   const defDepLabel = target.deputy ? ` · 🛡️부장 ${target.deputy.name} 방어 +${deputyDefBonusPct(target.deputy)}%` : '';   // v9.6: 적 부장 방어 보정 절반
   const defChiefLabel = target.general ? ` · ⚔️적 주장 ${target.general.name}(+${target.general.power}%)${generalTraitOf(target.general) ? ` ${generalTraitText(target.general)}` : ''}` : '';   // v9.8g: 적 주장 특성·효과 수치
-  const defUnitLabel = (target.elite > 0 && eliteDefNote(target.owner)) ? ` · 적 정예: ${eliteDefNote(target.owner)}` : '';   // v9.8g: 적 정예 개성
+  const defUnitLabel = (eliteTotalOf(target) > 0 && eliteDefNote(target.owner)) ? ` · 적 정예: ${eliteDefNote(target.owner)}` : '';   // v9.8g: 적 정예 개성
   const capLossLabel = capAtkMultNow < 1 ? ` · 👑수도 상실 공격 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%` : '';
   const formLabel = ` · 진형 ${formationBadge(from)} → ${formationBadge(target)} (${FORMATION_LINE})`;
   const gearLabel = gearFx.label ? ` · ${gearFx.label}` : '';
-  const unitLabel = playerUnitModalNote(state.player, sea, from.formation, from.elite, from.special);   // v9.8g: 정예·특수병종 개성
+  const unitLabel = playerUnitModalNote(state.player, sea, from.formation, eliteTotalOf(from), from.special);   // v9.8g: 정예·특수병종 개성
   const genTraitLabel = generalTraitText(from.general) ? ` · 장수 특성: ${generalTraitText(from.general)}` : '';
   const playerElite = state.player === 'baekje' ? '싸울아비' : (FACTIONS[state.player]?.eliteName?.split('·')[0] || '정예');
   const ambushMult = 0.95 + Math.random() * 0.35;   // v9.5: 비율 버튼으로 모달을 다시 그려도 우회 기습 배율은 고정
@@ -8526,7 +8706,7 @@ function capitalSeaThreatInfo(cap) {
     if (!nb.navalBase || nb.owner === state.player || nb.owner === 'neutral') return;
     if (pactWith(nb.owner)) return;
     if (factionNavalLevel(nb.owner) < NAVAL_RANGE2_LEVEL) return;
-    const g = nb.troops + nb.elite + (nb.special || 0);
+    const g = nb.troops + eliteTotalOf(nb) + (nb.special || 0);
     if (g < CAPITAL_RISK_THREAT_MIN) return;
     const hit = getSeaLongRangeTargets(nb.id).find(c => c.node.id === cap.id);
     if (!hit) return;
@@ -8540,14 +8720,14 @@ function capitalDefenseRiskInfo() {
   if (!capId) return null;
   const cap = state.nodes.find(n => n.id === capId);
   if (!cap || cap.owner !== state.player) return null;   // 이미 잃은 수도는 '수도 함락' 경고 쪽에서 다룬다
-  const garrison = cap.troops + cap.elite + (cap.special || 0);
+  const garrison = cap.troops + eliteTotalOf(cap) + (cap.special || 0);
   if (garrison > CAPITAL_RISK_TROOP_MAX) return null;
   let threat = 0, threatOwner = null;
   getAdjacent(capId).forEach(e => {
     const nb = state.nodes.find(n => n.id === e.id);
     if (!nb || nb.owner === state.player || nb.owner === 'neutral') return;
     if (pactWith(nb.owner)) return;
-    const g = nb.troops + nb.elite + (nb.special || 0);
+    const g = nb.troops + eliteTotalOf(nb) + (nb.special || 0);
     if (g > threat) { threat = g; threatOwner = nb.owner; }
   });
   const seaThreat = capitalSeaThreatInfo(cap);   // v9.8h: 장거리 해로(2해로) 위협
@@ -8726,10 +8906,10 @@ const ERA_TRIGGERS = {
               apply: () => {
                 if (state.gold >= costA) {
                   state.gold -= costA;
-                  if (cap) { cap.elite += eA; raiseDef(cap, dA); }
+                  if (cap) { addEliteMain(cap, eA); raiseDef(cap, dA); }
                   addLog(`[챌린지 이벤트] 소수림왕 율령·태학 반포 — 금 ${costA}로 중앙집권 개혁: ${capName} 정예 +${fmtTroops(eA)} · 방어 +${dA}%`, 'hangang');
                 } else {
-                  if (cap) cap.elite += 8;
+                  if (cap) addEliteMain(cap, 8);
                   addLog(`[챌린지 이벤트] 소수림왕 율령·태학 반포 — 국고 부족으로 최소 개혁만: ${capName} 정예 +${fmtTroops(8)}`, '');
                 }
               } },
@@ -8763,10 +8943,10 @@ const ERA_TRIGGERS = {
               apply: () => {
                 if (state.gold >= costB) {
                   state.gold -= costB;
-                  if (cap) { cap.elite += eB; raiseDef(cap, dB); }
+                  if (cap) { addEliteMain(cap, eB); raiseDef(cap, dB); }
                   addLog(`[챌린지 이벤트] 실성 인질 외교 — 금 ${costB}로 고구려 후원 확보: ${capName} 정예 +${fmtTroops(eB)} · 방어 +${dB}%`, 'hangang');
                 } else {
-                  if (cap) cap.elite += 8;
+                  if (cap) addEliteMain(cap, 8);
                   addLog(`[챌린지 이벤트] 실성 인질 외교 — 국고 부족으로 최소 지원만: ${capName} 정예 +${fmtTroops(8)}`, '');
                 }
               } }
@@ -8787,10 +8967,10 @@ const ERA_TRIGGERS = {
               apply: () => {
                 if (state.gold >= costA) {
                   state.gold -= costA;
-                  if (cap) { cap.elite += eA; cap.troops += tA; }
+                  if (cap) { addEliteMain(cap, eA); cap.troops += tA; }
                   addLog(`[챌린지 이벤트] 고구려 원군 요청 — 광개토왕 출병으로 왜·가야 격퇴: ${capName} 정예 +${fmtTroops(eA)} · 병력 +${fmtTroops(tA)}`, 'hangang');
                 } else {
-                  if (cap) cap.elite += 8;
+                  if (cap) addEliteMain(cap, 8);
                   addLog(`[챌린지 이벤트] 고구려 원군 요청 — 국고 부족으로 최소 원군만: ${capName} 정예 +${fmtTroops(8)}`, '');
                 }
               } },
@@ -8853,11 +9033,11 @@ const ERA_TRIGGERS = {
               apply: () => {
                 if (state.gold >= costA) {
                   state.gold -= costA;
-                  if (cap) cap.elite += eA;
+                  if (cap) addEliteMain(cap, eA);
                   if (un) raiseDef(un, dA);
                   addLog(`[챌린지 이벤트] 신라 배신 대비 주력 재편 — 금 ${costA}로 ${capName} 정예 +${fmtTroops(eA)} · 웅진성 방어 +${dA}%`, 'hangang');
                 } else {
-                  if (cap) cap.elite += 8;
+                  if (cap) addEliteMain(cap, 8);
                   addLog(`[챌린지 이벤트] 신라 배신 대비 주력 재편 — 국고 부족으로 최소 정비만: ${capName} 정예 +${fmtTroops(8)}`, '');
                 }
               } },
@@ -8876,7 +9056,7 @@ const ERA_TRIGGERS = {
         const cap = challengeOwnNode('sabi') || challengeCapital();
         const un = challengeOwnNode('ungjin');
         const capName = cap ? cap.name : '수도';
-        const readyAt = n => !!(n && ((n.troops + n.elite) >= 120 || (n.defBonus || 0) >= 25));
+        const readyAt = n => !!(n && ((n.troops + eliteTotalOf(n)) >= 120 || (n.defBonus || 0) >= 25));
         const ready = readyAt(un) || readyAt(cap);
         const gainG = 110, gainE = 30, lossG = 40, lossT = 20;
         return {
@@ -8893,7 +9073,7 @@ const ERA_TRIGGERS = {
               apply: () => {
                 if (ready) {
                   state.gold += gainG;
-                  if (cap) cap.elite += gainE;
+                  if (cap) addEliteMain(cap, gainE);
                   addLog(`[챌린지 이벤트] 관산성 출정 대승! 성왕 친정으로 관산성을 탈환 — 금 +${gainG} · ${capName} 정예 +${fmtTroops(gainE)}`, 'hangang');
                 } else {
                   state.gold = Math.max(0, state.gold - lossG);
@@ -8925,10 +9105,10 @@ const ERA_TRIGGERS = {
               apply: () => {
                 if (state.gold >= costA) {
                   state.gold -= costA;
-                  if (cap) { cap.elite += eA; cap.troops += tA; }
+                  if (cap) { addEliteMain(cap, eA); cap.troops += tA; }
                   addLog(`[챌린지 이벤트] 남하 압박·한강 재탈환 준비 — 금 ${costA}로 ${capName} 정예 +${fmtTroops(eA)} · 병력 +${fmtTroops(tA)}`, 'hangang');
                 } else {
-                  if (cap) cap.elite += 8;
+                  if (cap) addEliteMain(cap, 8);
                   addLog(`[챌린지 이벤트] 남하 압박·한강 재탈환 준비 — 국고 부족으로 최소 정비만: ${capName} 정예 +${fmtTroops(8)}`, '');
                 }
               } },
@@ -9481,15 +9661,18 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   // v9.5 (31차 패치): 선택한 출진 비율(기본 75% 표준) 또는 명시적 비율/병력수로 계산 — 최소 수비 잔여 15(표시 75명)
   const sendPlan = calcAttackSend(from, ratioArg);
   const sendNormal = sendPlan.sendNormal;
+  const sendEliteMain = sendPlan.sendEliteMain;   // v9.8n: 주력 정예 출진
+  const sendEliteSec = sendPlan.sendEliteSec;     // v9.8n: 보조 정예 출진
   const sendElite = sendPlan.sendElite;
   const sendSpec = sendPlan.sendSpec;
   const fxTroopText = fmtTroops(sendNormal + sendElite + sendSpec);   // v9.7a: 연출 마커의 병력 수 칩
   from.troops -= sendNormal;
-  from.elite -= sendElite;
+  from.eliteMain = Math.max(0, eliteMainOf(from) - sendEliteMain);
+  from.eliteSec = Math.max(0, eliteSecOf(from) - sendEliteSec);
   if (from.special) from.special -= sendSpec;
   state.ap -= apCost;
   target.lastAttackedTurn = state.turn;   // v9.6.9: 직전 턴 피격(혼란) 판정용 — 다음 플레이어 턴까지 AI 철수 불가
-  addLog(`[출진 비율] ${sendPlan.ratioLabel} — 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''} 출진 (${from.name} 잔류: 일반 ${fmtTroops(from.troops)} · 정예 ${fmtTroops(from.elite)}${(from.special || 0) ? ` · 특수 ${fmtTroops(from.special)}` : ''})`, '');
+  addLog(`[출진 비율] ${sendPlan.ratioLabel} — 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''} 출진 (${from.name} 잔류: 일반 ${fmtTroops(from.troops)} · 정예 ${fmtTroops(eliteTotalOf(from))}${(from.special || 0) ? ` · 특수 ${fmtTroops(from.special)}` : ''})`, '');
 
   const ef = FACTIONS[target.owner];
   const genMult = from.general ? (1 + from.general.power / 100) : 1.0;
@@ -9531,7 +9714,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const cwAltMult = (state.northBoost && isNorthTgt ? 1.20 : 1.0) * ((state.southDebuffTurns || 0) > 0 && isSouthTgt ? 0.82 : 1.0);
   if (target.id === 'gungnae') state.civilWarAttacked = true;
   const capAtkMultNow = capitalAtkMult(state.player);   // v8.15: 수도 상실 페널티 — 아군 공격력 -5% (3턴 · 수복 시 즉시 해제)
-  let atkPower = (sendNormal + sendElite * 1.6 * eliteTraitBonus + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * navalAtkMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * tacticMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trAtkMult * cwAltMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow;
+  let atkPower = (sendNormal + eliteAtkPower(sendEliteMain, sendEliteSec, state.player, sea, from.formation) + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * navalAtkMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * tacticMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trAtkMult * cwAltMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow;
   const naje = getNajeDefense(target, state.player);
   if (naje) {
     state.najeAllianceCount = (state.najeAllianceCount || 0) + 1;
@@ -9539,7 +9722,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   }
   const capProt = captureProtectBonus(target);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-  let defPower = (target.troops + (naje ? naje.reinforce : 0) + target.elite * defEliteMult + (target.special || 0) * nodeSpecialDefMult(target)) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
+  let defPower = (target.troops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
   const roll = 0.9 + Math.random() * 0.2;
   const counterTxt = (counterMult > 1.02 ? ` · 상성우위(×${counterMult.toFixed(2)})` : (counterMult < 0.98 ? ` · 상성불리(×${counterMult.toFixed(2)})` : ` · 상성×${counterMult.toFixed(2)}`)) + (trStk > 0 ? ` · 🔥훈련${trStk}스택` : '');
   const seaTxt = sea ? ` · 수군×${navalAtkMult.toFixed(2)}(Lv.${factionNavalLevel(state.player)}·유지비 금 ${navalCost}${isLR ? '·장거리' : ''})` : '';
@@ -9555,11 +9738,11 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   // v9.8g (62차 패치): 정예·특수병종 개성 — 이번 전투에 적용된 정예·특수 효과를 한 줄로 남긴다
   {
     const atkUnitBits = [];
-    if (from.elite > 0) { const t = eliteAtkNote(from.owner, sea, from.formation); if (t) atkUnitBits.push('정예 ' + t); }
+    if (eliteTotalOf(from) > 0) { const t = eliteAtkNote(from.owner, sea, from.formation); if (t) atkUnitBits.push('정예 ' + t); }
     if (from.special > 0) { const se = specialUnitEffectOf(getUnlockedSpecialName()); if (se) atkUnitBits.push('특수 ' + se.name + ' ' + se.effect); }
     if (atkUnitBits.length) addLog(`[🛡️ 정예·특수] ${from.name} 공격 — ${atkUnitBits.join(' · ')}`, '');
     const defUnitBits = [];
-    if (target.elite > 0) { const t = eliteDefNote(target.owner); if (t) defUnitBits.push('정예 ' + t); }
+    if (eliteTotalOf(target) > 0) { const t = eliteDefNote(target.owner); if (t) defUnitBits.push('정예 ' + t); }
     if (target.special > 0) { const t = nodeSpecialDefMult(target) !== 1.6 ? `특수 ×${nodeSpecialDefMult(target)}` : ''; if (t) defUnitBits.push(t); }
     if (defUnitBits.length) addLog(`[🛡️ 정예·특수] ${target.name} 방어 — ${defUnitBits.join(' · ')}`, '');
   }
@@ -9574,9 +9757,10 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       const beforeDefRaid = target.troops;
       target.troops = Math.max(10, Math.round(target.troops - raidDmg));
       addPolicyStat(state.player, 'wins');   // 전투 승리만 집계 — 점령(captures)·점령 보상은 없음
-      const retN = Math.round(sendNormal * RAID_RETURN_MULT), retE = Math.round(sendElite * RAID_RETURN_MULT), retS = Math.round(sendSpec * RAID_RETURN_MULT);
+      const retN = Math.round(sendNormal * RAID_RETURN_MULT), retS = Math.round(sendSpec * RAID_RETURN_MULT);
+      const retEM = Math.round(sendEliteMain * RAID_RETURN_MULT), retES = Math.round(sendEliteSec * RAID_RETURN_MULT), retE = retEM + retES;   // v9.8n: 주력·보조 각각 88% 회군
       const lostN = sendNormal - retN, lostE = sendElite - retE, lostS = sendSpec - retS;
-      from.troops += retN; from.elite += retE; from.special = (from.special || 0) + retS;
+      from.troops += retN; from.eliteMain = eliteMainOf(from) + retEM; from.eliteSec = eliteSecOf(from) + retES; from.special = (from.special || 0) + retS;
       setRaidCooldown(target.id);
       const lostTxt = `일반 -${fmtTroops(lostN)}${lostE > 0 ? ` · 정예 -${fmtTroops(lostE)}` : ''}${lostS > 0 ? ` · 특수 -${fmtTroops(lostS)}` : ''}`;
       addLog(`[🩸 타격 후 회군 · ${tacticName}] ${from.name}→${target.name} 타격 성공! 성을 점령하지 않고 회군 — ${target.name} 수비 병력 -${fmtTroops(beforeDefRaid - target.troops)} (잔여 ${fmtTroops(target.troops)}) · 회군 손실 ${lostTxt} · AP ${apCost} 소모 · ${target.name} 소모 공격 면역 ${RAID_COOLDOWN_TURNS}턴`, 'good');
@@ -9596,7 +9780,8 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     addPolicyStat(state.player, 'wins'); if (!wasAbandoned) addPolicyStat(state.player, 'captures');   // 10차 패치: 전투 승리·점령 카운터 (v9.6.9: 무주지 점령은 captures 제외)
     const finalSurv = Math.min(0.95, surviveMult + trSurviveBoost);
     target.troops = Math.max(15, Math.round(sendNormal * finalSurv));
-    target.elite = Math.max(5, Math.round(sendElite * 0.85));
+    target.eliteMain = Math.round(sendEliteMain * 0.85); target.eliteSec = Math.round(sendEliteSec * 0.85);   // v9.8n: 주력·보조 각각 85% 진입 (최소 5는 주력으로 보정)
+    if (target.eliteMain + target.eliteSec < 5) target.eliteMain += 5 - (target.eliteMain + target.eliteSec);
     // 22차 패치(v8.12): 특수병 승전 생존 — 출진 sendSpec의 85%가 점령지로 이동(0명 출정이면 0명 유지 · 점령 전 적의 특수병은 사라짐). 정예와 같은 고정 85%라 전술 surviveMult·trSurviveBoost는 적용하지 않는다.
     target.special = Math.round(sendSpec * 0.85);
     if (wasAbandoned) addLog(`[🏃 무주지 점령] ${josa(target.name, '은/는')} 철수로 버려진 무주지 — 점령 보상(승격·정예·금·대업·장수 특성)과 점령 직후 보호 없음`, '');
@@ -9605,17 +9790,17 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       const promo = Math.min(10, Math.floor(target.troops * 0.08));
       if (promo > 0 && target.troops > 20) {
         target.troops -= promo;
-        target.elite += promo;
+        addEliteMain(target, promo);
       }
       const projEliteGain = projCaptureEliteBonus(target);   // v8.2 대업: 신라 독자 북진 +12 · 고구려 북방 기마 패권(북방) +15
       if (projEliteGain > 0) {
-        target.elite += projEliteGain;
+        addEliteMain(target, projEliteGain);
         addLog(`[🏛️ 대업 효과] 점령 보너스로 ${target.name} 정예 +${fmtTroops(projEliteGain)}`, 'hangang');
       }
       // v8.9: 장수 고유 특성 — 점령 시 정예·금 보너스 (담덕·김무력 / 근구수·근초고왕)
       const capTrait = generalTraitOf(from.general);
       if (capTrait && capTrait.captureElite) {
-        target.elite += capTrait.captureElite;
+        addEliteMain(target, capTrait.captureElite);
         addLog(`[${capTrait.icon} ${capTrait.name}] 장수 특성 — 점령지 정예 +${fmtTroops(capTrait.captureElite)}`, 'good');
       }
       if (capTrait && capTrait.captureGold) {
@@ -9667,19 +9852,19 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   } else {
     const fxDefBeforeLose = target.troops;
     target.troops = Math.max(10, Math.round(target.troops - atkPower * 0.35 * polDefLossMult(target.owner) * uniqueDefLossMult(target.owner) * generalTraitDefLossMult(target)));
-    // v8.9: 신라 서당 — 방어 격퇴 시 지원으로 정예 +3
+    // v8.9: 신라 서당 — 방어 격퇴 시 지원으로 보조 정예 +3 (v9.8n: 서당은 보조 정예)
     const repelGain = uniqueRepelEliteGain(target.owner);
     if (repelGain > 0) {
-      target.elite += repelGain;
+      addEliteSec(target, repelGain);
       addLog(`[🛡️ 서당 지원] ${target.name} 방어 격퇴 — 지원 정예 +${fmtTroops(repelGain)}`, 'good');
     }
     addPolicyStat(target.owner, 'defends');   // 10차 패치: 방어 격퇴 카운터 (수성 교리 시 손실 -12%)
     // Elite-first heavy loss on defeat to prevent mindless elite spam
-    const eliteReturn = Math.floor(sendElite * 0.35);
+    const eliteReturnM = Math.floor(sendEliteMain * 0.35), eliteReturnS = Math.floor(sendEliteSec * 0.35), eliteReturn = eliteReturnM + eliteReturnS;   // v9.8n: 주력·보조 각각 35% 귀환
     const normalReturn = Math.floor(sendNormal * 0.45);
     // 22차 패치(v8.12): 특수병 패전 귀환 — 출진 sendSpec의 35%만 복귀(나머지 소실 · 정예와 같은 35%)
     const specReturn = Math.floor(sendSpec * 0.35);
-    from.elite += eliteReturn;
+    from.eliteMain = eliteMainOf(from) + eliteReturnM; from.eliteSec = eliteSecOf(from) + eliteReturnS;
     from.troops += normalReturn;
     from.special = (from.special || 0) + specReturn;
     addLog(isRaid
@@ -9739,7 +9924,7 @@ function resolveCivilWar(method) {
   state.civilWarFollowupTurn = state.turn + 10 + Math.floor(Math.random() * 6);
   if (gn && gn.owner !== state.player) gn.owner = state.player;
   if (method === 'appease') {
-    const rebelTotal = gn ? gn.troops + gn.elite : 0;
+    const rebelTotal = gn ? gn.troops + eliteTotalOf(gn) : 0;
     const defect = Math.floor(rebelTotal * 0.5);
     if (gn && defect > 0) gn.troops += defect;
     state.civilWarStatus = state.turn <= 6 ? 'resolved_fast' : (state.turn <= 16 ? 'resolved_normal' : 'resolved_slow');
@@ -9749,7 +9934,7 @@ function resolveCivilWar(method) {
   } else if (state.turn <= 6) {
     state.civilWarStatus = 'resolved_fast';
     state.gold += 110;
-    if (gn) gn.elite = Math.min(30, gn.elite + 15);
+    if (gn) setNodeElite(gn, Math.min(30, eliteTotalOf(gn) + 15), 0);
     addLog(`[🎉 6턴 조기 종식!] 평양 천도 내전을 빠르게 수습해 금 +110 · 정예 +${fmtTroops(15)} · 나제동맹 지연 효과(10턴 발효)를 얻었습니다!`, 'hangang');
     state.najeAllianceStartTurn = Math.max(state.najeAllianceStartTurn || 7, 10);
   } else if (state.turn <= 16) {
@@ -9771,7 +9956,7 @@ window.openCivilWarModal = function() {
   const gn = state.nodes.find(n => n.id === 'gungnae');
   const ms = state.marriageSteps || { rite: false, marriageWait: -1, marriageDone: false, byoldo: false };
   const adjNodes = getAdjacent('gungnae').map(e => state.nodes.find(n => n.id === e.id)).filter(n => n && n.owner === state.player);
-  const adjPower = adjNodes.reduce((s, n) => s + n.troops + n.elite, 0);
+  const adjPower = adjNodes.reduce((s, n) => s + n.troops + eliteTotalOf(n), 0);
   // 9차 보강: 내전 선택지에서 '어느 성들의 병력이 합산되는지'를 한눈에 보이게 한다 (v8.8: 국내성 인접 3곳 = 오골성·요동성·졸본성 — 중 아군 땅)
   const adjNames = adjNodes.map(n => n.name).join('·') || '없음';
   const BYOLDO_REQUIRED = 440;   // v8.8: 국내성 인접 아군 거점이 현도성·평양성 제외 후 3곳(요동·졸본·오골, 시작 합산 394) → v8.7 시작 합산 407+43과 같은 여유를 두도록 450→440(표시 2,200명)
@@ -9787,7 +9972,7 @@ window.openCivilWarModal = function() {
         state.gold -= 45;
         let rem = 45;
         for (const an of adjNodes) { const take = Math.min(rem, Math.max(0, an.troops - 15)); an.troops -= take; rem -= take; }
-        if (gn) { gn.troops = Math.max(20, gn.troops - 60); gn.elite = Math.max(0, gn.elite - 10); }
+        if (gn) { gn.troops = Math.max(20, gn.troops - 60); subtractElite(gn, 10); }
         addLog(`[강경 진압] 국내성 반란군에 대타격(-${fmtTroops(60)})! 이제 마무리 공략이 가능합니다.`, 'hangang');
       }
     },
@@ -9858,9 +10043,10 @@ window.openCivilWarModal = function() {
         if (adjPower < BYOLDO_REQUIRED) { addLog(`국내성 인접 아군 병력이 ${fmtTroops(BYOLDO_REQUIRED)} 이상이어야 합니다 (현재 ${fmtTroops(adjPower)}).`, 'bad'); return; }
         ms.byoldo = true; state.marriageSteps = ms;
         if (gn) {
-          const capElite = Math.min(30, gn.elite + 10);
-          const extraNormal = Math.max(0, gn.elite + 10 - 30);
-          gn.elite = capElite;
+          const totE0 = eliteTotalOf(gn);
+          const capElite = Math.min(30, totE0 + 10);
+          const extraNormal = Math.max(0, totE0 + 10 - 30);
+          setNodeElite(gn, capElite, 0);
           gn.troops += extraNormal;
         }
         resolveCivilWar('marriage');
@@ -9872,7 +10058,7 @@ window.openCivilWarModal = function() {
   // 8차 핫픽스: '내전 수습' 버튼으로 연 모달에서도 아무것도 정하지 않고 닫을 수 있게 취소 버튼 추가
   opts.push({ label: '❌ 취소 (나중에 수습)', desc: '아무것도 정하지 않고 닫습니다 (금·AP·병력 소모 없음).', apply: () => {} });
   showPoliticalEvent('🔥 평양 천도 내전 수습 [가상역사]',
-    `국내성 구귀족 반란군(병력 ${gn ? fmtTroops(gn.troops + gn.elite) : 0})을 어떻게 수습하시겠습니까? (6턴 안 조기 종식)`, opts, { modal: true });
+    `국내성 구귀족 반란군(병력 ${gn ? fmtTroops(gn.troops + eliteTotalOf(gn)) : 0})을 어떻게 수습하시겠습니까? (6턴 안 조기 종식)`, opts, { modal: true });
 };
 
 // ==== 19차 패치 (v8.9): AI 지능 향상 상수 ====
@@ -9984,7 +10170,7 @@ function endTurn() {
   const waOwned = state.nodes.filter(n => n.owner === state.player && n.region === 'wa').length;
   const waTrade = Math.round(waOwned * 30 * projTradeMult);
   const totalNormal = myNodes.reduce((s, n) => s + n.troops, 0);
-  const totalEliteSpec = myNodes.reduce((s, n) => s + n.elite + (n.special || 0), 0);
+  const totalEliteSpec = myNodes.reduce((s, n) => s + eliteTotalOf(n) + (n.special || 0), 0);
   const excess = Math.max(0, myNodes.length - 10);
   const empireMult = excess > 0 ? 1.4 : 1.0;
   const baseAdminFee = excess * 12;
@@ -10017,12 +10203,13 @@ function endTurn() {
   // v8.15: 수도 상실 페널티 — 3턴간 전체 세수 -12% (수복 시 즉시 해제, 무한 중첩 없이 갱신)
   ensureCapitalState(state);
   const capTaxMultNow = capitalTaxMult(state.player, state.turn);
-  const grossIncomeBase = Math.round(income * pf.incomeMult * seaTradeMult * ssn.ecoMult * ecoPenalty * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * 25 * dipGoldMult) + tamnaTrade + waTrade + projGold;
+  const grossIncomeBase = Math.round(income * pf.incomeMult * scenarioIncomeMult(state.player) * seaTradeMult * ssn.ecoMult * ecoPenalty * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * 25 * dipGoldMult) + tamnaTrade + waTrade + projGold;
   const grossIncome = capTaxMultNow < 1 ? Math.round(grossIncomeBase * capTaxMultNow) : grossIncomeBase;
   const adminCut = baseAdminFee + Math.round(grossIncome * ecoTaxRate);
   // 6차 패치: 광개토 편(5c_early) 고구려 초반 세수 +30금 — 턴 종료 기준 1~5턴 한정(후반 스노우볼 없음)
   const earlyGoguBonus = earlyGoguryeoBonusFor(state.turn - 1, state.player);
-  income = Math.max(0, grossIncome - adminCut) + earlyGoguBonus;
+  const earlyBaekjeBonus = earlyBaekje6cBonusFor(state.turn - 1, state.player);   // v9.8n: 6c 백제 초반 +20금 (1~5턴)
+  income = Math.max(0, grossIncome - adminCut) + earlyGoguBonus + earlyBaekjeBonus;
   const netGold = income - upkeep;
   state.gold = Math.max(0, state.gold + netGold);
   addLog(`${ssn.name} 세수 +${income}${adminCut > 0 ? `(행정비 -${adminCut})` : ''} · 군량비 -${upkeep}${empireMult > 1 ? '(×1.4)' : ''}${excessUpkeep > 0 ? `(인구 초과 유지비 -${excessUpkeep} 포함)` : ''} (순수익 ${netGold >= 0 ? '+' : ''}${netGold} 금)`, '');
@@ -10031,6 +10218,7 @@ function endTurn() {
     addLog(`[👑 수도 상실] 수도 없는 동안 세수 -${Math.round((1 - CAPITAL_LOSS_TAX_MULT) * 100)}% 적용 (남은 ${clNow ? clNow.turnsLeft : 0}턴 · 수도 수복 시 즉시 해제)`, 'bad');
   }
   if (earlyGoguBonus > 0) addLog(`[🌱 광개토 편 초반 지원] 고구려 초반 군비 +${earlyGoguBonus}금 (1~${EARLY_GOGU_TURNS}턴 한정)`, 'good');
+  if (earlyBaekjeBonus > 0) addLog(`[🌱 6세기 백제 초반 지원] 백제 초반 군비 +${earlyBaekjeBonus}금 (1~${EARLY_BAEKJE6C_TURNS}턴 한정)`, 'good');
   if (waOwned === 2) addLog('[해상제국 위업] 왜(倭) 전역을 장악해 막대한 해상 교역 수익(+60금)을 거둡니다!', 'hangang');
 
   if ((state.southDebuffTurns || 0) > 0) state.southDebuffTurns -= 1;
@@ -10052,7 +10240,7 @@ function endTurn() {
     }
     if (state.civilWarSiege && gn && gn.owner === 'rebel') {
       gn.troops = Math.max(15, gn.troops - 22);
-      addLog(`[장기 고립 포위] 국내성 반란군 보급 고갈로 병력 -${fmtTroops(22)} (남은 ${fmtTroops(gn.troops + gn.elite)})`, '');
+      addLog(`[장기 고립 포위] 국내성 반란군 보급 고갈로 병력 -${fmtTroops(22)} (남은 ${fmtTroops(gn.troops + eliteTotalOf(gn))})`, '');
     }
     if (state.turn === 7 && gn && gn.owner === 'rebel') {
       const ms = state.marriageSteps || {};
@@ -10126,7 +10314,7 @@ function endTurn() {
         { label: `신진 세력 등용 (금 50 → 수도 정예 +${fmtTroops(15)})`, desc: '평양 중심 관료 체제를 강화합니다.', apply: () => {
           state.gold = Math.max(0, state.gold - 50);
           const py = state.nodes.find(x => x.id === 'pyongyang' && x.owner === state.player);
-          if (py) py.elite += 15;
+          if (py) addEliteMain(py, 15);
           addLog(`[정국 정비] 평양 신진 세력 등용으로 정예 +${fmtTroops(15)} 확보!`, 'good');
         }},
         { label: '지방 자치 인정 (금 +60)', desc: '지방 호족의 조세를 일부 거둬 국고를 채웁니다.', apply: () => {
@@ -10146,7 +10334,7 @@ function endTurn() {
       if (state.scenarioId === '5c' && state.player === 'goguryeo' && trig.targetId === 'gungnae') {
         if (captured || state.civilWarStatus === 'resolved_fast') {
           state.gold += 80;
-          if (home) home.elite += 15;
+          if (home) addEliteMain(home, 15);
           addLog(`[퀘스트: ${trig.title}] 내전 조기 평정 완료! 남진 준비 보너스 (금 +80 · 정예 +${fmtTroops(15)})`, 'hangang');
         } else {
           state.nodes.filter(n => n.owner === 'baekje' || n.owner === 'silla').forEach(sn => { sn.troops += 25; raiseDef(sn, 8); });
@@ -10162,11 +10350,11 @@ function endTurn() {
             apply: () => {
               if (captured) {
                 state.gold += 120;
-                if (tNode) tNode.elite += 20;
+                if (tNode) addEliteMain(tNode, 20);
                 addLog(`[퀘스트 대성공!] ${trig.title} 달성으로 금 +120 · 정예 +${fmtTroops(20)} 획득!`, 'hangang');
               } else {
                 state.gold = Math.max(0, state.gold - 30);
-                if (home) home.elite += 10;
+                if (home) addEliteMain(home, 10);
                 addLog(`[퀘스트 재정비] ${trig.title} 미달성, 금 30으로 정예 +${fmtTroops(10)} 보강`, '');
               }
             }
@@ -10182,7 +10370,7 @@ function endTurn() {
           apply: () => {
             if (state.gold >= 40) {
               state.gold -= 40;
-              if (home) { home.elite += 20; home.troops += 20; }
+              if (home) { addEliteMain(home, 20); home.troops += 20; }
               addLog(`[역사 결단] ${trig.title} — 적극 투자로 정예 +${fmtTroops(20)} · 병력 +${fmtTroops(20)}!`, 'hangang');
             } else {
               if (home) home.troops += 15;
@@ -10207,7 +10395,7 @@ function endTurn() {
         showPoliticalEvent(`🏛️ 챌린지 이벤트: ${trig.title}`, pack.desc, pack.choices, { priority: 'quest' });
       }
     } else {
-      const prepared = tNode && tNode.owner === state.player && (tNode.troops + tNode.elite >= 120 || tNode.defBonus >= 25);
+      const prepared = tNode && tNode.owner === state.player && (tNode.troops + eliteTotalOf(tNode) >= 120 || tNode.defBonus >= 25);
       showPoliticalEvent(`🛡️ 퀘스트: ${trig.title}`,
         prepared ? `예고된 위기에 대비가 되어 있습니다! (${tNode.name} 방비 충분)` : `예고된 대위기가 닥쳤습니다! 대응을 선택하세요.`, [
         {
@@ -10216,7 +10404,7 @@ function endTurn() {
           apply: () => {
             if (prepared) {
               state.gold += 95;
-              if (tNode) tNode.elite += 20;
+              if (tNode) addEliteMain(tNode, 20);
               addLog(`[퀘스트 대승!] ${trig.title} 대비 성공으로 금 +95, 정예 +${fmtTroops(20)} 획득!`, 'hangang');
             } else {
               state.gold = Math.max(0, state.gold - 30);
@@ -10239,7 +10427,7 @@ function endTurn() {
 
   if (tamnaNode && tamnaNode.owner === state.player) {
     const tr = Math.min(5, cityPopRoom(tamnaNode));
-    if (tr > 0) { tamnaNode.elite += tr; addLog(`[탐라국 영토] 탐라 수군·목마장 보급으로 정예 +${fmtTroops(tr)} 충원`, 'good'); }
+    if (tr > 0) { addEliteMain(tamnaNode, tr); addLog(`[탐라국 영토] 탐라 수군·목마장 보급으로 정예 +${fmtTroops(tr)} 충원`, 'good'); }
   }
 
   if (playerHasHg) {
@@ -10278,9 +10466,9 @@ function endTurn() {
       addLog(`[유목민 매복] ${n.name} 잔여 저항 ${n.nomadResistTurns}턴 (병력 -${fmtTroops(12)} · 세수 0)`, 'bad');
     }
     const instHere = hasInst || taehakPromoIds.indexOf(n.id) >= 0;   // v9.6.10: 태학은 선정된 2곳만 기관 승격
-    if ((n.general || n.deputy || instHere) && n.troops > 25 && n.elite < Math.floor(n.troops * 0.65)) {   // v9.6: 부장만 남은 성도 장수 주둔으로 훈련 승격
+    if ((n.general || n.deputy || instHere) && n.troops > 25 && eliteTotalOf(n) < Math.floor(n.troops * 0.65)) {   // v9.6: 부장만 남은 성도 장수 주둔으로 훈련 승격
       n.troops -= 3;
-      n.elite += 3;
+      addEliteMain(n, 3);
       if (!hasInst && taehakPromoIds.indexOf(n.id) >= 0) taehakPromoted.push(n.name);
     }
   });
@@ -10354,7 +10542,7 @@ function endTurn() {
       resetProjAccKey(doneId);   // v8.3 ⑨: 완료되면 ✓ 한 줄로 접힌다
       if (doneId === 'chiljido') {   // v8.4 건설 대업: 칠지도 주조 — 완공 시 수도 정예 +75(내부 +15)
         const home = (typeof playerCapitalNode === 'function' ? playerCapitalNode() : null) || state.nodes.find(n => n.owner === state.player);
-        if (home) home.elite += 15;
+        if (home) addEliteMain(home, 15);
       }
       const effTxt = doneDef && doneDef.effect ? ` — ${doneDef.effect}` : '';
       if (doneIsBuild) addLog(`[🏛️ 국가 대업 완성!] 「${doneName}」 건설 완수${effTxt} (건설 대업 ${state.completedBuilds.length}/${BUILD_PROJECT_MAX})`, 'hangang');
@@ -10364,7 +10552,7 @@ function endTurn() {
   // v8.4 건설 대업: 첨성대·국학 건립 · v9.8b 6세기 대업 능사·불교 중흥 — 매 턴 수도 정예 +25(내부 +5)
   if (hasProj('cheomseongdae') || hasProj('baek6c_neungsa_buddhism')) {
     const capNode = (typeof playerCapitalNode === 'function' ? playerCapitalNode() : null) || state.nodes.find(n => n.owner === state.player);
-    if (capNode) capNode.elite += 5;
+    if (capNode) addEliteMain(capNode, 5);
   }
 
   // ==== 21차 패치 (v8.11): 2차 반패권 연합 조건 개편 ====
@@ -10504,9 +10692,9 @@ function endTurn() {
     if (typeof state.aiGold[ai] !== 'number' || isNaN(state.aiGold[ai])) state.aiGold[ai] = 0;
     const aiIncomeBase = aiNodes.reduce((s, n) => s + nodeEffectiveIncome(n), 0);   // v9.8g: 내정 특성 반영 (AI는 장수 없음 — 같은 함수)
     const aiCapTaxMult = capitalTaxMult(ai, state.turn);   // v8.15: AI 수도 상실 페널티 — 3턴간 세수 -12%
-    const aiIncome = Math.round(aiIncomeBase * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용
+    const aiIncome = Math.round(aiIncomeBase * scenarioIncomeMult(ai) * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용 · v9.8n: 6c 고구려 세수 -5%
     // 6차 패치: 광개토 편 고구려 초반 세수 +30금(1~5턴 한정) + 국고 상한(초과분 소멸 — 무한 누적 방지)
-    const aiEarlyBonus = earlyGoguryeoBonusFor(state.turn - 1, ai);   // v9.7h: 신라 AI 초반 +20금 보정 제거(고구려 +30만 유지)
+    const aiEarlyBonus = earlyGoguryeoBonusFor(state.turn - 1, ai) + earlyBaekje6cBonusFor(state.turn - 1, ai);   // v9.7h: 신라 AI 초반 +20금 보정 제거(고구려 +30만 유지) · v9.8n: 6c 백제 AI 초반 +20금
     // v8.0: AI 거점에도 플레이어와 같은 인구 상한 초과 유지비 적용 (초과분 20당 금 2)
     const aiExcessUpkeep = aiNodes.reduce((s, n) => s + cityExcessUpkeep(n), 0);
     const aiUpkeep = aiNodes.length * AI_UPKEEP_PER_CASTLE + aiExcessUpkeep;
@@ -10522,7 +10710,7 @@ function endTurn() {
         const addN = Math.min(autoReinf, room);
         n.troops += addN;
         const rem = room - addN;
-        if (rem > 0) n.elite += Math.min(eliteGain, rem, Math.max(0, maxE - n.elite));
+        if (rem > 0) addEliteMain(n, Math.min(eliteGain, rem, Math.max(0, maxE - (eliteMainOf(n) + eliteSecOf(n)))));   // v9.8n: 자동 승격은 주력 정예
       }
       if (Math.random() < base.def * 0.22) raiseDef(n, 2, DEF_CAP_AI);
     });
@@ -10563,11 +10751,12 @@ function endTurn() {
     // 10차 패치: AI mil_2 A 모병 개혁 → 징병 비용 -5 (최소 20금 유지)
     const aiLevyDisc = hasPolicy(ai, 'mil_2', 'A') ? 5 : 0;
     const levyCostWithPol = (c) => Math.max(20, c - aiLevyDisc);
+    // v9.8n: AI 징병도 주력·보조 정예를 60:40(상수에 반영)으로 분리 지급 — 새 정예 생산량에 맞춘 분리 상수
     const levyPlan = isNeutralCap
-      ? { cost: levyCostWithPol(AI_NEUTRAL_LEVY_COST), troops: AI_NEUTRAL_LEVY_TROOPS, elite: AI_NEUTRAL_LEVY_ELITE }
+      ? { cost: levyCostWithPol(AI_NEUTRAL_LEVY_COST), troops: AI_NEUTRAL_LEVY_TROOPS, eliteMain: AI_NEUTRAL_LEVY_ELITE_MAIN, eliteSec: AI_NEUTRAL_LEVY_ELITE_SEC }
       : (focusMode
-        ? { cost: levyCostWithPol(AI_FOCUS_LEVY_COST), troops: AI_FOCUS_LEVY_TROOPS, elite: AI_FOCUS_LEVY_ELITE }
-        : { cost: levyCostWithPol(AI_LEVY_COST), troops: AI_LEVY_TROOPS, elite: AI_LEVY_ELITE });
+        ? { cost: levyCostWithPol(AI_FOCUS_LEVY_COST), troops: AI_FOCUS_LEVY_TROOPS, eliteMain: AI_FOCUS_LEVY_ELITE_MAIN, eliteSec: AI_FOCUS_LEVY_ELITE_SEC }
+        : { cost: levyCostWithPol(AI_LEVY_COST), troops: AI_LEVY_TROOPS, eliteMain: AI_LEVY_ELITE_MAIN, eliteSec: AI_LEVY_ELITE_SEC });
     let aiAp = aiApFor(ai, diff.id);
     const aiApStart = aiAp;
     const aiLevied = new Set();      // 같은 성 턴당 1회 징병 제한
@@ -10649,13 +10838,14 @@ function endTurn() {
       }
     };
     // v8.9: AI 전투 추정·결산 — 고유 정예·장수 특성·공성 병기·수성(조의선인/서당) 보정을 플레이어 공식과 같이 반영
-    const aiAtkEstRaw = (strong, n, seaEdge, sendN, sendE, sea2) => {
+    // v9.8n: AI 도 주력(eliteMain)·보조(eliteSec) 정예를 분리 보유 — 공격 추정도 두 수량을 따로 반영 (기존 1.5 계수 유지)
+    const aiAtkEstRaw = (strong, n, seaEdge, sendN, sendEMain, sendESec, sea2) => {
       const counter = attackCounterMult(strong, n, {}, {});
       // v9.8h: AI 해로 공격도 플레이어와 같은 수군 구조 — 국가 수군 보정(백제 +25% 등) × 해로 상륙 상쇄 배율 (sea2 = 장거리 2해로)
       const navalMult = seaEdge ? navalAttackMult(ai, true, !!sea2) : 1;
-      return (sendN + sendE * 1.5 * uniqueAtkEliteMult(ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5%
+      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5%
     };
-    const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(strong.elite * 0.72), sea2);
+    const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2);
     const aiDefEst = (n, strong, sea2) => {
       const najeF = getNajeDefense(n, ai);
       const navalDefAdd = navalDefensePct(n.owner, !!sea2);   // v9.8h: 장거리 해로 상륙 방어 (수비측 수군 레벨 × 3 · 상한 15)
@@ -10664,7 +10854,8 @@ function endTurn() {
       const effT = Math.max(0, n.troops - gfx.troopCut);
       const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-      return (effT + (najeF ? najeF.reinforce : 0) + n.elite * uniqueDefEliteMult(n.owner) * AI_DEF_ELITE_SCALE + (n.special || 0) * nodeSpecialDefMult(n)) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * (1 + navalDefAdd / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
+      const eliteDefEst = eliteMainOf(n) * uniqueDefEliteMult(n.owner) * AI_DEF_ELITE_SCALE + eliteSecOf(n) * ELITE_SEC_DEF_BASE * AI_DEF_ELITE_SCALE;   // v9.8n: 주력·보조 분리 반영
+      return (effT + (najeF ? najeF.reinforce : 0) + eliteDefEst + (n.special || 0) * nodeSpecialDefMult(n)) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * (1 + navalDefAdd / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
     };
     // v8.14 (24차 패치): 합동 소모전(선빵)·전선 재배치 판단 도우미
     //   aiCanBreakAny — 이 성이 지금 인접 적 중 한 곳이라도 1타 승산(0.88)으로 뚫을 수 있는지 (재배치 '막힌 성' 판정)
@@ -10697,7 +10888,7 @@ function endTurn() {
       let best = null;
       for (const p of aiFronts) {
         if (p.id === strong.id || aiAttacked.has(p.id) || aiHop1Blocked.has(p.id)) continue;
-        if (p.troops + p.elite < 65) continue;
+        if (p.troops + eliteTotalOf(p) < 65) continue;
         const pe = getAdjacent(p.id).find(x => x.id === target.id);
         if (!pe) continue;
         const atk2 = aiAtkEst(p, target, !!pe.sea);
@@ -10725,15 +10916,17 @@ function endTurn() {
     let aiWeakFoe = null;
     if (aiMultiFront) {
       let bestW = Infinity;
-      aiFoeSet.forEach(f => { const tot = state.nodes.filter(n => n.owner === f).reduce((s, n) => s + n.troops + n.elite, 0); if (tot < bestW) { bestW = tot; aiWeakFoe = f; } });
+      aiFoeSet.forEach(f => { const tot = state.nodes.filter(n => n.owner === f).reduce((s, n) => s + n.troops + eliteTotalOf(n), 0); if (tot < bestW) { bestW = tot; aiWeakFoe = f; } });
     }
     // v8.9: AI 공격 1회 결산 (공성 병기 포석·고유 정예·수성·장수 특성 반영, 패배 시 병기 소실)
     // v9.4 (30차 패치): marchMult · apCost · isMarch 지원 추가 — AI 강행군(2칸 원정)은 marchMult 0.82 · apCost 2 · isMarch true로 호출한다
     const aiAttackFrom = (strong, t, aiSeaEdge, marchMult = 1.0, apCost = 1, isMarch = false, isRaid = false, sea2 = false) => {
       const sendN = Math.floor(strong.troops * 0.72);
-      const sendE = Math.floor(strong.elite * 0.72);
+      const sendEM = Math.floor(eliteMainOf(strong) * 0.72), sendES = Math.floor(eliteSecOf(strong) * 0.72);   // v9.8n: 주력·보조 정예 분리 출진
+      const sendE = sendEM + sendES;
       strong.troops -= sendN;
-      strong.elite -= sendE;
+      strong.eliteMain = Math.max(0, eliteMainOf(strong) - sendEM);
+      strong.eliteSec = Math.max(0, eliteSecOf(strong) - sendES);
       const najeD = getNajeDefense(t, ai);
       if (najeD) {
         state.najeAllianceCount = (state.najeAllianceCount || 0) + 1;
@@ -10746,7 +10939,7 @@ function endTurn() {
         addLog(`[공성 병기] ${aiName} ${strong.name}의 ${nodeSiegeGear(strong).name} 포석 — ${t.name} 수비 병력 -${fmtTroops(beforeG - t.troops)}명`, '');
       }
       if (gFx.label) addLog(`[공성 병기] ${aiName} ${strong.name} ${gFx.label}`, '');
-      const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendE, sea2) * marchMult;   // v9.4: 강행군 보급 감쇠(×0.82) · v9.8h: sea2 장거리 해로
+      const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendEM, sendES, sea2) * marchMult;   // v9.4: 강행군 보급 감쇠(×0.82) · v9.8h: sea2 장거리 해로
       const defP = aiDefEst(t, strong, sea2);
       const wasMine = t.owner === state.player;
       if (sea2) addLog(`[⛵ 장거리 해로] ${aiName} ${strong.name} → ${t.name} 2해로 장거리 상륙 · AP ${apCost} · 수군 Lv.${factionNavalLevel(ai)} · 상륙 페널티 -${navalLandingInfo(ai, true).net}%${navalDefensePct(t.owner, true) > 0 ? ` · 적 해상 방어 +${navalDefensePct(t.owner, true)}%` : ''}`, wasMine ? 'bad' : '');
@@ -10762,7 +10955,7 @@ function endTurn() {
         const beforeRaidT = t.troops;
         t.troops = Math.max(10, Math.round(t.troops - atkP * 0.35 * polDefLossMult(t.owner) * uniqueDefLossMult(t.owner) * generalTraitDefLossMult(t)));
         strong.troops += Math.round(sendN * RAID_RETURN_MULT);
-        strong.elite += Math.round(sendE * RAID_RETURN_MULT);
+        addEliteMain(strong, Math.round(sendEM * RAID_RETURN_MULT)); addEliteSec(strong, Math.round(sendES * RAID_RETURN_MULT));
         addPolicyStat(ai, 'wins');   // 전투 승리만 — 점령(captures)·점령 보상 없음
         setRaidCooldown(t.id);
         const raidDmgT = beforeRaidT - t.troops;
@@ -10786,7 +10979,8 @@ function endTurn() {
         t.owner = ai;
         t.abandoned = false; delete t.abandonedTurn;
         t.troops = Math.max(20, Math.round(sendN * 0.72));
-        t.elite = Math.max(5, Math.round(sendE * 0.75));
+        t.eliteMain = Math.round(sendEM * 0.75); t.eliteSec = Math.round(sendES * 0.75);   // v9.8n: 주력·보조 각각 75% 진입
+        if (t.eliteMain + t.eliteSec < 5) t.eliteMain += 5 - (t.eliteMain + t.eliteSec);
         t.special = 0;   // 22차 패치(v8.12): AI는 특수병을 쓰지 않는다 — 함락된 거점에 남던 수비측 특수병을 정리(이전에는 그대로 남아 AI 방어 1.6배에 쓰임)
         // v9.6: 성 함락 — 성 안에 있던 주장·부장을 각각 따로 기존 함락 처리(소실)
         const fallenMine = { general: t.general || null, deputy: t.deputy || null };
@@ -10819,10 +11013,10 @@ function endTurn() {
         const fortCut = t.fortified ? FORTIFY_REPEL_CUT : 1.0;
         t.troops = Math.max(10, Math.round(t.troops - atkP * 0.35 * fortCut * polDefLossMult(t.owner) * uniqueDefLossMult(t.owner) * generalTraitDefLossMult(t)));   // 10차 패치: 수성 교리 — 방어 시 손실 -12% · v8.9 고유 정예·장수 특성
         strong.troops += Math.round(sendN * 0.40);
-        strong.elite += Math.round(sendE * 0.40);
+        addEliteMain(strong, Math.round(sendEM * 0.40)); addEliteSec(strong, Math.round(sendES * 0.40));
         addPolicyStat(t.owner, 'defends');   // 10차 패치: 방어 격퇴 카운터
-        const repGain = uniqueRepelEliteGain(t.owner);   // v8.9 신라 서당 — 방어 격퇴 시 정예 +3
-        if (repGain > 0) t.elite += repGain;
+        const repGain = uniqueRepelEliteGain(t.owner);   // v8.9 신라 서당 — 방어 격퇴 시 정예 +3 (v9.8n: 보조 정예)
+        if (repGain > 0) addEliteSec(t, repGain);
         if (strong.siegeGear) {   // v8.9 AI 공성 병기: 공격 패배 시 소실
           const lostG = nodeSiegeGear(strong);
           strong.siegeGear = null;
@@ -10848,7 +11042,7 @@ function endTurn() {
     const aiThreatOf = (n) => getAdjacent(n.id).reduce((mx, e) => {
       const nb = state.nodes.find(x => x.id === e.id);
       if (!nb || nb.owner === ai) return mx;
-      const t = (nb.troops + nb.elite * 1.4) * FACTIONS[nb.owner].attackBonus * 0.72 * capitalAtkMult(nb.owner);   // v8.15: 상실 페널티 중이면 -5%
+      const t = (nb.troops + eliteThreatPower(nb, 1.4)) * FACTIONS[nb.owner].attackBonus * 0.72 * capitalAtkMult(nb.owner);   // v8.15: 상실 페널티 중이면 -5%
       return Math.max(mx, t);
     }, 0);
     // ==== v8.15: AI 수도 위험 판정·보강 도우미 ====
@@ -10868,7 +11062,7 @@ function endTurn() {
         if (majorOnly && nb.owner !== state.player && AI_STRATEGIC_MAJOR_FOES.indexOf(nb.owner) < 0) return;
         if (hasTruce && nb.owner === state.player) return;
         if (pactWith(nb.owner)) return;
-        const t = (nb.troops + nb.elite * 1.4) * FACTIONS[nb.owner].attackBonus * 0.72 * capitalAtkMult(nb.owner);
+        const t = (nb.troops + eliteThreatPower(nb, 1.4)) * FACTIONS[nb.owner].attackBonus * 0.72 * capitalAtkMult(nb.owner);
         if (t > threat) { worst = nb; threat = t; }
       });
       if (!worst || threat <= 0) return null;
@@ -11011,7 +11205,7 @@ function endTurn() {
         const capOwner = aiCapNode.owner;
         const capCanAttack = !(hasTruce && capOwner === state.player) && !pactWith(capOwner) &&
           !(state.yeojeAllianceTurns > 0 && (ai === 'goguryeo' || ai === 'baekje') && capOwner === 'silla');
-        const capAdjFronts = aiFronts.filter(n => getAdjacent(n.id).some(e => e.id === aiCapNode.id) && n.troops + n.elite >= 65);
+        const capAdjFronts = aiFronts.filter(n => getAdjacent(n.id).some(e => e.id === aiCapNode.id) && n.troops + eliteTotalOf(n) >= 65);
         if (capCanAttack && capAdjFronts.length) {
           const moved2 = aiPullTroopsFor(capAdjFronts, AI_CAPITAL_RECAPTURE_GATHER, 2, AI_CAPITAL_RECAPTURE_GATHER);
           if (moved2 > 0) addLog(`[👑 수도 수복 집결] ${josa(aiName, '이/가')} ${aiCapNode.name} 수복을 위해 인접 전선에 병력 +${fmtTroops(moved2)} 집결`, '');
@@ -11049,7 +11243,7 @@ function endTurn() {
           if (!isMajorFoeS(nb.owner)) return;
           if (hasTruce && nb.owner === state.player) return;
           if (pactWith(nb.owner)) return;
-          const t = (nb.troops + nb.elite * 1.4) * FACTIONS[nb.owner].attackBonus * AI_EXPEDITION_ATTACK_POTENTIAL * capitalAtkMult(nb.owner);
+          const t = (nb.troops + eliteThreatPower(nb, 1.4)) * FACTIONS[nb.owner].attackBonus * AI_EXPEDITION_ATTACK_POTENTIAL * capitalAtkMult(nb.owner);
           if (t > threat) { worst = nb; threat = t; }
         });
         if (!worst || threat <= 0) return null;
@@ -11157,9 +11351,9 @@ function endTurn() {
       }).map(id => state.nodes.find(x => x.id === id));
       aiLostStrategicSet = new Set(lostStrats.map(n => n.id));
       let recapDoneS = 0;
-      for (const lostN of lostStrats.slice().sort((a, b) => (a.troops + a.elite) - (b.troops + b.elite))) {
+      for (const lostN of lostStrats.slice().sort((a, b) => (a.troops + eliteTotalOf(a)) - (b.troops + eliteTotalOf(b)))) {
         if (recapDoneS >= AI_STRATEGIC_RECAPTURE_MAX_PER_TURN) break;
-        const adjFrontsS = aiFronts.filter(n => getAdjacent(n.id).some(e => e.id === lostN.id) && n.troops + n.elite >= 65);
+        const adjFrontsS = aiFronts.filter(n => getAdjacent(n.id).some(e => e.id === lostN.id) && n.troops + eliteTotalOf(n) >= 65);
         if (!adjFrontsS.length) continue;
         const movedR = aiPullTroopsFor(adjFrontsS, AI_STRATEGIC_RECAPTURE_GATHER, 2, AI_STRATEGIC_RECAPTURE_GATHER);
         if (movedR > 0) {
@@ -11184,10 +11378,12 @@ function endTurn() {
         const capRoom = cityPopRoom(aiCapNode);
         const capAddN = Math.min(levyPlan.troops, capRoom, aiCapNeed);
         if (capAddN >= AI_CAPITAL_LEVY_MIN_NEED) {
-          const capAddE = Math.min(levyPlan.elite, Math.max(0, capRoom - capAddN), Math.max(0, maxE - aiCapNode.elite));
+          const capEliteRoom = Math.max(0, maxE - (eliteMainOf(aiCapNode) + eliteSecOf(aiCapNode)));
+          const capAddEM = Math.min(levyPlan.eliteMain, Math.max(0, capRoom - capAddN), capEliteRoom);
+          const capAddES = Math.min(levyPlan.eliteSec, Math.max(0, capRoom - capAddN - capAddEM), Math.max(0, capEliteRoom - capAddEM));
           state.aiGold[ai] -= levyPlan.cost;
           aiCapNode.troops += capAddN;
-          aiCapNode.elite += capAddE;
+          addEliteMain(aiCapNode, capAddEM); addEliteSec(aiCapNode, capAddES);
           aiLevied.add(aiCapNode.id);
           aiCapNeed = Math.max(0, aiCapNeed - capAddN);
           aiAp -= 1;
@@ -11207,10 +11403,12 @@ function endTurn() {
         if (levyCand) {
           const room = cityPopRoom(levyCand);
           const addN = Math.min(levyPlan.troops, room);
-          const addE = Math.min(levyPlan.elite, room - addN, Math.max(0, maxE - levyCand.elite));
+          const levyEliteRoom = Math.max(0, maxE - (eliteMainOf(levyCand) + eliteSecOf(levyCand)));
+          const addEM = Math.min(levyPlan.eliteMain, Math.max(0, room - addN), levyEliteRoom);
+          const addES = Math.min(levyPlan.eliteSec, Math.max(0, room - addN - addEM), Math.max(0, levyEliteRoom - addEM));
           state.aiGold[ai] -= levyPlan.cost;
           levyCand.troops += addN;
-          levyCand.elite += addE;
+          addEliteMain(levyCand, addEM); addEliteSec(levyCand, addES);
           aiLevied.add(levyCand.id);
           aiAp -= 1;
           acted = true;
@@ -11228,7 +11426,7 @@ function endTurn() {
           const exclId = aiFocusTarget.attackerId;
           let bestH = null;
           aiFronts.forEach(n => {
-            if (n.id === exclId || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + n.elite < 65) return;
+            if (n.id === exclId || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + eliteTotalOf(n) < 65) return;
             const edge = getAdjacent(n.id).find(e => e.id === ft.id);
             if (!edge) return;
             const ratio = aiAtkEst(n, ft, !!edge.sea) / Math.max(1, aiDefEst(ft, n));
@@ -11246,7 +11444,7 @@ function endTurn() {
               aiFocusTarget.attackerId = bestH.n.id;
               let more = null;
               if (aiFocusTarget.count < aiFocusMax) {
-                more = aiFronts.find(n => n.id !== bestH.n.id && !aiAttacked.has(n.id) && !aiHop1Blocked.has(n.id) && n.troops + n.elite >= 65 && (() => { const e = getAdjacent(n.id).find(x => x.id === ft.id); return e && aiAtkEst(n, ft, !!e.sea) >= aiDefEst(ft, n) * AI_FOCUS_FOLLOWUP_RATIO; })());
+                more = aiFronts.find(n => n.id !== bestH.n.id && !aiAttacked.has(n.id) && !aiHop1Blocked.has(n.id) && n.troops + eliteTotalOf(n) >= 65 && (() => { const e = getAdjacent(n.id).find(x => x.id === ft.id); return e && aiAtkEst(n, ft, !!e.sea) >= aiDefEst(ft, n) * AI_FOCUS_FOLLOWUP_RATIO; })());
               }
               if (!more) aiFocusTarget = null;
             }
@@ -11258,7 +11456,7 @@ function endTurn() {
       // (2) 공격(출진): 기존 공격 로직 그대로, 공격 1회당 AP 1 소모
       //     공격 후보는 매 AP 행동 시점 기준 가장 강한 전선 maxFronts곳 (징병·수송으로 순위가 바뀌면 반영)
       if (wantAttack && (aiAttacked.size + aiHop1Blocked.size) < maxFronts) {   // v9.4: 1칸 대상이 없던 성(aiHop1Blocked)도 기존처럼 1칸 공격 횟수 상한에 포함
-        const baseFronts = [...aiFronts].sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5)).slice(0, maxFronts);
+        const baseFronts = [...aiFronts].sort((a, b) => (b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5))).slice(0, maxFronts);
         // v8.14 (24차 패치): 2개 이상 루트 합동 승산 소모전(선빵) 후보를 맨 앞에 세운다.
         //   목표에 인접한 출진 가능(병력 65+) 미공격 아군 전선 성이 2곳 이상이고, 1타(약한 쪽)가 최소 기준을 넘겨
         //   선빵을 걸면 1차 소모전 후 예상 잔여 방어력을 2타(강한 쪽)가 확실히(×1.02) 잡을 수 있을 때.
@@ -11276,7 +11474,7 @@ function endTurn() {
             if (captureProtectBonus(tg) > 0 || (aiStrikesByTarget[tg.id] || 0) >= aiStrikeCap) return;   // v8.14: 보호 중인 성·연타 상한 초과 목표 제외
             seenJointTargets.add(tg.id);
             const cands = aiFronts.filter(m => {
-              if (aiAttacked.has(m.id) || aiHop1Blocked.has(m.id) || m.troops + m.elite < 65) return false;
+              if (aiAttacked.has(m.id) || aiHop1Blocked.has(m.id) || m.troops + eliteTotalOf(m) < 65) return false;
               const me = getAdjacent(m.id).find(x => x.id === tg.id);
               return !!me && aiAtkEst(m, tg, !!me.sea) < aiDefEst(tg, m) * aiOddsFor(!!me.sea, tg);
             });
@@ -11304,7 +11502,7 @@ function endTurn() {
         const attackFronts = [...jointFronts, ...baseFronts.filter(n => !jointFronts.includes(n))];
         for (const strong of attackFronts) {
           if (aiAttacked.has(strong.id) || aiHop1Blocked.has(strong.id)) continue;
-          if (strong.troops + strong.elite < 65) { aiAttacked.add(strong.id); continue; }
+          if (strong.troops + eliteTotalOf(strong) < 65) { aiAttacked.add(strong.id); continue; }
           // v8.9: 공성 병기·고유 정예·수성 보정을 반영한 추정 (플레이어 공식과 같은 보정)
           let targets = getAdjacent(strong.id)
             .map(e => ({ sea: !!e.sea, node: state.nodes.find(n => n.id === e.id) }))
@@ -11339,7 +11537,7 @@ function endTurn() {
           if (pactIdx >= 0) {
             const pact = state.aiPacts[pactIdx];
             const ally = pact.a === ai ? pact.b : pact.a;
-            const weakAllyTarget = targets.find(t => t.owner === ally && (t.troops + t.elite) < 55);
+            const weakAllyTarget = targets.find(t => t.owner === ally && (t.troops + eliteTotalOf(t)) < 55);
             if (weakAllyTarget && Math.random() < Math.min(0.9, (0.25 + diff.atkBoost) * ((aiPers && aiPers.diplo && aiPers.diplo.backstab) || 1))) {   // v9.8a: 성향별 외교 — 통수 성향
               state.aiPacts.splice(pactIdx, 1);
               const nameOf = id => id === 'china' ? state.chinaName : (id === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[id].name);
@@ -11361,8 +11559,8 @@ function endTurn() {
             if (aiLostStrategicSet.has(b.id)) sb += AI_STRATEGIC_RECAPTURE_BONUS;
             if (state.aiModes[ai]) { if (a.isHangang) sa += 12; if (b.isHangang) sb += 12; }
             if (diff.gapTarget > 0) {
-              if ((a.troops + a.elite) < 60) sa += 8 * diff.gapTarget;
-              if ((b.troops + b.elite) < 60) sb += 8 * diff.gapTarget;
+              if ((a.troops + eliteTotalOf(a)) < 60) sa += 8 * diff.gapTarget;
+              if ((b.troops + eliteTotalOf(b)) < 60) sb += 8 * diff.gapTarget;
             }
             if (a.owner === state.player) sa += (inCoalition ? 14 : 2);
             if (b.owner === state.player) sb += (inCoalition ? 14 : 2);
@@ -11378,7 +11576,7 @@ function endTurn() {
               if (a.owner === aiWeakFoe) sa += 6;
               if (b.owner === aiWeakFoe) sb += 6;
             }
-            return (sb - sa) || ((a.troops + a.elite) - (b.troops + b.elite));
+            return (sb - sa) || ((a.troops + eliteTotalOf(a)) - (b.troops + eliteTotalOf(b)));
           });
 
           const t = targets[0];
@@ -11390,7 +11588,7 @@ function endTurn() {
           // v8.9 집중 협공 계획: 1차 공격이 못 뺏었고 다른 인접 성이 '확실한 승산'으로 이어 칠 수 있으면 같은 목표를 연타 대상으로 표시
           if (!atkRes.captured && aiFocusMax >= 2 && t.owner !== ai && captureProtectBonus(t) === 0 && (aiStrikesByTarget[t.id] || 0) < aiStrikeCap) {
             const canFollow = aiFronts.some(n => {
-              if (n.id === strong.id || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + n.elite < 65) return false;
+              if (n.id === strong.id || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + eliteTotalOf(n) < 65) return false;
               const e = getAdjacent(n.id).find(x => x.id === t.id);
               if (!e) return false;
               return aiAtkEst(n, t, !!e.sea) >= aiDefEst(t, n) * AI_FOCUS_FOLLOWUP_RATIO;
@@ -11411,9 +11609,9 @@ function endTurn() {
       const aiMarchAllowed = !(aiPers && aiPers.war && (aiPers.war.marchAllowed === false || (aiIsSillaEarly && aiPers.war.earlyMarch === false)));   // v9.8a: 성향별 원정 범위 (남조 불가 · 신라 초반 불가)
       if (wantAttack && aiMarchAllowed && aiAp >= AI_MARCH_AP_COST && aiAttacked.size < maxFronts && AI_MARCH_FACTIONS.includes(ai)) {
         const marchCands = aiNodes
-          .filter(n => !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + n.elite) >= AI_MARCH_MIN_TROOPS)
+          .filter(n => !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + eliteTotalOf(n)) >= AI_MARCH_MIN_TROOPS)
           .filter(n => aiHop1Blocked.has(n.id) || (cityPopRoom(n) <= 0 && !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai; })))
-          .sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5));
+          .sort((a, b) => (b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5)));
         if (aiExpeditionBlocked) {
           if (marchCands.length) aiExpBlockedSet.add('march');   // v9.6.13: 원정군 방어 전환 — 2칸 강행군(원정) 억제
         } else {
@@ -11425,7 +11623,7 @@ function endTurn() {
           if (aiCapLost && t.id === aiCapId) s += 30;   // 잃은 수도 수복 최우선 (1칸 정렬과 같은 가점)
           if (aiLostStrategicSet.has(t.id)) s += AI_STRATEGIC_RECAPTURE_BONUS;   // v9.6.11: 잃은 전략 요충지 수복 가산 (1칸 정렬과 같은 값)
           if (state.aiModes[ai] && t.isHangang) s += 12;
-          if (diff.gapTarget > 0 && (t.troops + t.elite) < 60) s += 8 * diff.gapTarget;
+          if (diff.gapTarget > 0 && (t.troops + eliteTotalOf(t)) < 60) s += 8 * diff.gapTarget;
           if (t.owner === state.player) s += (inCoalition ? 14 : 2);
           if (ai === 'china' && (t.region === 'korea' || t.id === 'khitan')) s += 10;
           if (state.yeojeAllianceTurns > 0 && (ai === 'goguryeo' || ai === 'baekje') && t.owner === 'silla') s += 8;
@@ -11438,7 +11636,7 @@ function endTurn() {
           let bestM = null;
           for (const e1 of getAdjacent(strong.id)) {
             const mid = state.nodes.find(n => n.id === e1.id);
-            if (!mid || mid.owner !== ai || (mid.troops + mid.elite) <= 25 || mid.siegeGear) continue;
+            if (!mid || mid.owner !== ai || (mid.troops + eliteTotalOf(mid)) <= 25 || mid.siegeGear) continue;
             for (const e2 of getAdjacent(mid.id)) {
               if (e2.id === strong.id || hop1Ids.has(e2.id)) continue;   // strong 직접 인접은 1칸 공격 대상 — 제외
               const tg = state.nodes.find(n => n.id === e2.id);
@@ -11457,7 +11655,7 @@ function endTurn() {
               if (capRecapM ? ratioM < AI_CAPITAL_RECAPTURE_RATIO : ratioM < marchOddsM) continue;
               if (!capRecapM && captureProtectBonus(tg) > 0 && !((aiStrikesByTarget[tg.id] || 0) === 0 && ratioM >= AI_PROTECTED_SINGLE_RATIO)) continue;   // 점령 직후 보호 성은 턴당 1회·확실한 승산만
               const scM = marchScore(tg, seaM);
-              if (!bestM || scM > bestM.sc || (scM === bestM.sc && (tg.troops + tg.elite) < (bestM.tg.troops + bestM.tg.elite))) bestM = { tg, sea: seaM, ratio: ratioM, sc: scM };
+              if (!bestM || scM > bestM.sc || (scM === bestM.sc && (tg.troops + eliteTotalOf(tg)) < (bestM.tg.troops + bestM.tg.elite))) bestM = { tg, sea: seaM, ratio: ratioM, sc: scM };
             }
           }
           if (!bestM) continue;
@@ -11480,10 +11678,10 @@ function endTurn() {
           const lrPactIdx = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
           const lrAlly = lrPactIdx >= 0 ? ((state.aiPacts[lrPactIdx].a === ai) ? state.aiPacts[lrPactIdx].b : state.aiPacts[lrPactIdx].a) : null;
           const lrCands = aiNodes
-            .filter(n => n.navalBase && !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + n.elite) >= AI_LR_MIN_TROOPS)
+            .filter(n => n.navalBase && !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + eliteTotalOf(n)) >= AI_LR_MIN_TROOPS)
             // v9.8h: 인접 거점을 정상 승산으로 칠 수 없는 수군 기지일 때만 (직접 공격이 막힌 해군 기지의 우회로)
             .filter(n => !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai && aiAtkEst(n, nb, !!e.sea) >= aiDefEst(nb, n) * aiOddsFor(!!e.sea, nb); }))
-            .sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5));
+            .sort((a, b) => (b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5)));
           let bestLR = null;
           for (const strong of lrCands) {
             for (const c of getSeaLongRangeTargets(strong.id)) {
@@ -11506,10 +11704,10 @@ function endTurn() {
               scLR += aiGoalWeight(aiPers, tg, aiGoalCtx(tg, true));
               if (aiLostStrategicSet.has(tg.id)) scLR += AI_STRATEGIC_RECAPTURE_BONUS;
               if (state.aiModes[ai] && tg.isHangang) scLR += 12;
-              if (diff.gapTarget > 0 && (tg.troops + tg.elite) < 60) scLR += 8 * diff.gapTarget;
+              if (diff.gapTarget > 0 && (tg.troops + eliteTotalOf(tg)) < 60) scLR += 8 * diff.gapTarget;
               if (tg.owner === state.player) scLR += (inCoalition ? 14 : 2);
               if (aiMultiFront && aiWeakFoe && tg.owner === aiWeakFoe) scLR += 6;
-              if (!bestLR || scLR > bestLR.sc || (scLR === bestLR.sc && (tg.troops + tg.elite) < (bestLR.tg.troops + bestLR.tg.elite))) bestLR = { strong, tg, ratio: ratioLR, sc: scLR, viaId: c.viaId };
+              if (!bestLR || scLR > bestLR.sc || (scLR === bestLR.sc && (tg.troops + eliteTotalOf(tg)) < (bestLR.tg.troops + bestLR.tg.elite))) bestLR = { strong, tg, ratio: ratioLR, sc: scLR, viaId: c.viaId };
             }
           }
           if (bestLR) {
@@ -11533,8 +11731,8 @@ function endTurn() {
         const raidPactIdx = (state.aiPacts || []).findIndex(p => p.a === ai || p.b === ai);
         const raidAlly = raidPactIdx >= 0 ? ((state.aiPacts[raidPactIdx].a === ai) ? state.aiPacts[raidPactIdx].b : state.aiPacts[raidPactIdx].a) : null;
         const raidCands = aiFronts
-          .filter(n => !aiAttacked.has(n.id) && n.troops + n.elite >= AI_RAID_MIN_FRONT)
-          .sort((a, b) => (b.troops + b.elite * 1.5) - (a.troops + a.elite * 1.5));
+          .filter(n => !aiAttacked.has(n.id) && n.troops + eliteTotalOf(n) >= AI_RAID_MIN_FRONT)
+          .sort((a, b) => (b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5)));
         let didRaid = false;
         for (const strong of raidCands) {
           if (aiAp < 1 || aiAttacked.size >= maxFronts) break;
@@ -11552,7 +11750,7 @@ function endTurn() {
             if ((aiStrikesByTarget[tg.id] || 0) >= aiStrikeCap) continue;
             if ((aiStrikesByTarget[tg.id] || 0) > 0) continue;   // 같은 턴에 이미 공격한 성은 소모 공격 대상에서 제외 (한 턴 한 성 1회 소모 공격)
             if (raidCooldownLeft(tg) > 0) continue;          // 같은 거점 3턴 소모 공격 면역
-            if ((tg.troops + tg.elite) < AI_RAID_MIN_TARGET) continue;   // 수비가 두꺼운 거점만 (얇은 성은 정면 점령 대상)
+            if ((tg.troops + eliteTotalOf(tg)) < AI_RAID_MIN_TARGET) continue;   // 수비가 두꺼운 거점만 (얇은 성은 정면 점령 대상)
             const seaR = !!e.sea;
             const ratioR = aiAtkEst(strong, tg, seaR) / Math.max(1, aiDefEst(tg, strong));
             if (ratioR < RAID_AI_MIN_RATIO || ratioR >= RAID_AI_MAX_RATIO) continue;
@@ -11560,13 +11758,13 @@ function endTurn() {
             scR += aiGoalWeight(aiPers, tg, aiGoalCtx(tg, seaR));   // v9.8a: 성향 전략 목표 가중치
             if (aiLostStrategicSet.has(tg.id)) scR += AI_STRATEGIC_RECAPTURE_BONUS;   // v9.6.11: 잃은 전략 요충지 가산 (소모 공격은 점령 불가 — 약화 우선순위)
             if (state.aiModes[ai] && tg.isHangang) scR += 12;
-            if (diff.gapTarget > 0 && (tg.troops + tg.elite) < 60) scR += 8 * diff.gapTarget;
+            if (diff.gapTarget > 0 && (tg.troops + eliteTotalOf(tg)) < 60) scR += 8 * diff.gapTarget;
             if (tg.owner === state.player) scR += (inCoalition ? 14 : 2);
             if (ai === 'china' && (tg.region === 'korea' || tg.id === 'khitan')) scR += 10;
             if (state.yeojeAllianceTurns > 0 && (ai === 'goguryeo' || ai === 'baekje') && tg.owner === 'silla') scR += 8;
             if (aiMultiFront && aiWeakFoe && tg.owner === aiWeakFoe) scR += 6;
             if (!bestR || scR > bestR.sc || (scR === bestR.sc && ratioR > bestR.ratio) ||
-                (scR === bestR.sc && ratioR === bestR.ratio && (tg.troops + tg.elite) > (bestR.tg.troops + bestR.tg.elite))) bestR = { tg, sea: seaR, ratio: ratioR, sc: scR };
+                (scR === bestR.sc && ratioR === bestR.ratio && (tg.troops + eliteTotalOf(tg)) > (bestR.tg.troops + bestR.tg.elite))) bestR = { tg, sea: seaR, ratio: ratioR, sc: scR };
           }
           if (!bestR) continue;
           aiAttackFrom(strong, bestR.tg, bestR.sea, 1.0, 1, false, true);
@@ -11583,10 +11781,10 @@ function endTurn() {
         const lastGearTurn = Number(state.aiGearTurn[ai]);
         if (!(state.turn - lastGearTurn < AI_GEAR_COOLDOWN)) {
         const gCand = aiFronts
-          .filter(n => !n.siegeGear && n.troops + n.elite >= 80)
+          .filter(n => !n.siegeGear && n.troops + eliteTotalOf(n) >= 80)
           .map(n => ({ n, tg: getAdjacent(n.id).map(e => state.nodes.find(x => x.id === e.id)).filter(nb => nb && nb.owner !== ai && (nb.defBonus || 0) >= AI_GEAR_MIN_DEF).sort((a, b) => (b.defBonus || 0) - (a.defBonus || 0))[0] }))
           .filter(x => x.tg)
-          .sort((a, b) => (b.n.troops + b.n.elite) - (a.n.troops + a.n.elite))[0];
+          .sort((a, b) => (b.n.troops + eliteTotalOf(b.n)) - (a.n.troops + eliteTotalOf(a.n)))[0];
         if (gCand) {
           const gType = (gCand.tg.defBonus || 0) >= 20 ? 'ram' : 'catapult';
           const gCost = SIEGE_GEARS[gType].cost;
@@ -11614,7 +11812,7 @@ function endTurn() {
         let bestRetreat = null;
         aiFronts.forEach(cand => {
           if (cand.owner !== ai) return;
-          if ((cand.troops + cand.elite) < RETREAT_AI_MIN_TROOPS) return;   // 남길 병력이 거의 없으면 버릴 가치도 적다
+          if ((cand.troops + eliteTotalOf(cand)) < RETREAT_AI_MIN_TROOPS) return;   // 남길 병력이 거의 없으면 버릴 가치도 적다
           if (retreatBlockReason(cand, ai)) return;   // 수도·페널티·쿨타임·점령 보호·직전 턴 피격·인접 아군 성 없음·후방 성(전선 성만 · v9.6.10)
           let maxThreatRatio = 0;
           getAdjacent(cand.id).forEach(e => {
@@ -11632,7 +11830,7 @@ function endTurn() {
         });
         if (bestRetreat) {
           const src = bestRetreat.cand;
-          const dests = retreatDestinations(src, ai).slice().sort((a, b) => (cityPopRoom(b.node) - cityPopRoom(a.node)) || ((b.node.troops + b.node.elite) - (a.node.troops + a.node.elite)));
+          const dests = retreatDestinations(src, ai).slice().sort((a, b) => (cityPopRoom(b.node) - cityPopRoom(a.node)) || ((b.node.troops + eliteTotalOf(b.node)) - (a.node.troops + eliteTotalOf(a.node))));
           const dest = dests.length ? dests[0].node : null;
           const res = dest ? performRetreat(src, dest, ai) : null;
           if (res) {
@@ -11657,8 +11855,8 @@ function endTurn() {
         const capFortPrio = (n) => ((aiCapRiskNow && aiCapRiskNow.atRisk && aiCapNode && n.id === aiCapNode.id) ? 1 : 0) + ((aiCrisisMode && aiPers && aiPers.crisis && (n.id === aiCapId || AI_CORE_NODE_IDS.indexOf(n.id) >= 0)) ? 2 : 0);   // v8.15: 수도 위험 시 수도 우선 · v9.8a: 위기 전환 시 핵심 거점 보강 우선
         const fortCand = aiFronts
           .filter(n => !aiFortified.has(n.id) && n.defBonus < DEF_CAP_AI &&
-            aiThreatOf(n) >= (n.troops + n.elite * 1.5) * FACTIONS[ai].defBonus * (1 + n.defBonus / 100) * AI_FORTIFY_THREAT_RATIO)
-          .sort((a, b) => (capFortPrio(b) - capFortPrio(a)) || (a.defBonus - b.defBonus) || ((a.troops + a.elite) - (b.troops + b.elite)))[0];
+            aiThreatOf(n) >= (n.troops + eliteThreatPower(n, 1.5)) * FACTIONS[ai].defBonus * (1 + n.defBonus / 100) * AI_FORTIFY_THREAT_RATIO)
+          .sort((a, b) => (capFortPrio(b) - capFortPrio(a)) || (a.defBonus - b.defBonus) || ((a.troops + eliteTotalOf(a)) - (b.troops + eliteTotalOf(b))))[0];
         if (fortCand) {
           state.aiGold[ai] -= aiFortCost;
           raiseDef(fortCand, AI_FORTIFY_GAIN, DEF_CAP_AI);
@@ -11732,7 +11930,7 @@ function endTurn() {
   const rebelBribeCost = polCentralized(state.player) ? 50 : 65;
   for (const n of state.nodes) {
     if (n.owner !== state.player) continue;
-    const tot = n.troops + n.elite + (n.special || 0);
+    const tot = n.troops + eliteTotalOf(n) + (n.special || 0);
     if (tot < 60) {
       const prob = (tot < 35 ? 0.40 : 0.10) * rebelThreatMult;   // v9.7e: 치안·세제 배율 제거 (기본값 1 그대로)
       if (Math.random() < prob) {
@@ -11742,11 +11940,11 @@ function endTurn() {
             label: `무력 진압 (병력 -${fmtTroops(25)} · 금 ${rebelCrushCost})`,
             desc: `강경 진압합니다. 병력 ${fmtTroops(25)} 미만이면 거점이 반란군에 넘어갑니다!`,
             apply: () => {
-              if (n.troops + n.elite >= 30 && state.gold >= rebelCrushCost) {
+              if (n.troops + eliteTotalOf(n) >= 30 && state.gold >= rebelCrushCost) {
                 state.gold -= rebelCrushCost; n.troops = Math.max(5, n.troops - 25);
                 addLog(`[반란 진압] ${n.name} 금 ${rebelCrushCost}·병력 ${fmtTroops(25)} 소모로 겨우 진압`, 'hangang');
               } else {
-                n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음(플레이어 특수병은 이탈과 함께 소실) · v9.6: 주장·부장 독립 소실
+                n.owner = 'rebel'; n.troops = 65; n.eliteMain = 10; n.eliteSec = 0; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음(플레이어 특수병은 이탈과 함께 소실) · v9.6: 주장·부장 독립 소실 · v9.8n: 정예 분리
                 syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
                 state.maxAp = calcMaxAp();
                 addLog(`[거점 이탈!] ${n.name} 진압 실패로 반란군에 점령당했습니다!`, 'bad');
@@ -11761,7 +11959,7 @@ function endTurn() {
                 state.gold -= rebelBribeCost; n.income = Math.max(8, n.income - 6);
                 addLog(`[반란 회유] ${n.name} 금 ${rebelBribeCost}·세수 6 감소로 무마`, '');
               } else {
-                n.owner = 'rebel'; n.troops = 65; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실
+                n.owner = 'rebel'; n.troops = 65; n.eliteMain = 10; n.eliteSec = 0; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실 · v9.8n: 정예 분리
                 syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
                 state.maxAp = calcMaxAp();
                 addLog(`[거점 이탈!] 국고 부족으로 ${josa(n.name, '이/가')} 반란군으로 이탈했습니다!`, 'bad');
@@ -11772,7 +11970,7 @@ function endTurn() {
             label: '진압 포기 (거점 이탈 + 인접 성 동요)',
             desc: `성이 반란군에 넘어가고 인접 아군 성도 병력 -${fmtTroops(15)} 손실을 입습니다.`,
             apply: () => {
-              n.owner = 'rebel'; n.troops = 70; n.elite = 10; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실
+              n.owner = 'rebel'; n.troops = 70; n.eliteMain = 10; n.eliteSec = 0; n.special = 0; clearGeneralsOnNodeFall(n);   // v8.12: 반란군은 특수병 없음 · v9.6: 주장·부장 독립 소실 · v9.8n: 정예 분리
               syncCapitalOnCapture(n, state.player, 'rebel');   // v8.15: 수도가 반란으로 이탈해도 수도 상실 페널티
               getAdjacent(n.id).forEach(e => {
                 const nb = state.nodes.find(x => x.id === e.id);
@@ -11809,7 +12007,7 @@ function endTurn() {
               else { n.owner = n.revivalFaction; n.troops = 75; n.special = 0; clearGeneralsOnNodeFall(n); syncCapitalOnCapture(n, state.player, n.revivalFaction); state.maxAp = calcMaxAp(); addLog(`[부흥 성공!] 국고 부족으로 ${josa(n.name, '을/를')} ${rfName}에 도로 뺏겼습니다!`, 'bad'); }   // v8.12: 부흥군은 특수병 없음 · v9.6: 주장·부장 독립 소실
             }},
             { label: `무력 진압 (병력 -${fmtTroops(30)} · 남은 기간 -2턴)`, desc: '병력 부족 시 거점을 도로 내줍니다.', apply: () => {
-              if (n.troops + n.elite >= 35) {
+              if (n.troops + eliteTotalOf(n) >= 35) {
                 n.troops = Math.max(10, n.troops - 30);
                 n.revivalTurns = Math.max(0, n.revivalTurns - 2);
                 if (n.revivalTurns <= 0) {
@@ -11845,7 +12043,7 @@ function endTurn() {
         else { target.troops = Math.max(10, target.troops - crackNoble); addLog(`[내분] 국고가 부족해 병력 -${fmtTroops(crackNoble)} 손실`, 'bad'); }
       }},
       { label: `강경 진압 (병력 -${fmtTroops(crackNoble)}, 정예 +${fmtTroops(10)})`, desc: '병력 피해가 나지만 반란 주동자를 숙청해 정예군을 정비합니다.', apply: () => {
-        target.troops = Math.max(10, target.troops - crackNoble); target.elite += 10;
+        target.troops = Math.max(10, target.troops - crackNoble); addEliteMain(target, 10);
         addLog(`[강경 진압] ${target.name} 일반 병력 -${fmtTroops(crackNoble)}, 정예 +${fmtTroops(10)} 확보`, 'hangang');
       }}
     ]);
@@ -11866,7 +12064,7 @@ function endTurn() {
         state.gold += 35; addLog('[화백회의] 외교 교역 활성화로 금 +35', 'good');
       }},
       { label: `화랑도 결집 (왕도 정예 +${fmtTroops(10)})`, desc: '방어와 사기를 다져 정예 병력을 보강합니다.', apply: () => {
-        if (myNodes[0]) myNodes[0].elite += 10;
+        if (myNodes[0]) addEliteMain(myNodes[0], 10);
         addLog(`[화백회의] 화랑도 결집으로 정예 +${fmtTroops(10)}`, 'good');
       }}
     ]);
@@ -11951,18 +12149,26 @@ document.getElementById('act-recruit').onclick = () => {
   saveState(); render();
 };
 
-document.getElementById('act-elite').onclick = () => {
+// v9.8n (70차 패치): 정예 3종 직접 생산 — 주력(eliteMain +30 · 금 55) / 보조(eliteSec +25 · 금 40) 버튼이 같은 함수를 쓴다
+function recruitEliteAtSelected(kind) {
   const n = state.nodes.find(x => x.id === state.selectedNodeId);
-  const cost = polEliteCost(state.player);   // 10차 패치: mil_2 B 정예 편제 → 55→45
+  if (!n || !state || n.owner !== state.player) return;
+  const isSec = kind === 'sec';
+  if (isSec && !eliteHasSecondary(state.player)) return;   // 보조 정예가 없는 세력(단일 정예)
+  const cost = isSec ? polEliteSecCost(state.player) : polEliteCost(state.player);   // 10차 패치: mil_2 B 정예 편제 → 55→45
+  const cap = isSec ? ELITE_SEC_GAIN : ELITE_MAIN_GAIN;
   const room = cityPopRoom(n);
-  if (!n || n.owner !== state.player || state.ap < 1 || state.gold < cost || room <= 0) return;
-  const gain = Math.min(20, room);
-  state.gold -= cost; state.ap -= 1; n.elite += gain;
-  const eName = state.player === 'baekje' ? '싸울아비' : FACTIONS[state.player].eliteName.split('·')[0];
+  if (state.ap < 1 || state.gold < cost || room <= 0) return;
+  const gain = Math.min(cap, room);
+  state.gold -= cost; state.ap -= 1;
+  if (isSec) n.eliteSec = eliteSecOf(n) + gain; else n.eliteMain = eliteMainOf(n) + gain;
+  const eName = isSec ? eliteSecNameOf(state.player) : (state.player === 'baekje' ? '싸울아비' : FACTIONS[state.player].eliteName.split('·')[0]);
   const elDiscNote = [taehakActive(state.player) ? '태학' : '', hasPolicy(state.player, 'mil_2', 'B') ? '정예 편제' : ''].filter(Boolean).join(' · ');   // v9.6.10: 태학 할인 표기 추가
-  addLog(`${n.name}에 ${eName} +${fmtTroops(gain)} 배치!${gain < 20 ? ' (인구 상한까지 부분 충원)' : ''}${elDiscNote ? ` (금 ${cost} · ${elDiscNote})` : ''}`, 'good');
+  addLog(`${n.name}에 ${eName} +${fmtTroops(gain)} 배치!${gain < cap ? ' (인구 상한까지 부분 충원)' : ''}${elDiscNote ? ` (금 ${cost} · ${elDiscNote})` : ''}`, 'good');
   saveState(); render();
-};
+}
+document.getElementById('act-elite').onclick = () => recruitEliteAtSelected('main');
+document.getElementById('act-elite-sec').onclick = () => recruitEliteAtSelected('sec');
 
 document.getElementById('act-special').onclick = () => {
   const n = state.nodes.find(x => x.id === state.selectedNodeId);
@@ -12607,7 +12813,7 @@ document.getElementById('act-transfer').onclick = () => {
   targets.sort((a, b) => {
     const af = getAdjacent(a.node.id).some(e => state.nodes.find(n => n.id === e.id).owner !== state.player) ? 1 : 0;
     const bf = getAdjacent(b.node.id).some(e => state.nodes.find(n => n.id === e.id).owner !== state.player) ? 1 : 0;
-    return (bf - af) || (a.dist - b.dist) || ((a.node.troops + a.node.elite) - (b.node.troops + b.node.elite));
+    return (bf - af) || (a.dist - b.dist) || ((a.node.troops + eliteTotalOf(a.node)) - (b.node.troops + eliteTotalOf(b.node)));
   });
   const trPolNote = hasPolicy(state.player, 'eco_2', 'B') ? ' · 📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p' : '';
   showPoliticalEvent(`${from.name} 원거리 병력 수송 (1 AP)`,
@@ -12616,9 +12822,10 @@ document.getElementById('act-transfer').onclick = () => {
       ...targets.map(({ node: t, dist }) => {
         const tier = getTransferTier(dist, state.player);
         const sendN = Math.min(from.troops, Math.max(Math.min(10, from.troops), Math.floor(from.troops * tier.nRate)));
-        const sendE = Math.floor(from.elite * tier.eRate);
+        const sendEM = Math.floor(eliteMainOf(from) * tier.eRate), sendES = Math.floor(eliteSecOf(from) * tier.eRate);   // v9.8n: 주력·보조 정예 같은 비율 수송
+        const sendE = sendEM + sendES;
         // v8.12 점검: 특수병(special)은 거점별 편성 상한 30인 현지 병종이라 수송 대상이 아니다(의도된 사양 — 일반·정예만 이동, [수송 후 잔여] 계산에는 그대로 포함).
-        const remain = (from.troops - sendN) + (from.elite - sendE) + (from.special || 0);
+        const remain = (from.troops - sendN) + (eliteTotalOf(from) - sendE) + (from.special || 0);
         const poor = state.gold < tier.gold;
         const remainTxt = remain < 35 ? `⚠️ 수송 후 ${from.name} 잔여 ${fmtTroops(remain)}명 (반란 위험!)` : `수송 후 ${from.name} 잔여 ${fmtTroops(remain)}명`;
         return {
@@ -12632,8 +12839,8 @@ document.getElementById('act-transfer').onclick = () => {
             state.gold -= tier.gold;
             state.ap -= 1;
             from.usedThisTurn = true;
-            from.troops -= sendN; from.elite -= sendE;
-            t.troops += sendN; t.elite += sendE;
+            from.troops -= sendN; from.eliteMain = eliteMainOf(from) - sendEM; from.eliteSec = eliteSecOf(from) - sendES;
+            t.troops += sendN; addEliteMain(t, sendEM); addEliteSec(t, sendES);
             addPolicyStat(state.player, 'transfers');   // 10차 패치: 수송 카운터
             addLog(`[병력 수송] ${from.name} → ${t.name} (${dist}칸 · ${tier.name}) 일반 +${fmtTroops(sendN)}, 정예 +${fmtTroops(sendE)} · 금 -${tier.gold}`, 'good');
             // v9.7a (47차 패치): 연출 — 출발 성 → 도착 성 경로 펄스 + 병력 마커 이동 + 도착 수치 팝업
@@ -12673,7 +12880,7 @@ document.getElementById('act-retreat').onclick = () => {
   const dests = retreatDestinations(from, state.player);
   if (!dests.length) return;
   const totalN = Math.max(0, Math.floor(Number(from.troops) || 0));
-  const totalE = Math.max(0, Math.floor(Number(from.elite) || 0));
+  const totalE = Math.max(0, Math.floor(eliteTotalOf(from)));
   const totalS = Math.max(0, Math.floor(Number(from.special) || 0));
   const moveN = Math.floor(totalN * RETREAT_RETURN_NORMAL);
   const moveE = Math.floor(totalE * RETREAT_RETURN_ELITE);
@@ -12689,7 +12896,7 @@ document.getElementById('act-retreat').onclick = () => {
         const destHasSlot = !d.general || !d.deputy;
         return {
           label: `→ ${d.name}${sea ? ' (해로)' : ''} · ${moveTxt}`,
-          desc: `${d.name} 주둔: 일반 ${fmtTroops(d.troops)} · 정예 ${fmtTroops(d.elite)} → 이동 후 일반 ${fmtTroops(d.troops + moveN)} · 정예 ${fmtTroops(d.elite + moveE)}${keepGens ? ` · 장수 ${destHasSlot ? '빈 슬롯으로 합류' : '슬롯이 차 있어 다른 아군 성 또는 예비 장수로 보존'}` : ''} · AP ${RETREAT_AP_COST} 소모 · 철수 쿨타임 ${RETREAT_COOLDOWN_TURNS}턴`,
+          desc: `${d.name} 주둔: 일반 ${fmtTroops(d.troops)} · 정예 ${fmtTroops(eliteTotalOf(d))} → 이동 후 일반 ${fmtTroops(d.troops + moveN)} · 정예 ${fmtTroops(eliteTotalOf(d) + moveE)}${keepGens ? ` · 장수 ${destHasSlot ? '빈 슬롯으로 합류' : '슬롯이 차 있어 다른 아군 성 또는 예비 장수로 보존'}` : ''} · AP ${RETREAT_AP_COST} 소모 · 철수 쿨타임 ${RETREAT_COOLDOWN_TURNS}턴`,
           apply: () => { performRetreat(from, d, state.player); }
         };
       }),
@@ -12728,7 +12935,7 @@ document.getElementById('act-warchest').onclick = () => {
   state.gold -= 280;
   state.warchestCooldown = 2;
   const gains = fronts.map(n => Math.min(12, cityPopRoom(n)));
-  fronts.forEach((n, i) => { n.elite += gains[i]; raiseDef(n, 8, projDefCapFor(state.player, n)); });
+  fronts.forEach((n, i) => { addEliteMain(n, gains[i]); raiseDef(n, 8, projDefCapFor(state.player, n)); });
   const wcLabel = gains.every(g => g === 12)
     ? `정예 +${fmtTroops(12)}`
     : fronts.map((n, i) => `${n.name} 정예 +${fmtTroops(gains[i])}`).join('·');
@@ -12778,7 +12985,7 @@ document.getElementById('act-vassal').onclick = () => {
   state.vassals.push(next);
   addPolicyStat(state.player, 'diplomacy');   // 10차 패치: 외교 카운터
   const home = state.nodes.find(n => n.owner === state.player);
-  if (home) home.elite += 10;
+  if (home) addEliteMain(home, 10);
   addLog(`[주변 세력 외교] ${next} 영향력 확보·복속! (정예 +${fmtTroops(10)}, 매 턴 금 +25)`, 'hangang');
   saveState(); render();
 };
@@ -12826,7 +13033,7 @@ document.getElementById('act-south-china').onclick = () => {
   addPolicyStat(state.player, 'diplomacy');   // 10차 패치: 외교 카운터
   const sName = state.southChinaName || '유송';
   const home = state.nodes.find(n => n.owner === state.player);
-  if (home) home.elite += 15;
+  if (home) addEliteMain(home, 15);
   const southGain = Math.round(45 * polDipGoldMult(state.player));   // 10차 패치: eco_3 B +15%
   state.gold += southGain;
   // Yusong pressures North China frontline
@@ -12849,7 +13056,7 @@ document.getElementById('act-wa').onclick = () => {
     state.waCooldown = 3;
     addPolicyStat(state.player, 'diplomacy');
     const port = state.nodes.find(n => n.owner === 'baekje' && (n.id === 'dangjin' || n.id === 'sabi')) || state.nodes.find(n => n.owner === 'baekje');
-    if (port) port.elite += 20;
+    if (port) addEliteMain(port, 20);
     addLog(`[왜(倭) 외교] 백제-왜 우호 교섭 성공! ${port ? port.name : ''} 정예수군 +${fmtTroops(20)} · 교역 금 +${waGain} (3턴 쿨타임)`, 'hangang');
   } else {
     const waCost = dipGold(40);
@@ -13886,7 +14093,12 @@ const TK_BTN_DESC = {
     return `인구(세수·병력 상한) 확대\n세수 +${CITY_DEV_INCOME} · 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}) · 성당 최대 ${CITY_DEV_MAX}회.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
   },
   'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
-  'act-elite': () => `국가 정예병 ${tkEliteName()} +${fmtTroops(20)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-elite': () => `주력 정예 ${tkEliteName()} +${fmtTroops(ELITE_MAIN_GAIN)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  // v9.8n: 보조 정예 모집 도움말 — 3국만(그 외 세력은 보조 없음)
+  'act-elite-sec': () => {
+    const secName = (state && eliteSecNameOf(state.player)) || '보조 정예';
+    return `보조 정예 ${secName} +${fmtTroops(ELITE_SEC_GAIN)} 배치 (AP 1 · 금 ${polEliteSecCost(state && state.player)}).\n보조 정예 공격 1.2배 · 방어 1.2배 · 수성·해상·지원 보정 별도 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 40→34${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteSecCost(state.player)} · 최저 ${ELITE_SEC_FLOOR})` : ''}.` : '');
+  },
   'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : '') + (state && specialUnitHelpNote() ? '\n' + specialUnitHelpNote().trim() : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
   'act-transfer': () => `연결된 아군 영토로 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20.\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.\n인구 상한 초과 주둔 가능 · 초과분 추가 유지비(20당 금 2).` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
@@ -14678,7 +14890,7 @@ function tkReplayBuildSummary() {
     eastAsiaCoreNeed: eastAsia ? eastAsia.need : 0,
     eastAsiaAchieved: !!(eastAsia && eastAsia.achieved),
     gold: state.gold, ap: state.ap, maxAp: state.maxAp,
-    troops: sumOf('troops'), elite: sumOf('elite'), special: sumOf('special'),
+    troops: sumOf('troops'), elite: owned.reduce((s, n) => s + eliteTotalOf(n), 0), special: sumOf('special'),
     projectsDone, buildsDone,
     activeProject: state.activeProject ? { id: state.activeProject.id, name: state.activeProject.name, left: state.activeProject.left } : null,
     policies,
@@ -14919,6 +15131,7 @@ ensurePactState();
 const saved = loadState();
 if (saved && saved.nodes && saved.nodes.length >= 38 && saved.nodes.every(n => n.owner && FACTIONS[n.owner])) {
   state = saved;
+  ensureEliteState(state);   // v9.8n: 구 세이브 elite → eliteMain 흡수 · eliteSec 0 (loadState 에서도 수행)
   ensureAiGold();
   ensurePolicies();
   ensureCityPopCaps(state);
