@@ -2054,11 +2054,12 @@ function earlyGoguryeoBonusFor(turnEnded, factionId) {
   if (turnEnded < 1 || turnEnded > EARLY_GOGU_TURNS) return 0;
   return EARLY_GOGU_BONUS;
 }
-// ==== v9.8n (70차 패치): 6세기(6c) 한정 밸런스 — ① 고구려 세수 -5% ② 백제 초반 +20금/턴(1~5턴) ====
-//  · 세수 -5%는 incomeMult 계열(scenarioIncomeMult) — 플레이어·AI 고구려 둘 다 6c 에서만. 4c·5c_early·5c 무변경
+// ==== v9.8n (70차) → v9.8o (71차): 6세기(6c) 한정 밸런스 — ① 고구려 세수 -10% ② 백제 초반 +20금/턴(1~5턴) ====
+//  · v9.8o: 6c 고구려 세수 -5% → -10% (SCENARIO_INCOME_MULT['6c'].goguryeo 0.95 → 0.90) · 6c 시작 시 국내성·패수는 반란군(rebel) 소유
+//  · 세수 보정은 incomeMult 계열(scenarioIncomeMult) — 플레이어·AI 고구려 둘 다 6c 에서만. 4c·5c_early·5c 무변경
 //  · 백제 초반 +20금은 구 5세기 신라 초반 보너스(v9.7h 제거)와 같은 방식 — 턴 종료 기준 1~5턴 한정 · 플레이어·AI 동일 · 6c 백제만
 //  · 반란·호족 반발 빈도 상향과 AI 귀족 내분(쿨 3턴)은 2단계로 유보
-const SCENARIO_INCOME_MULT = { '6c': { goguryeo: 0.95 } };
+const SCENARIO_INCOME_MULT = { '6c': { goguryeo: 0.90 } };
 function scenarioIncomeMult(fid, scenarioId) {
   const sid = scenarioId || (state && state.scenarioId);
   const m = SCENARIO_INCOME_MULT[sid];
@@ -3342,11 +3343,11 @@ const SCENARIOS = [
   },
   {
     id: '6c', faction: 'silla', name: '6세기 진흥왕 (신라 전성기)', chinaName: '북제·북주', southChinaName: '진(남조)', startYear: 551,
-    desc: '신라 한강·금관가야 장악 · 대가야는 백제 편 (화북 북제·북주 vs 강남 진)',
+    desc: '신라 한강 장악 · 대가야 백제 편 · 고구려 국내성·패수 반란군 · 세수 -10%',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
-      buyeo:'goguryeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo', gwanmi:'goguryeo',
+      buyeo:'goguryeo', gungnae:'rebel', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'rebel', cheollyeong:'goguryeo', gwanmi:'goguryeo',   // v9.8o (71차 패치): 6c 시작부터 국내성·패수는 반란군 거점(내전 타이머 없음 · 일반 반란군 거점)
       hangang:'silla', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', geumgwan:'silla', daegaya:'baekje',   // v9.8m (69차 패치): 대가야는 562년까지 독립국·백제 편(관산성) — 6c 한정 백제 소유
       dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
@@ -4436,6 +4437,10 @@ function startNewGame(scenId, facId) {
     }
     if (scenId === '5c' && n.id === 'gungnae') {
       troops = 115; elite = 15;
+    }
+    if (scenId === '6c' && (n.id === 'gungnae' || n.id === 'paesu')) {
+      // v9.8o: 6c 반란군 시작 성 — 기존 rebel 노드 규칙(5c 국내성 기준): 기본 병력 그대로 · 정예 15(주력)
+      troops = n.baseTroops; elite = 15;
     }
     return { ...n, owner, troops, eliteMain: elite, eliteSec: 0, special: 0, devCount: 0, trainStack: 0, usedThisTurn: false, unitType: defaultUnit, formation: formationForUnitType(defaultUnit), siegeGear: null, general, deputy: null, income: n.baseIncome, defBonus: n.def };
   });
@@ -7119,7 +7124,7 @@ function render() {
       ? `<br><span class="info-sub" style="margin-top:4px;">🌱 광개토 편 초반 지원 — 1~${EARLY_GOGU_TURNS}턴 한정 턴당 금 +${EARLY_GOGU_BONUS} (남은 ${earlyLeft}턴 종료까지)</span>`
       : `<br><span class="info-sub" style="margin-top:4px;">🌱 광개토 편 초반 지원(1~${EARLY_GOGU_TURNS}턴 한정) 종료 — 이후 세수는 정상</span>`;
   }
-  // v9.8n: 6세기(6c) 백제 초반 지원 +20금(1~5턴) · 고구려 세수 -5% 안내
+  // v9.8n → v9.8o: 6세기(6c) 백제 초반 지원 +20금(1~5턴) · 고구려 세수 -10% 안내
   if (state.scenarioId === '6c' && state.player === 'baekje') {
     const earlyLeft6 = Math.max(0, EARLY_BAEKJE6C_TURNS - (state.turn - 1));
     hgDetail += earlyLeft6 > 0
@@ -7127,7 +7132,7 @@ function render() {
       : `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 백제 초반 지원(1~${EARLY_BAEKJE6C_TURNS}턴 한정) 종료 — 이후 세수는 정상</span>`;
   }
   if (state.scenarioId === '6c' && state.player === 'goguryeo') {
-    hgDetail += `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 고구려 — 전성기 상대 세수 -${Math.round((1 - scenarioIncomeMult('goguryeo')) * 100)}% (1단계 하향)</span>`;
+    hgDetail += `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 고구려 — 전성기 상대 세수 -${Math.round((1 - scenarioIncomeMult('goguryeo')) * 100)}% · 국내성·패수 반란군</span>`;
   }
   const hgTitle = playerHasHg ? '★ 한강 점령 중 · 턴당 금 +40' : '한강 미점령 · 승리 조건';
   const hgOpen = tkHangangAccOpen;
