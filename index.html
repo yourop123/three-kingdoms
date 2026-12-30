@@ -23,7 +23,7 @@
   --border: #4a3f32;
   --text: #f3ece1;
   --muted: #b3a796;
-  --goguryeo: #d1493b;
+  --goguryeo: #73221e;   /* v9.8l: 고구려 딥 크림슨(구 #d1493b) */
   --baekje: #d89e36;
   --silla: #2a9d8f;
   --china: #8b5fbf;
@@ -190,6 +190,7 @@ body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 .map-stage {
   position: relative;
   width: 100%;
+  aspect-ratio: 1000 / 562;   /* v9.8l (68차 패치): 지도 배경 이미지 로딩 지연·실패 시에도 1줄로 찌그러지지 않게 비율 고정 */
   transform-origin: 0 0;
   will-change: transform;
   backface-visibility: hidden;
@@ -263,7 +264,8 @@ svg.tk-fx-layer text {
   opacity: .5; filter: grayscale(1); border-color: rgba(96,80,60,.5);
 }
 .node-group { cursor: pointer; }
-.node-group:hover .node-shape { stroke: #ffffff; }   /* v9.7f: 성 마커는 path stroke-width(로컬 단위)를 쓰므로 색만 바꾼다 */
+.node-group:hover .node-shape { stroke: #c89b3c; }   /* v9.8l (68차 패치 · 구 v9.7f): 호버 순백(#ffffff) → 은은한 황동/금빛 테두리 */
+.node-group:hover .node-shape .castle-ink { stroke: #c89b3c; }   /* v9.8l: 기와지붕 성곽 외곽 먹선(.castle-ink)이 호버 시 황동빛으로 물든다 */
 
 .legend {
   display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;
@@ -1408,7 +1410,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
   <!-- ▣ 지도: 뷰포트 전체(100dvh) cover 배치 — 서랍이 열려도 지도 박스 크기는 그대로 -->
   <div class="map-layer map-box" id="map-box">
     <div class="map-stage" id="map-stage">
-      <img src="map_bg.png" alt="동북아 지형도" draggable="false" style="display:block;width:100%;height:auto;user-select:none;" />
+      <img src="map_bg.png?v=98l" alt="동북아 지형도" draggable="false" style="display:block;width:100%;height:auto;aspect-ratio:1000/562;user-select:none;" />
       <canvas id="map-overlay" width="1000" height="562" style="z-index:1;"></canvas>
       <!-- v9.6.5: Force Dark 가 SVG 어두운 잉크 글씨를 반전 못 하도록 국명·성 이름을 비트맵 캔버스에 래스터화 -->
       <canvas id="map-geo-label" width="3000" height="1686" aria-hidden="true" style="z-index:2;"></canvas>
@@ -1482,7 +1484,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
       <div class="legend-item"><span class="dot" style="background:#3c6e9c"></span><span id="legend-yusong">유송(남조)</span></div>
       <div class="legend-item"><span class="dot" style="background:#b07d62"></span>왜(독자 세력)</div>
       <div class="legend-item">★ 한강 요충지</div>
-      <div class="legend-item">👑 정식 수도(흐린 👑 = 빼앗긴 수도 자리)</div>
+      <div class="legend-item">🏯 2층 누각 = 정식 수도 · 소나무 산성 = 방어 요새 · 먹선 닻 = 수군 기지</div>
       <div class="legend-item">--- 해로 · ⚓수군 기지(유지비 50%↓ · 수군 Lv.3↑ 2해로 장거리 타격)</div>
   </div>
 
@@ -2663,7 +2665,7 @@ function maybeAiAdoptPolicy(ai, trait) {
 
 const FACTIONS = {
   goguryeo: {
-    name: '고구려', color: '#d1493b', eliteName: '개마무사·조의선인',
+    name: '고구려', color: '#73221e', eliteName: '개마무사·조의선인',   // v9.8l: 밝은 주홍 #d1493b → 딥 크림슨 #73221e(상아 글자 #f7efe2 대비 9.31:1)
     vassalLabel: '거란·말갈 복속 (금 35)',
     trait: '기마 공격 +20% · 정예 개마무사/조의선인',
     attackBonus: 1.20, navalBonus: 1.0, navalUpkeep: 20, defBonus: 1.0, incomeMult: 1.0,
@@ -2772,7 +2774,7 @@ const FACTIONS = {
     surnames: ['-'], names: ['-']
   },
   rebel: {
-    name: '반란군', color: '#8a2be2', eliteName: '호족 반란군', vassalLabel: '-',
+    name: '반란군', color: '#52351f', eliteName: '호족 반란군', vassalLabel: '-',   // v9.8l: 북위 보라(#7a3eb8)와 겹치던 #8a2be2 → 청동흑갈색 #52351f(상아 글자 #f7efe2 대비 9.75:1)
     trait: '치안 공백으로 이탈한 반란 거점',
     attackBonus: 0.85, navalBonus: 1.0, navalUpkeep: 15, defBonus: 1.1, incomeMult: 0.8,
     surnames: ['반'], names: ['란군']
@@ -4497,16 +4499,16 @@ function smoothPolyPath(pts, iterations = 2) {
 
 let landMaskReady = false;
 const maskLoader = new Image();
-maskLoader.src = 'map_mask.png?v=393';
+maskLoader.src = 'map_mask.png?v=98l';   // v9.8l: 모바일 브라우저 깨진 캐시 방지 캐시 버스팅
 maskLoader.onload = () => {
   landMaskReady = true;
   if (state) renderTerritoryCanvas();
 };
 
 const FACTION_RGB = {
-  goguryeo: [194, 74, 58], baekje: [198, 150, 62], silla: [52, 146, 134],
+  goguryeo: [115, 34, 30], baekje: [198, 150, 62], silla: [52, 146, 134],   // v9.8l: 고구려 #73221e(115,34,30) · 반란군 #52351f(82,53,31)
   china: [118, 72, 165], yusong: [60, 110, 156], gaya: [138, 120, 100], tamna: [88, 122, 104],
-  wa: [88, 106, 132], khitan: [120, 96, 82], mohe: [88, 106, 86], rebel: [132, 54, 180], buyeo: [140, 122, 72]
+  wa: [88, 106, 132], khitan: [120, 96, 82], mohe: [88, 106, 86], rebel: [82, 53, 31], buyeo: [140, 122, 72]
 };
 const NEUTRAL_FACTIONS = new Set(['gaya', 'tamna', 'wa', 'khitan', 'mohe', 'buyeo']);
 
@@ -5358,15 +5360,133 @@ tkFxPrefLoad();
 // · 전투·AI·밸런스 수치 무변경(렌더/레이아웃 전용).
 const CASTLE_TIER3 = new Set(['changan','luoyang','taiyuan','pingcheng','ye','jiankang','xiangyang','chengdu','gungnae','pyongyang','hangang','ungjin','sabi','seorabeol','liaodong','ogol']);
 const CASTLE_TIER2 = new Set(['shandong','liucheng','xuzhou','hefei','wuchang','kuaiji','ansi','yamato','mujin','geumgwan','khitan','mohe','jolbon']);
-const CASTLE_STONE_FILL = { 3: '#fff8e6', 2: '#f6e9ca', 1: '#ecd8a8' };   // v9.8j (66차 패치): 밝은 양피지/상아색 성곽 채움(등급별 — 소성 #d7c090→#ecd8a8 명도·대비 보강)
-const CASTLE_CAPITAL_FILL = { 3: '#f7e5a6', 2: '#f5df9c', 1: '#f2da92' }; // v9.8i: 정식 수도(보유) 금빛 궁성 채움(유지)
-const CASTLE_INK = '#1c0f04';          // v9.8j: 더 짙은 갈색 잉크 외곽선(v9.8i #3a2412 → #1c0f04)
-const CASTLE_INK_STROKE = 16;          // v9.8j: 잉크 외곽선 두께(비선택 · v9.8i 11.5 → 16 · 약 +39% 굵게 · 불투명)
-const CASTLE_SEL_STROKE = 20;          // 선택 거점 금빛 외곽선 두께(유지)
-const CASTLE_GOLD = '#f4d35e';         // 정식 수도 금빛 테두리 · 선택 강조
-const CASTLE_GATE_FILL = '#4b3017';    // v9.8i: 어두운 갈색 성문
-const CASTLE_SHADOW_FILL = 'rgba(28, 15, 4, 0.34)';   // v9.8j: 바닥 그림자(진한 겹 — 명암 대비 보강)
-const CASTLE_SHADOW_SOFT = 'rgba(28, 15, 4, 0.18)';   // v9.8j: 바닥 그림자(번지는 겹)
+// ==== v9.8l (68차 패치): 동아시아 기와지붕 성곽 4종 + 딥 크림슨 + 반란군 색 분리 + 황동 호버 + 지도 비율 고정 ====
+// · 시안 tmp/tk_east_asia_castle_mockup.html(tmp/_tk_eastasia/build.py)의 4종 SVG path·비율·디테일을 그대로 이식 — 서양식 톱니(垛口) 성벽 제거.
+// · 수도(su): 2층 기와 누각 + 황동/금박 3봉 문장(👑 이모지 제거) · 일반 성(ilban): 1층 기와 문루 + 성문 + 작은 국가색 깃발 ·
+//   산성(san): 경사 석축 위 망루 + 소나무 · 항구(hanggu): 수변 성문 + 부두·작은 배·파도 + 먹선 닻(⚓ 이모지 제거).
+// · 공통 규격: 먹선 #2b180b(외곽) / #3a2412(디테일) · 양피지 면 #f7efe2 / #f1e2c3 / #e6cfa0 · 성문 #4b3017. 국가색은 용마루·치미·작은 깃발에만.
+// · 산성 매핑 규칙(노드 데이터 기준 · 우선순위 수도 > 항구 > 산성 > 일반):
+//   ① 정식 수도(getFormalCapitalFactionOfNode) → su ② 수군 기지(navalBase) → hanggu
+//   ③ 방어 특성 거점(BASE_NODES def ≥ 20) 또는 '산성' 표기 거점(오골성) → san ④ 그 외 → ilban.
+// · 크기·배치 계약 유지: 등급 폭 22 / 17.5 / 12.6단위 · castleMetrics · computeMapMarkerLayout · genDotMetrics · v9.8k 이름표 결합 그대로.
+const CASTLE_INK = '#2b180b';           // v9.8l: 먹선 외곽(시안 공통 규격 · 구 #1c0f04)
+const CASTLE_INK_DETAIL = '#3a2412';    // v9.8l: 먹선 디테일(시안 공통 규격)
+const CASTLE_GOLD = '#f4d35e';          // 선택 테두리 · 한강 점선 · 장수 점(유지)
+const CASTLE_HOVER_STROKE = '#c89b3c';  // v9.8l: 호버 은은한 황동/금빛 테두리(CSS .node-group:hover .node-shape 와 같은 값 · 구 #ffffff)
+const CASTLE_SHADOW_FILL = 'rgba(28, 15, 4, 0.34)';   // 바닥 그림자(진한 겹 — 유지)
+const CASTLE_SHADOW_SOFT = 'rgba(28, 15, 4, 0.18)';   // 바닥 그림자(번지는 겹 — 유지)
+const CASTLE_KIND_DIM = { su: [220, 164], ilban: [180, 140], san: [190, 150], hanggu: [190, 140] };   // v9.8l: 4종 viewBox [폭, 높이]
+const CASTLE_ANCHOR_RATIO = 0.58;       // v9.8l: 시안 기준 앵커(노드 y) = 성 높이의 위 58% 지점 · 대성(3등급)은 이 값과 사실상 같다(0.56~0.60)
+// v9.8l: 등급별 성곽 박스 윗선 비율(반폭=등급 폭 기준) — v9.8k 박스 윗선(9.706 / 8.929 / 8.142단위)을 그대로 유지해
+//   v9.8k 이름표·배지 귀속 가독성 계약(4시대×3배율 겹침 0 · 자기 성까지 ≤ 2.0 · 거리 우위 위배 0)을 보존한다.
+const CASTLE_TOP_FRAC = { 3: 0.441136, 2: 0.510222, 1: 0.646212 };
+const CASTLE_ACCENT_OVERRIDE = { baekje: '#b07a1e' };   // v9.8l: 백제 #d89e36 는 양피지 지붕 위에서 너무 밝아 시안처럼 짙은 금으로
+const CASTLE_SANSEONG_DEF_MIN = 20;     // v9.8l: 산성 매핑 ③ — 기본 방어 보강(def) 20 이상 = 방어 특성 거점
+const CASTLE_SANSEONG_IDS = new Set(BASE_NODES.filter(n => (Number(n.def) || 0) >= CASTLE_SANSEONG_DEF_MIN || /산성/.test(n.tag || '')).map(n => n.id));
+// v9.8l (68차 패치): 4종 성곽 안쪽 SVG(시안 그대로) — var(--accent) 는 세력 강조색으로 치환된다.
+const CASTLE_SVG_TEMPLATE = {
+  su: `<g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M26,96 L194,96 L208,158 L12,158 Z" fill="#f1e2c3" stroke="#2b180b" stroke-width="9"/>
+  <path d="M18,111 H202 M16,126 H204 M13,142 H207" fill="none" stroke="#3a2412" stroke-width="2.2" opacity=".5"/>
+  <path d="M46,97 V111 M84,97 V111 M120,97 V111 M156,97 V111 M30,112 V126 M66,112 V126 M104,112 V126 M140,112 V126 M178,112 V126 M26,127 V142 M60,127 V142 M98,127 V142 M136,127 V142 M172,127 V142" fill="none" stroke="#3a2412" stroke-width="2" opacity=".42"/>
+  <path d="M90,158 V130 A20,20 0 0 1 130,130 V158 Z" fill="#4b3017" stroke="#2b180b" stroke-width="4.5"/>
+  <path d="M100,143 V157 M110,136 V157 M120,143 V157" fill="none" stroke="#2b180b" stroke-width="1.8" opacity=".55"/>
+  <rect x="46" y="68" width="128" height="30" fill="#f7efe2" stroke="#2b180b" stroke-width="6.5"/>
+  <path d="M52,68 V98 M90,68 V98 M130,68 V98 M168,68 V98" fill="none" stroke="#3a2412" stroke-width="3.4" opacity=".85"/>
+  <rect x="64" y="74" width="18" height="17" fill="none" stroke="#3a2412" stroke-width="2.4"/>
+  <rect x="138" y="74" width="18" height="17" fill="none" stroke="#3a2412" stroke-width="2.4"/>
+  <path d="M73,74 V91 M64,82.5 H82 M147,74 V91 M138,82.5 H156" fill="none" stroke="#3a2412" stroke-width="1.6" opacity=".7"/>
+  <path d="M12,78 C26,70 38,66 50,64 L60,48 L160,48 L170,64 C182,66 194,70 208,78 C184,70 152,68 110,68 C68,68 36,70 12,78 Z" fill="#e6cfa0" stroke="#2b180b" stroke-width="7.5"/>
+  <rect x="64" y="42" width="92" height="11" rx="4" fill="var(--accent)" stroke="#2b180b" stroke-width="3.5"/>
+  <path d="M62,48 C54,48 50,40 54,34 C58,40 62,42 68,42 Z M158,48 C166,48 170,40 166,34 C162,40 158,42 152,42 Z" fill="var(--accent)" stroke="#2b180b" stroke-width="3"/>
+  <path d="M78,53 V66 M90,53 V66 M102,53 V66 M118,53 V66 M130,53 V66 M142,53 V66" fill="none" stroke="#3a2412" stroke-width="2.2" opacity=".55"/>
+  <rect x="64" y="22" width="92" height="24" fill="#f7efe2" stroke="#2b180b" stroke-width="6"/>
+  <path d="M70,22 V46 M100,22 V46 M120,22 V46 M150,22 V46" fill="none" stroke="#3a2412" stroke-width="3" opacity=".85"/>
+  <rect x="76" y="26" width="14" height="15" fill="none" stroke="#3a2412" stroke-width="2.2"/>
+  <rect x="106" y="26" width="14" height="15" fill="none" stroke="#3a2412" stroke-width="2.2"/>
+  <rect x="130" y="26" width="14" height="15" fill="none" stroke="#3a2412" stroke-width="2.2"/>
+  <path d="M83,26 V41 M76,33.5 H90 M113,26 V41 M106,33.5 H120 M137,26 V41 M130,33.5 H144" fill="none" stroke="#3a2412" stroke-width="1.5" opacity=".7"/>
+  <path d="M30,32 C42,26 52,22 60,20 L68,8 L152,8 L160,20 C168,22 178,26 190,32 C170,26 142,24 110,24 C78,24 50,26 30,32 Z" fill="#e6cfa0" stroke="#2b180b" stroke-width="7"/>
+  <rect x="72" y="2" width="76" height="11" rx="4" fill="var(--accent)" stroke="#2b180b" stroke-width="3.2"/>
+  <path d="M70,9 C62,9 58,2 62,-3 M150,9 C158,9 162,2 158,-3" fill="none" stroke="#2b180b" stroke-width="3.4"/>
+  <path d="M84,13 V21 M98,13 V21 M122,13 V21 M136,13 V21" fill="none" stroke="#3a2412" stroke-width="2" opacity=".55"/>
+  <path d="M97,92 V80 L104,86 L110,74 L116,86 L123,80 V92 Z" fill="#e3aa3b" stroke="#2b180b" stroke-width="2.8"/>
+  <circle cx="110" cy="70.5" r="3.1" fill="#f4d35e" stroke="#2b180b" stroke-width="2"/>
+</g>`,
+  ilban: `<g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M20,76 L160,76 L170,128 L10,128 Z" fill="#f1e2c3" stroke="#2b180b" stroke-width="8.5"/>
+  <path d="M15,90 H165 M13,103 H167 M11,116 H169" fill="none" stroke="#3a2412" stroke-width="2.1" opacity=".5"/>
+  <path d="M38,77 V90 M74,77 V90 M108,77 V90 M144,77 V90 M24,91 V103 M56,91 V103 M92,91 V103 M126,91 V103 M158,91 V103 M20,104 V116 M54,104 V116 M90,104 V116 M124,104 V116 M156,104 V116" fill="none" stroke="#3a2412" stroke-width="1.9" opacity=".42"/>
+  <path d="M74,128 V106 A16,16 0 0 1 106,106 V128 Z" fill="#4b3017" stroke="#2b180b" stroke-width="4.2"/>
+  <path d="M82,113 V127 M90,108 V127 M98,113 V127" fill="none" stroke="#2b180b" stroke-width="1.7" opacity=".55"/>
+  <rect x="48" y="50" width="84" height="26" fill="#f7efe2" stroke="#2b180b" stroke-width="6"/>
+  <path d="M54,50 V76 M100,50 V76 M106,50 V76 M126,50 V76" fill="none" stroke="#3a2412" stroke-width="3.2" opacity=".85"/>
+  <rect x="62" y="55" width="18" height="16" fill="none" stroke="#3a2412" stroke-width="2.2"/>
+  <rect x="84" y="55" width="14" height="16" fill="none" stroke="#3a2412" stroke-width="2.2"/>
+  <path d="M71,55 V71 M62,63 H80 M91,55 V71 M84,63 H98" fill="none" stroke="#3a2412" stroke-width="1.5" opacity=".7"/>
+  <path d="M26,54 C38,48 46,44 56,42 L66,26 L114,26 L124,42 C134,44 142,48 154,54 C132,48 110,46 90,46 C70,46 48,48 26,54 Z" fill="#e6cfa0" stroke="#2b180b" stroke-width="7.5"/>
+  <rect x="68" y="20" width="44" height="9" rx="3.5" fill="var(--accent)" stroke="#2b180b" stroke-width="3.5"/>
+  <path d="M66,26 C58,26 54,19 58,13 M114,26 C122,26 126,19 122,13" fill="none" stroke="#2b180b" stroke-width="3.2"/>
+  <path d="M80,30 V45 M90,30 V45 M100,30 V45" fill="none" stroke="#3a2412" stroke-width="2" opacity=".55"/>
+  <path d="M126,22 V5" fill="none" stroke="#2b180b" stroke-width="3.4"/>
+  <path d="M126,6 L143,10 L126,15 Z" fill="var(--accent)" stroke="#2b180b" stroke-width="2.4"/>
+</g>`,
+  san: `<g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M8,142 L34,112 L58,118 L86,82 L118,56 L152,60 L172,96 L184,142 Z" fill="#dcc59b" stroke="#2b180b" stroke-width="8.5"/>
+  <path d="M32,118 L52,132 M66,112 L84,128 M98,88 L112,104 M134,70 L142,92 M152,98 L166,112 M30,126 L48,138 M120,116 L136,130" fill="none" stroke="#3a2412" stroke-width="2" opacity=".4"/>
+  <path d="M78,86 L112,52 L158,56 L162,74 L120,70 L94,96 Z" fill="#f1e2c3" stroke="#2b180b" stroke-width="7"/>
+  <path d="M94,84 L118,58 M112,60 L146,62 M106,74 L138,76" fill="none" stroke="#3a2412" stroke-width="2" opacity=".5"/>
+  <path d="M48,142 L56,114 L86,114 L94,142 Z" fill="#f1e2c3" stroke="#2b180b" stroke-width="6.5"/>
+  <path d="M66,142 V126 A9,9 0 0 1 84,126 V142 Z" fill="#4b3017" stroke="#2b180b" stroke-width="3.6"/>
+  <path d="M58,124 H84 M54,132 H88" fill="none" stroke="#3a2412" stroke-width="1.8" opacity=".5"/>
+  <path d="M34,110 V124" fill="none" stroke="#2b180b" stroke-width="4"/><path d="M34,64 L50,90 H42 L54,108 H14 L26,90 H18 Z" fill="#7f8a66" stroke="#2b180b" stroke-width="3.2"/>
+  <rect x="112" y="38" width="44" height="20" fill="#f7efe2" stroke="#2b180b" stroke-width="5.5"/>
+  <path d="M118,38 V58 M150,38 V58 M126,42 V58 M134,42 V58 M142,42 V58" fill="none" stroke="#3a2412" stroke-width="2.2" opacity=".8"/>
+  <rect x="122" y="43" width="10" height="11" fill="none" stroke="#3a2412" stroke-width="1.8"/>
+  <rect x="136" y="43" width="10" height="11" fill="none" stroke="#3a2412" stroke-width="1.8"/>
+  <path d="M98,40 C108,35 112,32 118,31 L124,19 L146,19 L152,31 C158,32 164,35 172,40 C156,36 144,34 134,34 C122,34 110,36 98,40 Z" fill="#e6cfa0" stroke="#2b180b" stroke-width="6.5"/>
+  <rect x="122" y="13" width="26" height="8" rx="3" fill="var(--accent)" stroke="#2b180b" stroke-width="3.2"/>
+  <path d="M120,19 C114,19 111,13 114,8 M150,19 C156,19 159,13 156,8" fill="none" stroke="#2b180b" stroke-width="3"/>
+  <path d="M128,24 V32 M136,24 V32 M144,24 V32" fill="none" stroke="#3a2412" stroke-width="1.8" opacity=".55"/>
+  <path d="M156,16 V1" fill="none" stroke="#2b180b" stroke-width="3.2"/>
+  <path d="M156,2 L169,5.5 L156,10 Z" fill="var(--accent)" stroke="#2b180b" stroke-width="2.2"/>
+</g>`,
+  hanggu: `<g stroke-linejoin="round" stroke-linecap="round">
+  <rect x="0" y="110" width="190" height="30" fill="#d7e0da" opacity=".75"/>
+  <path d="M4,118 q6,-5 12,0 t12,0 t12,0 M96,117 q6,-5 12,0 t12,0 t12,0 t12,0 M18,128 q6,-5 12,0 t12,0 t12,0 t12,0 M106,128 q6,-5 12,0 t12,0 t12,0 t12,0 M6,137 q6,-5 12,0 t12,0 t12,0 M100,137 q6,-5 12,0 t12,0 t12,0 t12,0" fill="none" stroke="#3a2412" stroke-width="2.2" opacity=".55"/>
+  <path d="M30,72 L158,72 L166,110 L18,110 Z" fill="#f1e2c3" stroke="#2b180b" stroke-width="8"/>
+  <path d="M24,85 H162 M21,97 H164" fill="none" stroke="#3a2412" stroke-width="2.1" opacity=".5"/>
+  <path d="M48,73 V85 M88,73 V85 M124,73 V85 M150,73 V85 M36,86 V97 M70,86 V97 M106,86 V97 M144,86 V97" fill="none" stroke="#3a2412" stroke-width="1.9" opacity=".42"/>
+  <path d="M76,110 V92 A14,14 0 0 1 104,92 V110 Z" fill="#4b3017" stroke="#2b180b" stroke-width="4"/>
+  <path d="M83,98 V109 M90,94 V109 M97,98 V109" fill="none" stroke="#2b180b" stroke-width="1.6" opacity=".55"/>
+  <rect x="54" y="48" width="72" height="24" fill="#f7efe2" stroke="#2b180b" stroke-width="5.5"/>
+  <path d="M60,48 V72 M104,48 V72 M110,48 V72 M122,48 V72" fill="none" stroke="#3a2412" stroke-width="3" opacity=".85"/>
+  <rect x="66" y="53" width="16" height="14" fill="none" stroke="#3a2412" stroke-width="2.1"/>
+  <rect x="86" y="53" width="14" height="14" fill="none" stroke="#3a2412" stroke-width="2.1"/>
+  <path d="M74,53 V67 M66,60 H82 M93,53 V67 M86,60 H100" fill="none" stroke="#3a2412" stroke-width="1.4" opacity=".7"/>
+  <path d="M34,52 C44,46 52,42 60,40 L68,26 L112,26 L120,40 C128,42 136,46 146,52 C126,47 108,45 90,45 C72,45 54,47 34,52 Z" fill="#e6cfa0" stroke="#2b180b" stroke-width="7"/>
+  <rect x="70" y="20" width="40" height="9" rx="3.5" fill="var(--accent)" stroke="#2b180b" stroke-width="3.5"/>
+  <path d="M68,26 C60,26 56,19 60,13 M112,26 C120,26 124,19 120,13" fill="none" stroke="#2b180b" stroke-width="3.2"/>
+  <path d="M80,30 V44 M90,30 V44 M100,30 V44" fill="none" stroke="#3a2412" stroke-width="2" opacity=".55"/>
+  <path d="M132,20 V4" fill="none" stroke="#2b180b" stroke-width="3.2"/>
+  <path d="M132,5 L147,9 L132,13 Z" fill="var(--accent)" stroke="#2b180b" stroke-width="2.2"/>
+  <rect x="2" y="102" width="46" height="9" rx="2" fill="#e6d2a8" stroke="#2b180b" stroke-width="4"/>
+  <path d="M8,111 V131 M24,111 V131 M40,111 V131" fill="none" stroke="#2b180b" stroke-width="3.6"/>
+  <circle cx="52" cy="82" r="3" fill="none" stroke="#2b180b" stroke-width="3"/>
+  <path d="M52,85 V104 M44,90 H60 M40,98 C42,108 62,108 64,98" fill="none" stroke="#2b180b" stroke-width="3.4"/>
+  <path d="M120,116 C128,127 150,127 160,116 L152,113 L126,113 Z" fill="#f0e0bd" stroke="#2b180b" stroke-width="4"/>
+  <path d="M140,113 V98 M140,99 L152,104 L140,108 Z" fill="#f0e0bd" stroke="#2b180b" stroke-width="2.6"/>
+</g>`
+};
+function castleAccentColor(owner) {
+  if (CASTLE_ACCENT_OVERRIDE[owner]) return CASTLE_ACCENT_OVERRIDE[owner];
+  return (FACTIONS[owner] && FACTIONS[owner].color) || CASTLE_INK;
+}
+function castleInnerSvg(kind, owner) {
+  const tpl = CASTLE_SVG_TEMPLATE[kind] || CASTLE_SVG_TEMPLATE.ilban;
+  // var(--accent) → 세력 강조색(용마루·치미·작은 깃발) · 외곽 먹선(stroke="#2b180b") 요소에 class="castle-ink"(호버 시 황동빛)
+  return tpl.replace(/var\(--accent\)/g, castleAccentColor(owner)).replace(/stroke="#2b180b"/g, 'class="castle-ink" stroke="#2b180b"');
+}
 // v9.8j: 장수 표시 점(.gen-dot) — 성 등급(1·2·3)에 비례해 축소하고, 성문·성곽 본체를 가리지 않는 우상단 바깥 모서리 귀퉁이에 붙인다
 const GEN_DOT_SPEC = {
   3: { r: 3.2, dualR: 3.7, ringR: 5.3 },
@@ -5374,7 +5494,7 @@ const GEN_DOT_SPEC = {
   1: { r: 1.9, dualR: 2.3, ringR: 3.5 }
 };
 const GEN_DOT_EDGE_OUT = 0.35;   // 점 반지름 대비 바깥(우상단 대각선)으로 내미는 비율 — 성곽 본체·성문 비가림
-const TROOP_BADGE_TEXT_LIGHT = '#fff8ea';              // 어두운 국가색 위 밝은 글자
+const TROOP_BADGE_TEXT_LIGHT = '#f7efe2';              // v9.8l: 어두운 국가색 위 상아색 글자(구 #fff8ea — 딥 크림슨 #73221e 대비 9.31:1)
 const TROOP_BADGE_TEXT_DARK = '#1a1208';               // 밝은 국가색 위 어두운 글자
 const TROOP_BADGE_BORDER = '#2a1a0c';                  // 배지 잉크 테두리
 const TROOP_BADGE_MIN_CONTRAST = 4.5;                  // v9.8i: 글자 대비 하한(WCAG AA)
@@ -5383,56 +5503,33 @@ const TROOP_BADGE_OFFSETS = {
   ansi:   { dx: 13, dy: 0 },
   geonan: { dx: 3, dy: 0 }
 };
-const _castlePathCache = {};
 function castleTierOf(n) { return CASTLE_TIER3.has(n.id) ? 3 : (CASTLE_TIER2.has(n.id) ? 2 : 1); }
-// 성루(垛口) 구간: (x1,baseY)에서 시작해 n개 성루를 지나 (x2,baseY)로 끝나는 path 조각
-function _tkCre(x1, x2, baseY, topY, n) {
-  const step = (x2 - x1) / n, m = step * 0.64;
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const a = x1 + i * step + (step - m) / 2, b = a + m;
-    d += ` H${a.toFixed(1)} V${topY} H${b.toFixed(1)} V${baseY}`;
-  }
-  return d + ` H${x2}`;
-}
-function castlePathFor(tier) {
-  if (_castlePathCache[tier]) return _castlePathCache[tier];
-  let d, gate, gw, gh;
-  if (tier === 3) {
-    gw = 220; gh = 150;
-    d = 'M0,150 V60' + _tkCre(0, 54, 60, 18, 2) + ' V82' + _tkCre(54, 78, 82, 60, 1)
-      + ' V36' + _tkCre(78, 142, 36, 8, 3) + ' V82' + _tkCre(142, 166, 82, 60, 1)
-      + ' V60' + _tkCre(166, 220, 60, 18, 2) + ' V150 H0 Z';
-    gate = 'M90,150 V104 A20,20 0 0 1 130,104 V150 Z';          // 아치 성문
-    d += ' ' + gate;
-  } else if (tier === 2) {
-    gw = 180; gh = 112;
-    d = 'M0,112 V44' + _tkCre(0, 46, 44, 14, 2) + ' V62' + _tkCre(46, 134, 62, 40, 3)
-      + ' V44' + _tkCre(134, 180, 44, 14, 2) + ' V112 H0 Z';
-    gate = 'M74,112 V80 A16,16 0 0 1 106,80 V112 Z';
-    d += ' ' + gate;
-  } else {
-    gw = 132; gh = 100;
-    d = 'M0,100 V56' + _tkCre(0, 132, 56, 22, 3) + ' V100 H0 Z';
-    gate = 'M53,100 V72 A13,13 0 0 1 79,72 V100 Z';
-    d += ' ' + gate;
-  }
-  return (_castlePathCache[tier] = { d, gw, gh, gate });
+// v9.8l: 성곽 종류(수도 · 일반 성 · 산성 · 항구) — 노드 데이터·기존 castleTierOf/def/tag/navalBase 기준
+//   ① 정식 수도(formalOwner) → 'su' ② 수군 기지(navalBase) → 'hanggu'
+//   ③ 방어 특성 거점(def ≥ 20) 또는 '산성' 표기(오골성) → 'san' ④ 그 외 → 'ilban'
+function castleKindOf(n, formalOwner) {
+  if (!n) return 'ilban';
+  const fo = (formalOwner !== undefined) ? formalOwner : ((state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null);
+  if (fo) return 'su';
+  if (n.navalBase) return 'hanggu';
+  if (CASTLE_SANSEONG_IDS.has(n.id)) return 'san';
+  return 'ilban';
 }
 function castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut) {
   const tier = castleTierOf(n);
-  const cp = castlePathFor(tier);
+  const formalOwner = (state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null;
+  const kind = castleKindOf(n, formalOwner);
+  const dim = CASTLE_KIND_DIM[kind] || CASTLE_KIND_DIM.ilban;
   const cs = (narrowMap ? 1.15 : 1) * _hiCap * (isZoomedOut ? 0.72 : 1) * (isSel ? 1.06 : 1);
   const wUnits = tier === 3 ? 22 : tier === 2 ? 17.5 : 12.6;
-  const k = cs * wUnits / cp.gw;
-  const dropRatio = tier === 3 ? 0.353 : tier === 2 ? 0.18 : 0.147;   // 성 아랫선이 병력 박스 위에 닿지 않게
-  const w = cp.gw * k, h = cp.gh * k, drop = h * dropRatio;
-  const halfW = w / 2, topH = h - drop;
-  const formalOwner = (state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null;
+  const k = cs * wUnits / dim[0];
+  const w = dim[0] * k, h = dim[1] * k;
+  const topH = (wUnits * cs) * (CASTLE_TOP_FRAC[tier] || CASTLE_ANCHOR_RATIO), drop = h - topH;   // v9.8l: 박스 윗선은 v9.8k 계약 유지 · 아랫선(drop)만 4종 성곽 높이에 맞춰 늘어난다
+  const halfW = w / 2;
   const capHeld = !!formalOwner && n.owner === formalOwner;
-  return { tier, cp, k, w, h, drop, halfW, topH, capHeld, formalOwner };
+  return { tier, kind, dim, k, w, h, drop, halfW, topH, capHeld, formalOwner };
 }
-// v9.8j: 장수 표시 점의 등급 비례 치수와 우상단 바깥 모서리 위치 — computeMapMarkerLayout(겹침 검사)과 renderMap 이 같은 값을 쓴다
+// v9.8j (66차 패치): 장수 표시 점의 등급 비례 치수와 우상단 바깥 모서리 위치 — computeMapMarkerLayout(겹침 검사)과 renderMap 이 같은 값을 쓴다
 function genDotMetrics(n, cm, _hiCap, dualSlots) {
   const sp = GEN_DOT_SPEC[cm.tier] || GEN_DOT_SPEC[1];
   const cap = (_hiCap > 0) ? _hiCap : 1;
@@ -5978,45 +6075,48 @@ function renderMap() {
     shDark.setAttribute('pointer-events', 'none');
     g.appendChild(shDark);
 
-    // v9.7f: 정식 수도(자국 보유 중) 금빛 성곽 외곽선 — 양피지 성곽 뒤에 두꺼운 금빛 테두리 path 를 깐다
-    if (capHeld) {
-      const gold = document.createElementNS(ns, 'path');
-      gold.setAttribute('class', 'node-castle-gold');
-      gold.setAttribute('d', cm.cp.d);
-      gold.setAttribute('fill', 'none');
-      gold.setAttribute('stroke', CASTLE_GOLD);
-      gold.setAttribute('stroke-width', isSel ? '26' : '34');
-      gold.setAttribute('stroke-linejoin', 'round');
-      gold.setAttribute('fill-rule', 'evenodd');
-      gold.setAttribute('pointer-events', 'none');
-      gold.setAttribute('transform', castleTf);
-      g.appendChild(gold);
+    // v9.8l: 선택 거점 — 성곽을 감싸는 금빛 라운드 사각 테두리(기존 선택 시 금빛 성곽 외곽선 대체)
+    if (isSel) {
+      const selPad = 2.2;
+      const selRect = document.createElementNS(ns, 'rect');
+      selRect.setAttribute('class', 'node-castle-sel');
+      selRect.setAttribute('x', (n.x - halfW - selPad).toFixed(2));
+      selRect.setAttribute('y', (n.y - topH - selPad).toFixed(2));
+      selRect.setAttribute('width', (halfW * 2 + selPad * 2).toFixed(2));
+      selRect.setAttribute('height', (topH + cm.drop + selPad * 2).toFixed(2));
+      selRect.setAttribute('rx', '5');
+      selRect.setAttribute('fill', 'none');
+      selRect.setAttribute('stroke', CASTLE_GOLD);
+      selRect.setAttribute('stroke-width', '1.5');
+      selRect.setAttribute('data-node-id', n.id);
+      selRect.setAttribute('pointer-events', 'none');
+      g.appendChild(selRect);
     }
 
-    // v9.8i: 성 본체 — 등급별 양피지 성곽 · 짙은 갈색 잉크 외곽선 · 정식 수도(보유)는 금빛 궁성 채움
-    const shape = document.createElementNS(ns, 'path');
-    shape.setAttribute('class', 'node-shape node-castle');
-    shape.setAttribute('data-node-id', n.id);
-    shape.setAttribute('data-castle-tier', String(cm.tier));
-    shape.setAttribute('d', cm.cp.d);
-    shape.setAttribute('fill', capHeld ? (CASTLE_CAPITAL_FILL[cm.tier] || '#f5df9c') : (CASTLE_STONE_FILL[cm.tier] || '#fff8e6'));
-    shape.setAttribute('fill-rule', 'evenodd');
-    shape.setAttribute('stroke', isSel ? CASTLE_GOLD : CASTLE_INK);
-    shape.setAttribute('stroke-width', String(isSel ? CASTLE_SEL_STROKE : CASTLE_INK_STROKE));
-    shape.setAttribute('stroke-opacity', '1');
-    shape.setAttribute('stroke-linejoin', 'round');
-    shape.setAttribute('transform', castleTf);
-    g.appendChild(shape);
-
-    // v9.8i: 어두운 갈색 성문 — 성곽 아치 안쪽을 채워 고지도풍 요새 실루엣을 살린다
-    const gate = document.createElementNS(ns, 'path');
-    gate.setAttribute('class', 'node-castle-gate');
-    gate.setAttribute('d', cm.cp.gate);
-    gate.setAttribute('fill', CASTLE_GATE_FILL);
-    gate.setAttribute('stroke', 'none');
-    gate.setAttribute('pointer-events', 'none');
-    gate.setAttribute('transform', castleTf);
-    g.appendChild(gate);
+    // v9.8l (68차 패치): 동아시아 기와지붕 성곽 4종 — 수도(su) · 일반 성(ilban) · 산성(san) · 항구(hanggu).
+    //   시안 SVG(viewBox 220×164 등)를 지도 단위 scale(k)로 그대로 옮긴다. 👑·⚓ 이모지 대신 su 3봉 문장·hanggu 먹선 닻이 들어 있다.
+    //   정식 수도(보유/상실) 상태는 data-capital-owner·data-capital-state 속성으로 남긴다(v8.15 왕관 상태 계약을 이모지 없이 유지).
+    const castleG = document.createElementNS(ns, 'g');
+    castleG.setAttribute('class', 'node-shape node-castle');
+    castleG.setAttribute('data-node-id', n.id);
+    castleG.setAttribute('data-castle-tier', String(cm.tier));
+    castleG.setAttribute('data-castle-kind', cm.kind);
+    castleG.setAttribute('data-castle-owner', n.owner);
+    castleG.setAttribute('data-castle-accent', castleAccentColor(n.owner));
+    if (formalOwner) {
+      castleG.setAttribute('data-capital-owner', formalOwner);
+      castleG.setAttribute('data-capital-state', capHeld ? 'held' : 'lost');
+    }
+    castleG.setAttribute('transform', castleTf);
+    castleG.innerHTML = castleInnerSvg(cm.kind, n.owner);
+    if (formalOwner) {
+      const capTitle = document.createElementNS(ns, 'title');
+      capTitle.textContent = capHeld
+        ? `${getFactionDisplay(formalOwner)} 정식 수도 — 자국 방어 +${CAPITAL_DEF_BONUS}%`
+        : `${getFactionDisplay(formalOwner)} 정식 수도 거점 (현재 ${getFactionDisplay(n.owner)} 점령 · ${getFactionDisplay(formalOwner)} 수도 상실)`;
+      castleG.appendChild(capTitle);
+    }
+    g.appendChild(castleG);
 
     if ((n.general || n.deputy) && !isZoomedOut) {
       // v9.6: 장수 2슬롯 — 주장 또는 부장이 있으면 노란 점, 둘 다 배치된 거점은 흰/금색 이중 링으로 구분
@@ -6050,37 +6150,7 @@ function renderMap() {
       }
     }
 
-    if (n.navalBase && !isZoomedOut) {
-      const nIcon = document.createElementNS(ns, 'text');
-      nIcon.setAttribute('x', (n.x - halfW - 8).toFixed(2)); nIcon.setAttribute('y', (n.y + 3.2).toFixed(2));
-      nIcon.setAttribute('font-size', '8');
-      nIcon.setAttribute('pointer-events', 'none');
-      nIcon.textContent = '⚓';
-      g.appendChild(nIcon);
-    }
-
-    // v8.15: 정식 수도 👑 왕관 — 자국 정식 수도 보유 중이면 진한 왕관, 빼앗긴 수도 자리면 흐린 왕관(is-lost · opacity 0.5).
-    //   v9.8i: 깃발이 없어져 성 오른쪽 아래 모서리 바로 옆에 붙인다.
-    if (formalOwner) {
-      const crown = document.createElementNS(ns, 'text');
-      crown.setAttribute('class', 'formal-capital-crown ' + (capHeld ? 'is-held' : 'is-lost'));
-      crown.setAttribute('x', (n.x + halfW + (isZoomedOut ? 1.0 : CRN_DX)).toFixed(2));
-      crown.setAttribute('y', (n.y + (isZoomedOut ? 4.5 : CRN_DY)).toFixed(2));
-      crown.setAttribute('text-anchor', 'middle');
-      crown.setAttribute('font-size', String(isZoomedOut ? 7.5 : ((narrowMap ? 9.0 : 8.0) * _hiCap)));
-      crown.setAttribute('opacity', capHeld ? '1' : '0.5');
-      crown.setAttribute('pointer-events', 'none');
-      crown.setAttribute('data-node-id', n.id);
-      crown.setAttribute('data-capital-owner', formalOwner);
-      crown.setAttribute('data-state', capHeld ? 'held' : 'lost');
-      crown.textContent = '👑';
-      const capTitle = document.createElementNS(ns, 'title');
-      capTitle.textContent = capHeld
-        ? `${getFactionDisplay(formalOwner)} 정식 수도 — 자국 방어 +${CAPITAL_DEF_BONUS}%`
-        : `${getFactionDisplay(formalOwner)} 정식 수도 거점 (현재 ${getFactionDisplay(n.owner)} 점령 · ${getFactionDisplay(formalOwner)} 수도 상실)`;
-      crown.appendChild(capTitle);
-      g.appendChild(crown);
-    }
+    // v9.8l: ⚓ 수군 기지 이모지·👑 정식 수도 왕관 이모지 제거 — 항구(hanggu) 먹선 닻·수도(su) 3봉 문장이 대신한다.
 
     if ((state.lastAttackedIds || []).includes(n.id)) {
       // v9.8i: 피격 링 — 깃발이 없어 성곽만 감싸는 대칭 타원
