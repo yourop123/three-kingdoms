@@ -3212,12 +3212,12 @@ const SCENARIOS = [
   },
   {
     id: '6c', faction: 'silla', name: '6세기 진흥왕 (신라 전성기)', chinaName: '북제·북주', southChinaName: '진(남조)', startYear: 551,
-    desc: '신라 한강·가야 장악 (화북 북제·북주 vs 강남 진)',
+    desc: '신라 한강·금관가야 장악 · 대가야는 백제 편 (화북 북제·북주 vs 강남 진)',
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong',
       buyeo:'goguryeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo', gwanmi:'goguryeo',
-      hangang:'silla', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'silla', geumgwan:'silla',
+      hangang:'silla', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', geumgwan:'silla', daegaya:'baekje',   // v9.8m (69차 패치): 대가야는 562년까지 독립국·백제 편(관산성) — 6c 한정 백제 소유
       dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
     }
@@ -3336,6 +3336,34 @@ const EDGES = [
   ['gwanmi','liaodong',true], ['gwanmi','bisa',true],
   ['siljik','cheollyeong',true]
 ];
+
+// ==== v9.8m (69차 패치): 6세기(551년 · 6c) 한정 해로 차단 ====
+//  551년 진(남조)의 해상 침투를 막기 위해 6c 에서만 건강↔사비성 · 회계↔무진주 두 해로를 끊는다.
+//  EDGES 원본은 그대로 두고 시나리오 인지 헬퍼 edgesForScenario(sid) 로 6c 만 걸러낸 목록을 쓴다.
+//  getAdjacent(이동·공격·AI 판단·수도 위협 등 모든 인접 판정)와 renderMap(선택 거점 연결선)이 같은 목록을 쓴다.
+//  4c·5c_early·5c 는 기존 EDGES 배열을 그대로 반환(무변경).
+const SCENARIO_EDGE_DISABLES = {
+  '6c': [['jiankang', 'sabi', true], ['kuaiji', 'mujin', true]]
+};
+const _TK_EDGES_BY_SCENARIO = {};
+function _tkEdgeKey(a, b, sea) { const x = a < b ? a : b, y = a < b ? b : a; return x + '|' + y + '|' + (sea ? 'sea' : 'land'); }
+function isEdgeDisabledInScenario(a, b, sea, scenarioId) {
+  const sid = scenarioId || (typeof state !== 'undefined' && state ? state.scenarioId : null);
+  const dis = sid ? SCENARIO_EDGE_DISABLES[sid] : null;
+  if (!dis) return false;
+  const k = _tkEdgeKey(a, b, sea);
+  return dis.some(e => _tkEdgeKey(e[0], e[1], e[2]) === k);
+}
+function edgesForScenario(scenarioId) {
+  const sid = scenarioId || (typeof state !== 'undefined' && state ? state.scenarioId : null);
+  const dis = sid ? SCENARIO_EDGE_DISABLES[sid] : null;
+  if (!dis) return EDGES;
+  if (!_TK_EDGES_BY_SCENARIO[sid]) {
+    const keys = new Set(dis.map(e => _tkEdgeKey(e[0], e[1], e[2])));
+    _TK_EDGES_BY_SCENARIO[sid] = EDGES.filter(([a, b, sea]) => !keys.has(_tkEdgeKey(a, b, sea)));
+  }
+  return _TK_EDGES_BY_SCENARIO[sid];
+}
 
 const SCENARIO_AI = {
   '4c': {
@@ -3984,7 +4012,7 @@ function calcMaxAp() {
 
 function getAdjacent(nodeId) {
   const res = [];
-  for (const [a, b, sea] of EDGES) {
+  for (const [a, b, sea] of edgesForScenario()) {   // v9.8m: 6c 에서는 끊긴 해로(건강↔사비·회계↔무진)를 제외한 목록
     if (a === nodeId) res.push({ id: b, sea });
     if (b === nodeId) res.push({ id: a, sea });
   }
@@ -5653,6 +5681,10 @@ const LABEL_BIND_OTHER_CASTLE_SAFE = 4.0;   // 다른 성곽에도 이만큼은 
 const LABEL_BIND_OTHER_CASTLE_W = 1.5;      // 다른 성곽에 바짝 붙을수록 커지는 비용 가중치
 const LABEL_BIND_SLOT_STEP = 0.04;          // 동점일 때 1차 후보 순서(위→오른쪽→왼쪽…) 우선
 const LABEL_LEADER_MIN_GAP = 4.0;           // v9.8k: 이름표가 자기 성곽·자기 배지에서 이보다 떨어졌을 때만 아주 얇은 연결선(지시선) — 일반 뷰는 항상 1.4라 미사용, 좁은 화면 보정(narrow)때만 걸린다
+// v9.8m (69차 패치): 국명(세력) 라벨 텍스트 상자는 위쪽에 빈 여백(fs×0.2)을 포함한다 — 병력 배지는 그 빈 여백만큼(-1.5단위)은 겹쳐도
+// 국명 글자 잉크를 가리지 않는다. 6c 대가야 백제 이관으로 백제 국명 상자가 남부 밀집(사비·웅진·대가야) 쪽으로 오면서
+// 국원성 배지 기본 자리와 1.2단위 스쳤고, 배지가 오른쪽으로 밀려 사벌주 이름표를 17.4단위 위로 점프시켰다 → 허용치로 기본 자리 유지.
+const BADGE_GEO_OVERLAP_TOL = -1.5;
 function computeMapMarkerLayout(opts) {
   const nodes = opts.nodes || [];
   const selId = opts.selId;
@@ -5722,7 +5754,7 @@ function computeMapMarkerLayout(opts) {
         if (_tkRectHitsAny(box, badgeBoxes, 0.8)) continue;
         if (_tkRectHitsAny(box, crownBoxes, 0.3, n.id)) continue;
         if (_tkRectHitsAny(box, genDotBoxes, 0.35)) continue;
-        if (!badgeGeoPass1 && _tkRectHitsAny(box, geoLabelBoxes, 0.15)) { blocked = true; continue; }
+        if (!badgeGeoPass1 && _tkRectHitsAny(box, geoLabelBoxes, BADGE_GEO_OVERLAP_TOL)) { blocked = true; continue; }   // v9.8m: 국명 상자 빈 여백 허용(-1.5)
         placed = { c, box };
       }
     }
@@ -5735,7 +5767,7 @@ function computeMapMarkerLayout(opts) {
         if (_tkRectHitsAny(box, badgeBoxes, 0.8)) continue;
         if (_tkRectHitsAny(box, crownBoxes, 0.3, n.id)) continue;
         if (_tkRectHitsAny(box, genDotBoxes, 0.35)) continue;
-        if (_tkRectHitsAny(box, geoLabelBoxes, 0.15)) continue;
+        if (_tkRectHitsAny(box, geoLabelBoxes, BADGE_GEO_OVERLAP_TOL)) continue;
         placed = { c, box };
       }
     }
@@ -6004,7 +6036,7 @@ function renderMap() {
     isZoomedOut, narrowMap, _hiCap, clampRect: (typeof tkMarkerClampRect === 'function') ? tkMarkerClampRect() : null
   });
   __tkMarkerLayoutSig = tkMarkerLayoutSig(layout);
-  EDGES.forEach(([aId, bId, sea]) => {
+  edgesForScenario().forEach(([aId, bId, sea]) => {   // v9.8m: 6c 에서는 끊긴 해로를 그리지 않는다
     if (!selId || (aId !== selId && bId !== selId)) return;
     const a = state.nodes.find(n => n.id === aId);
     const b = state.nodes.find(n => n.id === bId);
@@ -10685,6 +10717,7 @@ function endTurn() {
     const aiLosingGround = aiNodes.length < aiStartCnt;
     // v9.8a: 국가별 AI 성향 — 신라 성장 판정 · 고구려 북방(요동) 안정 판정
     const aiSillaGrown = ai === 'silla' && (state.scenarioId === '6c' || aiNodes.length >= aiStartCnt + 2 || (state.turn >= 8 && aiNodes.length > aiStartCnt));   // v9.8b: 6c 진흥왕 신라는 한강·가야 보유로 시작 = 이미 성장 상태
+  // v9.8m: 6c 신라는 한강·금관가야 보유(7성) — 대가야는 백제 소유로 이관
     const aiIsSillaEarly = ai === 'silla' && !aiSillaGrown;
     const aiNorthStable = ai === 'goguryeo' ? ((state.nodes.find(n => n.id === 'liaodong') || {}).owner === 'goguryeo') : false;
     // v9.6.11 (44차 패치): 이번 턴 기준 '적에게 빼앗긴 전략 요충지' 집합 — 아래 요충지 블록에서 채우고, aiAttackFrom 결산·목표 점수에서도 쓴다
