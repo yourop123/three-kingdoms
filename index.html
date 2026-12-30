@@ -1472,7 +1472,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 
   <!-- ▣ 지도 범례 — 기본 숨김 · '범례' 버튼 토글 팝오버 -->
   <div class="legend" id="tk-legend" aria-hidden="true">
-      <div class="legend-item map-head-hint">성곽을 눌러 내정·출진</div>
+      <div class="legend-item map-head-hint">성곽을 눌러 내정·출진 · 아래 색 배지 = 소유 세력</div>
       <div class="legend-item"><span class="dot" style="background:var(--goguryeo)"></span>고구려</div>
       <div class="legend-item"><span class="dot" style="background:var(--baekje)"></span>백제</div>
       <div class="legend-item"><span class="dot" style="background:var(--silla)"></span>신라</div>
@@ -5319,19 +5319,29 @@ function tkFxSkip() {
 }
 tkFxPrefLoad();
 
-// ==== v9.7f (52차 패치): 거점 마커 '성(城)' 모양 — 돌회색 성곽 + 국가색 큰 깃발 + 수도 금빛 테두리 ====
-// · 3등급 성곽 실루엣(대성 16 · 중성 13 · 소성 15 = 44성): 성벽·성루(垛口)·아치 성문 인라인 SVG path.
-// · 성 본체는 진영 단색 대신 돌회색(#7a746b / #6f6960 계열) · 진한 잉크 외곽선(#241a10)으로 지형에 어울리게.
-// · 소유국 구분: 성 오른쪽에 세운 깃대 + 큼직한 국가색 깃발(.node-flag · 깃대+깃발 SVG).
-//   neutral(무주지·버려진 성)은 깃발 없음. 가야·거란 등 다른 세력도 해당 세력 색 깃발.
-// · 정식 수도(👑 왕관 거점)는 금빛 성곽 외곽선(.node-castle-gold · #f4d35e) + 👑 + 굵은(1.18배) 국가색 깃발로 구분.
+// ==== v9.8i (65차 패치): 지도 마커 화풍 리뉴얼 — 양피지 성곽 + 잉크 외곽선 · 깃발 제거 · 국가색 병력 배지 · 줌별 정보량 ====
+// · 3등급 성곽 실루엣(대성 16 · 중성 13 · 소성 15 = 44성): 성벽·성루(垛口)·아치 성문 + 어두운 갈색 성문 채움.
+// · 성 본체는 짙은 갈색 잉크 외곽선(#3a2412) + 따뜻한 양피지/상아색 채움(등급별 #efe1bd / #e4d1a6 / #d7c090) + 부드러운 바닥 그림자(타원 2겹).
+// · 소유국 구분은 성 옆 깃발을 없애고 **성 바로 아래 병력 숫자 배지**에 국가색을 직접 칠한다(글자 대비 4.5:1 이상 — 어두운 국가색은 밝은 글자, 밝은 국가색은 어두운 글자, 미달 시 배경만 최소 보정).
+// · 정식 수도(👑 왕관 거점)는 금빛 궁성 채움 + 금빛 테두리(.node-castle-gold · #f4d35e) + 👑 로 구분.
+// · 줌 버킷별 정보량: 축소(전체 보기, 단위 px < 1)는 성·배지 0.72배 컴팩트 + 우선 라벨만, 한반도·확대(단위 px ≥ 1)는 44성 이름·병력 배지 전부를 겹침 없이 배치(computeMapMarkerLayout).
 const CASTLE_TIER3 = new Set(['changan','luoyang','taiyuan','pingcheng','ye','jiankang','xiangyang','chengdu','gungnae','pyongyang','hangang','ungjin','sabi','seorabeol','liaodong','ogol']);
 const CASTLE_TIER2 = new Set(['shandong','liucheng','xuzhou','hefei','wuchang','kuaiji','ansi','yamato','mujin','geumgwan','khitan','mohe','jolbon']);
-const CASTLE_STONE_FILL = { 3: '#7a746b', 2: '#746e65', 1: '#6f6960' };
-// v9.8d (59차 패치): 요동 안시성·건안성·비사성 부근 — 병력 숫자 배지가 인접 성곽·깃발(특히 아래쪽 건안성·비사성 깃발)과 겹치지 않게 노드별 배지 오프셋(viewBox 원본 단위 × _hiCap)
+const CASTLE_STONE_FILL = { 3: '#efe1bd', 2: '#e4d1a6', 1: '#d7c090' };   // v9.8i (65차 패치): 양피지/상아색 성곽 채움(등급별)
+const CASTLE_CAPITAL_FILL = { 3: '#f7e5a6', 2: '#f5df9c', 1: '#f2da92' }; // v9.8i: 정식 수도(보유) 금빛 궁성 채움
+const CASTLE_INK = '#3a2412';          // v9.8i: 짙은 갈색 잉크 외곽선
+const CASTLE_GOLD = '#f4d35e';         // 정식 수도 금빛 테두리 · 선택 강조
+const CASTLE_GATE_FILL = '#4b3017';    // v9.8i: 어두운 갈색 성문
+const CASTLE_SHADOW_FILL = 'rgba(43, 26, 11, 0.30)';   // v9.8i: 바닥 그림자(진한 겹)
+const CASTLE_SHADOW_SOFT = 'rgba(43, 26, 11, 0.15)';   // v9.8i: 바닥 그림자(번지는 겹)
+const TROOP_BADGE_TEXT_LIGHT = '#fff8ea';              // 어두운 국가색 위 밝은 글자
+const TROOP_BADGE_TEXT_DARK = '#1a1208';               // 밝은 국가색 위 어두운 글자
+const TROOP_BADGE_BORDER = '#2a1a0c';                  // 배지 잉크 테두리
+const TROOP_BADGE_MIN_CONTRAST = 4.5;                  // v9.8i: 글자 대비 하한(WCAG AA)
+// v9.8i: 깃발 제거 후 2요소(성곽 + 병력 배지) 구조 — 요동 안시·건안 부근 배지가 옆 성곽과 겹치지 않게 노드별 기본 오프셋(viewBox 원본 단위 × _hiCap, 첫 후보 'below'에만 적용)
 const TROOP_BADGE_OFFSETS = {
-  ansi:   { dx: 17, dy: 0 },
-  geonan: { dx: 14, dy: 0 }
+  ansi:   { dx: 13, dy: 0 },
+  geonan: { dx: 3, dy: 0 }
 };
 const _castlePathCache = {};
 function castleTierOf(n) { return CASTLE_TIER3.has(n.id) ? 3 : (CASTLE_TIER2.has(n.id) ? 2 : 1); }
@@ -5347,27 +5357,28 @@ function _tkCre(x1, x2, baseY, topY, n) {
 }
 function castlePathFor(tier) {
   if (_castlePathCache[tier]) return _castlePathCache[tier];
-  let d, gw, gh;
+  let d, gate, gw, gh;
   if (tier === 3) {
     gw = 220; gh = 150;
     d = 'M0,150 V60' + _tkCre(0, 54, 60, 18, 2) + ' V82' + _tkCre(54, 78, 82, 60, 1)
       + ' V36' + _tkCre(78, 142, 36, 8, 3) + ' V82' + _tkCre(142, 166, 82, 60, 1)
       + ' V60' + _tkCre(166, 220, 60, 18, 2) + ' V150 H0 Z';
-    d += ' M90,150 V104 A20,20 0 0 1 130,104 V150 Z';          // 아치 성문
+    gate = 'M90,150 V104 A20,20 0 0 1 130,104 V150 Z';          // 아치 성문
+    d += ' ' + gate;
   } else if (tier === 2) {
     gw = 180; gh = 112;
     d = 'M0,112 V44' + _tkCre(0, 46, 44, 14, 2) + ' V62' + _tkCre(46, 134, 62, 40, 3)
       + ' V44' + _tkCre(134, 180, 44, 14, 2) + ' V112 H0 Z';
-    d += ' M74,112 V80 A16,16 0 0 1 106,80 V112 Z';
+    gate = 'M74,112 V80 A16,16 0 0 1 106,80 V112 Z';
+    d += ' ' + gate;
   } else {
     gw = 132; gh = 100;
     d = 'M0,100 V56' + _tkCre(0, 132, 56, 22, 3) + ' V100 H0 Z';
-    d += ' M53,100 V72 A13,13 0 0 1 79,72 V100 Z';
+    gate = 'M53,100 V72 A13,13 0 0 1 79,72 V100 Z';
+    d += ' ' + gate;
   }
-  return (_castlePathCache[tier] = { d, gw, gh });
+  return (_castlePathCache[tier] = { d, gw, gh, gate });
 }
-// v9.7f: 깃발 표시 여부 — 무주지(neutral)·버려진 성은 없음, 그 외 세력은 FACTIONS 색
-function castleHasFlag(n) { return !!(n && n.owner && n.owner !== 'neutral' && FACTIONS[n.owner]); }
 function castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut) {
   const tier = castleTierOf(n);
   const cp = castlePathFor(tier);
@@ -5377,25 +5388,237 @@ function castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut) {
   const dropRatio = tier === 3 ? 0.353 : tier === 2 ? 0.18 : 0.147;   // 성 아랫선이 병력 박스 위에 닿지 않게
   const w = cp.gw * k, h = cp.gh * k, drop = h * dropRatio;
   const halfW = w / 2, topH = h - drop;
-  const hasFlag = castleHasFlag(n);
   const formalOwner = (state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null;
   const capHeld = !!formalOwner && n.owner === formalOwner;
-  // 깃발 제원(성 로컬 좌표 = 성곽 path 좌표계)
-  const flagBoost = (isZoomedOut ? 1.2 : 1) * (capHeld ? 1.10 : 1);   // 축소 화면·수도는 더 굵게
-  const flagGap = 14;                       // 성 오른쪽 벽에서 깃대까지 간격(path 단위)
-  const poleX = cp.gw + flagGap;
-  const poleTop = 4, poleBot = cp.gh - 8;
-  const flagW = cp.gw * 0.64 * flagBoost;   // v9.7f: 390px·축소 화면에서도 소유국이 한눈에 보이는 큼직한 깃발
-  const flagH = cp.gw * 0.30 * flagBoost;
-  const flagTop = 6;
-  const flagReach = hasFlag ? halfW + (flagGap + flagW) * k : halfW;   // 중심에서 깃발 오른끝까지(viewBox 단위)
-  return { tier, cp, k, w, h, drop, halfW, topH, hasFlag, capHeld, formalOwner, poleX, poleTop, poleBot, flagW, flagH, flagTop, flagReach };
+  return { tier, cp, k, w, h, drop, halfW, topH, capHeld, formalOwner };
 }
-function castleFlagPath(cm) {
-  const x0 = cm.poleX, y0 = cm.flagTop, fw = cm.flagW, fh = cm.flagH;
-  return `M${x0.toFixed(1)},${y0.toFixed(1)} Q${(x0 + fw * 0.5).toFixed(1)},${(y0 - fh * 0.08).toFixed(1)} ${(x0 + fw).toFixed(1)},${(y0 + fh * 0.05).toFixed(1)} `
-    + `L${(x0 + fw - fw * 0.17).toFixed(1)},${(y0 + fh * 0.52).toFixed(1)} L${(x0 + fw).toFixed(1)},${(y0 + fh * 0.98).toFixed(1)} `
-    + `Q${(x0 + fw * 0.5).toFixed(1)},${(y0 + fh * 0.9).toFixed(1)} ${x0.toFixed(1)},${(y0 + fh).toFixed(1)} Z`;
+
+// ---- v9.8i (65차 패치): 국가색 병력 배지 팔레트 (글자 대비 ≥ 4.5:1) ----
+const _tkBadgePaletteCache = {};
+function _tkHexRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  const v = parseInt(m[1], 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+function _tkRelLum(rgb) {
+  const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+function _tkContrastRgb(a, b) {
+  const la = _tkRelLum(a), lb = _tkRelLum(b);
+  const hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function _tkMixRgb(rgb, target, amt) {
+  return [0, 1, 2].map(i => Math.round(rgb[i] + (target[i] - rgb[i]) * amt));
+}
+function _tkRgbHex(rgb) {
+  return '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+}
+function troopBadgePalette(factionColor) {
+  const key = String(factionColor || '');
+  if (_tkBadgePaletteCache[key]) return _tkBadgePaletteCache[key];
+  const base = _tkHexRgb(key) || [120, 110, 100];
+  const lightRgb = _tkHexRgb(TROOP_BADGE_TEXT_LIGHT), darkRgb = _tkHexRgb(TROOP_BADGE_TEXT_DARK);
+  const cLight = _tkContrastRgb(base, lightRgb), cDark = _tkContrastRgb(base, darkRgb);
+  const useLight = cLight >= cDark;
+  const textRgb = useLight ? lightRgb : darkRgb;
+  const textHex = useLight ? TROOP_BADGE_TEXT_LIGHT : TROOP_BADGE_TEXT_DARK;
+  const target = useLight ? [12, 8, 4] : [255, 250, 238];
+  let fillRgb = base, contrast = useLight ? cLight : cDark;
+  if (contrast < TROOP_BADGE_MIN_CONTRAST) {
+    for (let i = 1; i <= 20 && contrast < TROOP_BADGE_MIN_CONTRAST; i++) {
+      fillRgb = _tkMixRgb(base, target, i * 0.04);
+      contrast = _tkContrastRgb(fillRgb, textRgb);
+    }
+  }
+  const out = {
+    fill: _tkRgbHex(fillRgb), text: textHex, border: TROOP_BADGE_BORDER,
+    contrast: Math.round(contrast * 100) / 100, baseFill: key, textTone: useLight ? 'light' : 'dark',
+    adjusted: fillRgb !== base
+  };
+  _tkBadgePaletteCache[key] = out;
+  return out;
+}
+
+// ---- v9.8i (65차 패치): 줌별 정보량 · 겹침 0 레이아웃 (성곽·배지·이름표를 우선순위 그리디 + MRV + 그리드 2차 탐색으로 배치) ----
+function _tkRectHit(a, b, pad) {
+  const p = pad || 0;
+  return a.x1 < b.x2 + p && a.x2 > b.x1 - p && a.y1 < b.y2 + p && a.y2 > b.y1 - p;
+}
+function _tkRectHitsAny(box, list, pad, skipId) {
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
+    if (skipId && o.id === skipId) continue;
+    if (_tkRectHit(box, o, pad)) return o;
+  }
+  return null;
+}
+function _tkMapNodePriority(n, cm, selId) {
+  return (n.id === selId ? 1000 : 0) + (cm.capHeld ? 600 : 0) + (n.isHangang ? 500 : 0) + (cm.tier === 3 ? 200 : (cm.tier === 2 ? 100 : 0));
+}
+function computeMapMarkerLayout(opts) {
+  const nodes = opts.nodes || [];
+  const selId = opts.selId;
+  const hiCap = opts._hiCap || 1;
+  const compact = !!opts.isZoomedOut;
+  const bw = opts.TROOP_BW, bh = opts.TROOP_BH;
+  const cmMap = {}, castleBoxes = [], crownBoxes = [];
+  nodes.forEach(n => {
+    const cm = castleMetrics(n, n.id === selId, opts.narrowMap, hiCap, compact);
+    cmMap[n.id] = cm;
+    castleBoxes.push({ id: n.id, x1: n.x - cm.halfW, y1: n.y - cm.topH, x2: n.x + cm.halfW, y2: n.y + cm.drop });
+    if (cm.formalOwner) {
+      const crx = n.x + cm.halfW + (compact ? 1.0 : 3.5 * hiCap);
+      const cry = n.y + (opts.narrowMap ? 8.0 : 6.0) * hiCap;
+      const rr = compact ? 3.2 : 4.4 * hiCap;
+      crownBoxes.push({ id: n.id, x1: crx - rr, y1: cry - rr * 1.5, x2: crx + rr, y2: cry + rr * 0.5 });
+    }
+  });
+  const order = nodes.slice().sort((a, b) => {
+    const d = _tkMapNodePriority(b, cmMap[b.id], selId) - _tkMapNodePriority(a, cmMap[a.id], selId);
+    return d !== 0 ? d : (a.id < b.id ? -1 : 1);
+  });
+  // ---- 병력 배지: 기본은 성 바로 아래, 겹치면 오른쪽 → 왼쪽 → 대각선 → 두 줄 아래 → 옆 위/아래 후보 ----
+  const badges = {}, badgeBoxes = [];
+  order.forEach(n => {
+    const cm = cmMap[n.id];
+    const tbo = TROOP_BADGE_OFFSETS[n.id] || null;
+    const dx0 = tbo ? tbo.dx * hiCap : 0, dy0 = tbo ? tbo.dy * hiCap : 0;
+    const defCy = opts.TRP_DY1 + bh / 2 + dy0;         // 기본 세로 중심(성 아래)
+    const midCy = (cm.drop - cm.topH) / 2;              // 성 세로 중심
+    const sideDx = cm.halfW + bw / 2 + 1.6;
+    const cands = [
+      { dx: dx0, cy: defCy, slot: 'below' },
+      { dx: sideDx, cy: midCy, slot: 'right' },
+      { dx: -sideDx, cy: midCy, slot: 'left' },
+      { dx: cm.halfW + bw * 0.34, cy: defCy + 1.4, slot: 'below-right' },
+      { dx: -(cm.halfW + bw * 0.34), cy: defCy + 1.4, slot: 'below-left' },
+      { dx: dx0, cy: defCy + bh + 1.4, slot: 'below2' },
+      { dx: sideDx, cy: midCy - bh - 1.2, slot: 'right-up' },
+      { dx: -sideDx, cy: midCy - bh - 1.2, slot: 'left-up' },
+      { dx: sideDx, cy: midCy + bh + 1.2, slot: 'right-down' },
+      { dx: -sideDx, cy: midCy + bh + 1.2, slot: 'left-down' }
+    ];
+    const nCands = compact ? 6 : cands.length;
+    let placed = null;
+    for (let i = 0; i < nCands && !placed; i++) {
+      const c = cands[i];
+      const box = { id: n.id, x1: n.x + c.dx - bw / 2, y1: n.y + c.cy - bh / 2, x2: n.x + c.dx + bw / 2, y2: n.y + c.cy + bh / 2 };
+      if (_tkRectHitsAny(box, castleBoxes, 0.5, n.id)) continue;
+      if (_tkRectHitsAny(box, badgeBoxes, 0.8)) continue;
+      if (_tkRectHitsAny(box, crownBoxes, 0.3, n.id)) continue;
+      placed = { c, box };
+    }
+    if (placed) {
+      badges[n.id] = { visible: true, slot: placed.c.slot, x: n.x + placed.c.dx, cy: n.y + placed.c.cy, w: bw, h: bh, box: placed.box };
+      badgeBoxes.push(placed.box);
+    } else {
+      badges[n.id] = { visible: false, slot: 'hidden', w: bw, h: bh };
+    }
+  });
+  // ---- 이름표: 위 → 오른쪽 → 왼쪽 → 위 2줄 → 옆 위 → 아래 → 옆 아래 · 밀집 지역은 빈자리(옵션 수) 적은 성부터 ----
+  const labels = {}, labelBoxes = [];
+  const labelCandsOf = (n) => {
+    const cm = cmMap[n.id];
+    const isSel = n.id === selId;
+    const isHg = !!n.isHangang;
+    const lfs = isSel ? opts.SEL_LABEL_FS : opts.LABEL_FS;
+    const txt = isSel ? (isHg ? '★한강(위례)' : n.name) : (isHg ? '★한강' : n.name.split('(')[0]);
+    const w = Math.max(28, (isHg && !isSel ? 3 : txt.length) * lfs * 1.02 + 2);
+    const bh2 = lfs * 1.02;
+    const topY = lfs * 0.84, botY = lfs * 0.18;
+    const sideY = n.y + (cm.drop - cm.topH) / 2 + lfs * 0.34;
+    const sideX = cm.halfW + 1.4 + w / 2;
+    const B = badges[n.id];
+    const belowBase = (B && B.visible) ? Math.max(n.y + cm.drop, B.box.y2) : (n.y + cm.drop);
+    const aboveY = n.y - cm.topH - 1.4;
+    const belowY = belowBase + lfs * 0.86 + 1.2;
+    return { cm, isSel, isHg, lfs, txt, w, bh2, topY, botY, sideY, sideX, aboveY, belowY,
+      cands: [
+        { x: n.x, y: aboveY, slot: 'above' },
+        { x: n.x + sideX, y: sideY, slot: 'right' },
+        { x: n.x - sideX, y: sideY, slot: 'left' },
+        { x: n.x, y: aboveY - bh2, slot: 'above2' },
+        { x: n.x + sideX, y: n.y - cm.topH + lfs * 0.66, slot: 'right-up' },
+        { x: n.x - sideX, y: n.y - cm.topH + lfs * 0.66, slot: 'left-up' },
+        { x: n.x, y: belowY, slot: 'below' },
+        { x: n.x + sideX, y: n.y + cm.drop + lfs * 0.80, slot: 'right-down' },
+        { x: n.x - sideX, y: n.y + cm.drop + lfs * 0.80, slot: 'left-down' },
+        { x: n.x, y: aboveY - bh2 * 2, slot: 'above3' }
+      ],
+      grid: (() => {
+        const gx = [0, sideX, -sideX, sideX + w * 0.55, -(sideX + w * 0.55), sideX + w * 1.1, -(sideX + w * 1.1)];
+        const gy = [aboveY, sideY, aboveY - bh2, sideY - bh2 * 1.05, sideY + bh2 * 1.05, aboveY - bh2 * 2, aboveY - bh2 * 3,
+          belowY, belowY + bh2 * 1.05, sideY - bh2 * 2.1, sideY + bh2 * 2.1];
+        const grid = [];
+        gy.forEach(yy => gx.forEach(xx => { grid.push({ x: n.x + xx, y: yy, slot: 'grid', dist: Math.abs(xx) + Math.abs(yy - n.y) }); }));
+        grid.sort((a, b) => a.dist - b.dist);
+        return grid;
+      })()
+    };
+  };
+  // 정적 장애물(성곽·배지·왕관)만으로 후보 가능 여부 — 라벨 배치 순서(MRV) 판정용
+  const staticFits = (n, lc, c) => {
+    const box = { id: n.id, x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y + lc.botY };
+    const ownTop = { x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y - 0.1 };
+    const ownCb = castleBoxes.find(cb => cb.id === n.id);
+    if (ownCb && _tkRectHit(ownTop, ownCb, 0.2)) return false;
+    if (_tkRectHitsAny(box, badgeBoxes, 0.6)) return false;
+    if (_tkRectHitsAny(box, castleBoxes, 0.45, n.id)) return false;
+    if (_tkRectHitsAny(box, crownBoxes, 0.2, n.id)) return false;
+    return true;
+  };
+  const labelMeta = {};
+  nodes.forEach(n => {
+    if (compact && !(n.id === selId || cmMap[n.id].capHeld || n.isHangang)) return;
+    const lc = labelCandsOf(n);
+    let cnt = 0;
+    for (let i = 0; i < lc.cands.length; i++) if (staticFits(n, lc, lc.cands[i])) cnt += 1;
+    if (cnt === 0) { for (let i = 0; i < lc.grid.length; i++) if (staticFits(n, lc, lc.grid[i])) { cnt += 1; if (cnt >= 2) break; } }
+    labelMeta[n.id] = { lc, cnt };
+  });
+  const selNode = nodes.find(n => n.id === selId);
+  const lOrder = nodes.slice().sort((a, b) => {
+    const ga = (a.id === selId ? 0 : (cmMap[a.id].capHeld ? 1 : (a.isHangang ? 2 : 3)));
+    const gb = (b.id === selId ? 0 : (cmMap[b.id].capHeld ? 1 : (b.isHangang ? 2 : 3)));
+    if (ga !== gb) return ga - gb;
+    if (ga === 3) {
+      const ca = (labelMeta[a.id] || { cnt: 99 }).cnt, cb2 = (labelMeta[b.id] || { cnt: 99 }).cnt;
+      if (ca !== cb2) return ca - cb2;   // 빈자리 적은(밀집) 성부터
+    }
+    const d = _tkMapNodePriority(b, cmMap[b.id], selId) - _tkMapNodePriority(a, cmMap[a.id], selId);
+    return d !== 0 ? d : ((a.y - b.y) || (a.id < b.id ? -1 : 1));
+  });
+  lOrder.forEach(n => {
+    if (compact && !(n.id === selId || cmMap[n.id].capHeld || n.isHangang)) { labels[n.id] = { visible: false, slot: 'compact-hidden' }; return; }
+    const lc = labelMeta[n.id].lc;
+    const tryPlace = (c) => {
+      if (!staticFits(n, lc, c)) return null;
+      const box = { id: n.id, x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y + lc.botY };
+      if (_tkRectHitsAny(box, labelBoxes, 0.8)) return null;
+      return box;
+    };
+    let placed = null;
+    for (let i = 0; i < lc.cands.length && !placed; i++) {
+      const box = tryPlace(lc.cands[i]);
+      if (box) placed = { c: lc.cands[i], box };
+    }
+    if (!placed) {
+      for (let i = 0; i < lc.grid.length && !placed; i++) {
+        const box = tryPlace(lc.grid[i]);
+        if (box) placed = { c: lc.grid[i], box };
+      }
+    }
+    if (placed) {
+      labels[n.id] = { visible: true, slot: placed.c.slot, x: placed.c.x, y: placed.c.y, w: lc.w, h: lc.bh2, box: placed.box, text: lc.txt, fontSize: lc.lfs };
+      labelBoxes.push(placed.box);
+    } else {
+      labels[n.id] = { visible: false, slot: 'hidden' };
+    }
+  });
+  return { cmMap, badges, labels, badgeBoxes, labelBoxes, castleBoxes, crownBoxes };
 }
 
 function renderMap() {
@@ -5408,20 +5631,22 @@ function renderMap() {
   // v9.0: cover 배율 정규화 — 절대 mapScale이 아니라 'viewBox 1단위가 화면에서 몇 px인지'로 라벨·마커 크기를 정한다
   const _mapBox = document.getElementById('map-box');
   const _unitPx = (typeof mapUnitPx === 'function') ? mapUnitPx(_mapBox) : 1.5;
-  const isZoomedOut = _unitPx > 0 && _unitPx < 1.0;          // 전체 보기처럼 지도가 아주 작아졌을 때만 핵심 라벨만
+  const isZoomedOut = _unitPx > 0 && _unitPx < 1.0;          // 전체 보기처럼 지도가 아주 작아졌을 때만 컴팩트 모드
   const narrowMap = (typeof isNarrowMapViewport === 'function') && isNarrowMapViewport(_mapBox);   // cover에서 라벨이 작아지는 좁은 화면만 보정
   // v9.0: 고배율(단위 px 2.4 초과)에서는 라벨·병력 박스·마커가 화면에서 과도하게 커지지 않게 줄인다(지도 핀처럼 화면 크기 유지)
   const _hiCap = _unitPx > 2.2 ? (2.2 / _unitPx) : 1;
-  const LABEL_FS = (narrowMap ? 10.5 : 8.2) * _hiCap;
-  const SEL_LABEL_FS = (narrowMap ? 12.5 : 10) * _hiCap;
-  const R_NORMAL = (narrowMap ? 7.5 : 6.5) * _hiCap, R_SEL = (narrowMap ? 10 : 9) * _hiCap;
-  const R_OUT_NORMAL = narrowMap ? 6 : 5, R_OUT_SEL = narrowMap ? 9 : 7.5;
-  const TROOP_FS = (narrowMap ? 9.5 : 8.5) * _hiCap;
-  const TROOP_BW = (narrowMap ? 26 : 24) * _hiCap, TROOP_BH = (narrowMap ? 12.5 : 11) * _hiCap;
-  const HIT_R = (narrowMap ? 19 : 18) * Math.max(_hiCap, 0.8);   // v9.7f: 성 마커(성벽 폭 22·깃발 포함)를 덮도록 투명 터치 영역 확대(18단위)
-  const LBL_DY = (narrowMap ? 11 : 10) * _hiCap;
-  const TRP_DY1 = (narrowMap ? 10 : 8) * _hiCap, TRP_DY2 = (narrowMap ? 20.5 : 16.5) * _hiCap;
-  const CRN_DX = (narrowMap ? 3.5 : 5.8) * _hiCap, CRN_DY = (narrowMap ? 8.0 : 6.0) * _hiCap;   // v9.7f: 깃발 아래·깃대 옆 성 오른쪽 모서리로 비켜 둔다(국명 라벨·깃발과 겹침 0)
+  const COMPACT_K = isZoomedOut ? 0.72 : 1;                 // v9.8i (65차 패치): 축소 모드에서는 성·배지를 컴팩트하게
+  const LABEL_FS = (narrowMap ? 10.5 : 8.6) * _hiCap;   // v9.8i: 기본 8.2→8.6 (모바일 한반도 9px대 가독성)
+  const SEL_LABEL_FS = (narrowMap ? 12.5 : 10.5) * _hiCap;
+  const TROOP_FS = (narrowMap ? 9.5 : 8.5) * _hiCap * COMPACT_K;
+  const TROOP_BW = (narrowMap ? 26 : 24) * _hiCap * COMPACT_K, TROOP_BH = (narrowMap ? 12.5 : 11) * _hiCap * COMPACT_K;
+  const HIT_R = (narrowMap ? 19 : 18) * Math.max(_hiCap, 0.8);   // v9.7f: 성 마커를 덮도록 투명 터치 영역 확대
+  const TRP_DY1 = (narrowMap ? 10 : 8) * _hiCap * COMPACT_K;
+  const CRN_DX = (narrowMap ? 3.5 : 5.8) * _hiCap, CRN_DY = (narrowMap ? 8.0 : 6.0) * _hiCap;
+  const layout = computeMapMarkerLayout({
+    nodes: state.nodes, selId, LABEL_FS, SEL_LABEL_FS, TROOP_BW, TROOP_BH, TRP_DY1,
+    isZoomedOut, narrowMap, _hiCap
+  });
   EDGES.forEach(([aId, bId, sea]) => {
     if (!selId || (aId !== selId && bId !== selId)) return;
     const a = state.nodes.find(n => n.id === aId);
@@ -5437,31 +5662,7 @@ function renderMap() {
   });
 
   const adjIds = new Set(selId ? getAdjacent(selId).map(e => e.id) : []);
-
-  // Priority label collision check: selected > capital > Hangang > normal
-  const labelBoxes = [];
-  const labelVisible = new Set();
   const nodeLabels = [];   // v9.6.5: 성 이름 라벨은 SVG <text> 대신 canvas 래스터 레이어(#map-node-label)에 그린다
-  const sortedForLabel = [...state.nodes].sort((a, b) => {
-    const score = x => (x.id === selId ? 100 : 0) + (CAPITALS[x.id] ? 50 : 0) + (x.isHangang ? 30 : 0);
-    return score(b) - score(a);
-  });
-  sortedForLabel.forEach(n => {
-    if (isZoomedOut) {
-      if (n.id === selId || CAPITALS[n.id] || n.isHangang) labelVisible.add(n.id);
-      return;
-    }
-    // v9.7f: 성 마커 높이만큼 이름표를 위로 올린다(성 지붕·깃발과 글자가 겹치지 않게)
-    const lfsC = n.id === selId ? SEL_LABEL_FS : LABEL_FS;
-    const cTopH = castleMetrics(n, false, narrowMap, _hiCap, isZoomedOut).topH;
-    const w = Math.max(28, (n.isHangang ? 3 : n.name.length) * LABEL_FS);
-    const bx = n.x - w / 2, by = n.y - cTopH - 1.4 - lfsC * 0.80, bw = w, bh = lfsC * 0.95;
-    const collides = labelBoxes.some(b => bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y);
-    if (!collides || n.id === selId) {
-      labelVisible.add(n.id);
-      labelBoxes.push({ x: bx, y: by, w: bw, h: bh });
-    }
-  });
 
   state.nodes.forEach(n => {
     const g = document.createElementNS(ns, 'g');
@@ -5479,33 +5680,52 @@ function renderMap() {
     const isSel = state.selectedNodeId === n.id;
     const isNear = isSel || adjIds.has(n.id);
     const fColor = FACTIONS[n.owner].color;
-    // v9.7f: 성 마커 제원(등급별 크기·높이·깃발) · 정식 수도 금빛 테두리 판정
-    const cm = castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut);
+    const cm = layout.cmMap[n.id];
     const halfW = cm.halfW, topH = cm.topH;
     const castleTf = `translate(${(n.x - halfW).toFixed(2)},${(n.y + cm.drop - cm.h).toFixed(2)}) scale(${cm.k.toFixed(4)})`;
     const formalOwner = cm.formalOwner;
     const capHeld = cm.capHeld;
 
     if (n.isHangang) {
-      // v9.7f: 한강 점선 테두리 — 성곽 + 오른쪽 깃발까지 감싸도록 비대칭 사각형
+      // v9.8i: 한강 점선 테두리 — 깃발 없이 성곽만 감싸는 대칭 사각형
       const aura = document.createElementNS(ns, 'rect');
       const pad = 4.5;
       aura.setAttribute('x', (n.x - halfW - pad).toFixed(2)); aura.setAttribute('y', (n.y - topH - pad).toFixed(2));
-      aura.setAttribute('width', (halfW + cm.flagReach + pad * 2).toFixed(2)); aura.setAttribute('height', (topH + cm.drop + pad * 2).toFixed(2));
+      aura.setAttribute('width', (halfW * 2 + pad * 2).toFixed(2)); aura.setAttribute('height', (topH + cm.drop + pad * 2).toFixed(2));
       aura.setAttribute('rx', '6'); aura.setAttribute('fill', 'none');
-      aura.setAttribute('stroke', '#f4d35e'); aura.setAttribute('stroke-width', '1.6');
+      aura.setAttribute('stroke', CASTLE_GOLD); aura.setAttribute('stroke-width', '1.6');
       aura.setAttribute('stroke-dasharray', '3,2');
       g.appendChild(aura);
     }
 
-    // v9.7f: 정식 수도(자국 보유 중) 금빛 성곽 외곽선 — 돌회색 성곽 뒤에 두꺼운 금빛 테두리 path 를 깐다
+    // v9.8i: 부드러운 바닥 그림자 — 타원 2겹(번지는 넓은 겹 + 진한 겹). 필터 없이 가볍게.
+    const shWide = document.createElementNS(ns, 'ellipse');
+    shWide.setAttribute('class', 'node-castle-shadow is-soft');
+    shWide.setAttribute('cx', n.x.toFixed(2));
+    shWide.setAttribute('cy', (n.y + cm.drop * 0.82).toFixed(2));
+    shWide.setAttribute('rx', (halfW * 1.22).toFixed(2));
+    shWide.setAttribute('ry', (Math.max(1.4, cm.drop * 0.58 + 1.0)).toFixed(2));
+    shWide.setAttribute('fill', CASTLE_SHADOW_SOFT);
+    shWide.setAttribute('pointer-events', 'none');
+    g.appendChild(shWide);
+    const shDark = document.createElementNS(ns, 'ellipse');
+    shDark.setAttribute('class', 'node-castle-shadow');
+    shDark.setAttribute('cx', n.x.toFixed(2));
+    shDark.setAttribute('cy', (n.y + cm.drop * 0.86).toFixed(2));
+    shDark.setAttribute('rx', (halfW * 0.96).toFixed(2));
+    shDark.setAttribute('ry', (Math.max(0.9, cm.drop * 0.42)).toFixed(2));
+    shDark.setAttribute('fill', CASTLE_SHADOW_FILL);
+    shDark.setAttribute('pointer-events', 'none');
+    g.appendChild(shDark);
+
+    // v9.7f: 정식 수도(자국 보유 중) 금빛 성곽 외곽선 — 양피지 성곽 뒤에 두꺼운 금빛 테두리 path 를 깐다
     if (capHeld) {
       const gold = document.createElementNS(ns, 'path');
       gold.setAttribute('class', 'node-castle-gold');
       gold.setAttribute('d', cm.cp.d);
       gold.setAttribute('fill', 'none');
-      gold.setAttribute('stroke', '#f4d35e');
-      gold.setAttribute('stroke-width', isSel ? '26' : '34');   // v9.7f: 선택 수도는 금빛 외곽선(본체 stroke 20)에 살짝 금빛 글로우만 더한다
+      gold.setAttribute('stroke', CASTLE_GOLD);
+      gold.setAttribute('stroke-width', isSel ? '26' : '34');
       gold.setAttribute('stroke-linejoin', 'round');
       gold.setAttribute('fill-rule', 'evenodd');
       gold.setAttribute('pointer-events', 'none');
@@ -5513,74 +5733,42 @@ function renderMap() {
       g.appendChild(gold);
     }
 
-    // v9.7f: 성 본체 — 등급별 성곽 실루엣 · 돌회색(#7a746b/#746e65/#6f6960) · 진한 잉크 외곽선(#241a10)
+    // v9.8i: 성 본체 — 등급별 양피지 성곽 · 짙은 갈색 잉크 외곽선 · 정식 수도(보유)는 금빛 궁성 채움
     const shape = document.createElementNS(ns, 'path');
     shape.setAttribute('class', 'node-shape node-castle');
     shape.setAttribute('data-node-id', n.id);
     shape.setAttribute('data-castle-tier', String(cm.tier));
     shape.setAttribute('d', cm.cp.d);
-    shape.setAttribute('fill', CASTLE_STONE_FILL[cm.tier] || '#7a746b');
+    shape.setAttribute('fill', capHeld ? (CASTLE_CAPITAL_FILL[cm.tier] || '#f5df9c') : (CASTLE_STONE_FILL[cm.tier] || '#efe1bd'));
     shape.setAttribute('fill-rule', 'evenodd');
-    shape.setAttribute('stroke', isSel ? '#f4d35e' : '#241a10');
+    shape.setAttribute('stroke', isSel ? CASTLE_GOLD : CASTLE_INK);
     shape.setAttribute('stroke-width', isSel ? '20' : '11.5');
     shape.setAttribute('stroke-linejoin', 'round');
     shape.setAttribute('transform', castleTf);
     g.appendChild(shape);
 
-    // v9.7f: 국가색 큰 깃발(깃대 + 깃발 SVG) — neutral(무주지·버려진 성)은 없음
-    if (cm.hasFlag) {
-      const flagG = document.createElementNS(ns, 'g');
-      flagG.setAttribute('class', 'node-flag');
-      flagG.setAttribute('data-node-id', n.id);
-      flagG.setAttribute('data-flag-owner', n.owner);
-      flagG.setAttribute('data-flag-capital', capHeld ? '1' : '0');
-      flagG.setAttribute('pointer-events', 'none');
-      flagG.setAttribute('transform', castleTf);
-      // 깃대(잉크 외곽 + 나무색 속) — 경로선 <line> 집계와 섞이지 않게 <path> 로 그린다
-      const poleD = `M${cm.poleX.toFixed(1)},${cm.poleBot.toFixed(1)} V${cm.poleTop.toFixed(1)}`;
-      const poleInk = document.createElementNS(ns, 'path');
-      poleInk.setAttribute('class', 'node-flag-pole');
-      poleInk.setAttribute('d', poleD);
-      poleInk.setAttribute('fill', 'none');
-      poleInk.setAttribute('stroke', '#241a10'); poleInk.setAttribute('stroke-width', '12');
-      poleInk.setAttribute('stroke-linecap', 'round');
-      flagG.appendChild(poleInk);
-      const poleWood = document.createElementNS(ns, 'path');
-      poleWood.setAttribute('d', poleD);
-      poleWood.setAttribute('fill', 'none');
-      poleWood.setAttribute('stroke', '#6b4a2e'); poleWood.setAttribute('stroke-width', '5.5');
-      poleWood.setAttribute('stroke-linecap', 'round');
-      flagG.appendChild(poleWood);
-      // 깃발 천(삼각 제비꼬리 · 국가색 · 흰 하이라이트)
-      const cloth = document.createElementNS(ns, 'path');
-      cloth.setAttribute('class', 'node-flag-cloth');
-      cloth.setAttribute('d', castleFlagPath(cm));
-      cloth.setAttribute('fill', fColor);
-      cloth.setAttribute('stroke', '#241a10');
-      cloth.setAttribute('stroke-width', '6');
-      cloth.setAttribute('stroke-linejoin', 'round');
-      flagG.appendChild(cloth);
-      const gloss = document.createElementNS(ns, 'path');
-      gloss.setAttribute('d', `M${(cm.poleX + cm.flagW * 0.06).toFixed(1)},${(cm.flagTop + cm.flagH * 0.16).toFixed(1)} Q${(cm.poleX + cm.flagW * 0.45).toFixed(1)},${(cm.flagTop + cm.flagH * 0.06).toFixed(1)} ${(cm.poleX + cm.flagW * 0.8).toFixed(1)},${(cm.flagTop + cm.flagH * 0.16).toFixed(1)}`);
-      gloss.setAttribute('fill', 'none'); gloss.setAttribute('stroke', 'rgba(255,255,255,0.45)');
-      gloss.setAttribute('stroke-width', '5'); gloss.setAttribute('stroke-linecap', 'round');
-      flagG.appendChild(gloss);
-      g.appendChild(flagG);
-    }
+    // v9.8i: 어두운 갈색 성문 — 성곽 아치 안쪽을 채워 고지도풍 요새 실루엣을 살린다
+    const gate = document.createElementNS(ns, 'path');
+    gate.setAttribute('class', 'node-castle-gate');
+    gate.setAttribute('d', cm.cp.gate);
+    gate.setAttribute('fill', CASTLE_GATE_FILL);
+    gate.setAttribute('stroke', 'none');
+    gate.setAttribute('pointer-events', 'none');
+    gate.setAttribute('transform', castleTf);
+    g.appendChild(gate);
 
     if ((n.general || n.deputy) && !isZoomedOut) {
       // v9.6: 장수 2슬롯 — 주장 또는 부장이 있으면 노란 점, 둘 다 배치된 거점은 흰/금색 이중 링으로 구분
-      // v9.7f: 깃대를 피해 성 오른쪽 성루 안쪽으로 살짝 옮긴다
       const dualSlots = !!(n.general && n.deputy);
       const gDot = document.createElementNS(ns, 'circle');
       gDot.setAttribute('class', 'gen-dot' + (dualSlots ? ' gen-dot-dual' : ''));
       gDot.setAttribute('data-general-slots', dualSlots ? '2' : '1');
-      const gCx = n.x + halfW - (narrowMap ? 7.0 : 6.4) * _hiCap, gCy = n.y - topH + 1.2 * _hiCap;   // v9.7f: 깃대 왼쪽 안쪽
+      const gCx = n.x + halfW - (narrowMap ? 7.0 : 6.4) * _hiCap, gCy = n.y - topH + 1.2 * _hiCap;
       gDot.setAttribute('cx', gCx.toFixed(2));
       gDot.setAttribute('cy', gCy.toFixed(2));
       gDot.setAttribute('r', dualSlots ? '4.6' : '4');
-      gDot.setAttribute('fill', '#f4d35e');
-      gDot.setAttribute('stroke', dualSlots ? '#fff7d6' : '#241a10');
+      gDot.setAttribute('fill', CASTLE_GOLD);
+      gDot.setAttribute('stroke', dualSlots ? '#fff7d6' : CASTLE_INK);
       gDot.setAttribute('stroke-width', dualSlots ? '2.2' : '1.2');
       g.appendChild(gDot);
       if (dualSlots) {
@@ -5607,14 +5795,14 @@ function renderMap() {
     }
 
     // v8.15: 정식 수도 👑 왕관 — 자국 정식 수도 보유 중이면 진한 왕관, 빼앗긴 수도 자리면 흐린 왕관(is-lost · opacity 0.5).
-    //   v9.7f: 깃대를 피해 성 오른쪽 아래(병력 숫자 박스 위)로 비켜 둔다.
+    //   v9.8i: 깃발이 없어져 성 오른쪽 아래 모서리 바로 옆에 붙인다.
     if (formalOwner) {
       const crown = document.createElementNS(ns, 'text');
       crown.setAttribute('class', 'formal-capital-crown ' + (capHeld ? 'is-held' : 'is-lost'));
-      crown.setAttribute('x', (n.x + halfW + (isZoomedOut ? 1.0 : CRN_DX)).toFixed(2));   // v9.7f: 축소 뷰에서는 국명 라벨(24px)을 피해 성 모서리에 붙인다
-      crown.setAttribute('y', (n.y + CRN_DY).toFixed(2));
+      crown.setAttribute('x', (n.x + halfW + (isZoomedOut ? 1.0 : CRN_DX)).toFixed(2));
+      crown.setAttribute('y', (n.y + (isZoomedOut ? 4.5 : CRN_DY)).toFixed(2));
       crown.setAttribute('text-anchor', 'middle');
-      crown.setAttribute('font-size', String(isZoomedOut ? 7.5 : ((narrowMap ? 9.0 : 8.0) * _hiCap)));   // v9.7f: 깃발·국명 라벨과 겹치지 않게 한 단계 작게
+      crown.setAttribute('font-size', String(isZoomedOut ? 7.5 : ((narrowMap ? 9.0 : 8.0) * _hiCap)));
       crown.setAttribute('opacity', capHeld ? '1' : '0.5');
       crown.setAttribute('pointer-events', 'none');
       crown.setAttribute('data-node-id', n.id);
@@ -5630,12 +5818,12 @@ function renderMap() {
     }
 
     if ((state.lastAttackedIds || []).includes(n.id)) {
-      // v9.7f: 피격 링 — 성곽 + 깃발 전체를 감싸는 타원
+      // v9.8i: 피격 링 — 깃발이 없어 성곽만 감싸는 대칭 타원
       const atkRing = document.createElementNS(ns, 'ellipse');
       atkRing.setAttribute('class', 'node-atk-ring');
-      atkRing.setAttribute('cx', (n.x + (cm.flagReach - halfW) / 2).toFixed(2));
+      atkRing.setAttribute('cx', n.x.toFixed(2));
       atkRing.setAttribute('cy', (n.y + (cm.drop - topH) / 2).toFixed(2));
-      atkRing.setAttribute('rx', ((cm.flagReach + halfW) / 2 + 2.5).toFixed(2));
+      atkRing.setAttribute('rx', (halfW + 2.5).toFixed(2));
       atkRing.setAttribute('ry', ((topH + cm.drop) / 2 + 2.5).toFixed(2));
       atkRing.setAttribute('fill', 'none');
       atkRing.setAttribute('stroke', '#ef4444');
@@ -5649,16 +5837,13 @@ function renderMap() {
       g.appendChild(atkBadge);
     }
 
-    if (labelVisible.has(n.id)) {
-      const shortName = n.isHangang ? '★한강' : n.name.split('(')[0];
-      const txtStr = isSel ? (n.isHangang ? '★한강(위례)' : n.name) : shortName;
+    const L = layout.labels[n.id];
+    if (L && L.visible) {
       // v9.6.5: v9.3 2레이어(halo → 본문)를 canvas 래스터 레이어에 그대로 그린다 — Force Dark 반전 차단.
-      const labelY = n.y - topH - (isZoomedOut ? 1.0 : 1.4);   // v9.7f: 성 지붕(topH) 바로 위로
-      const labelFs = isSel ? String(SEL_LABEL_FS) : String(LABEL_FS);
       nodeLabels.push({
-        id: n.id, text: txtStr, hidden: false,
-        x: n.x, y: labelY,
-        fontSize: labelFs,
+        id: n.id, text: L.text, hidden: false,
+        x: L.x, y: L.y,
+        fontSize: String(L.fontSize),
         fontWeight: 700,
         fontFamily: 'Hahmlet, serif',
         fill: n.isHangang ? '#7a1c12' : '#21170d',
@@ -5668,35 +5853,41 @@ function renderMap() {
         haloStroke: 'rgba(240, 229, 207, 0.92)',
         haloWidth: 2.2 * (_hiCap < 1 ? _hiCap * 0.65 : 1),
         isSel: !!isSel,
-        isHangang: !!n.isHangang
+        isHangang: !!n.isHangang,
+        slot: L.slot
       });
     }
 
-    if (!isZoomedOut) {
-      // v8.13 (23차 패치): 인구 상한에 도달·초과해 징병이 잠긴 거점(cityPopRoom <= 0)은 병력 숫자 박스를 회색톤으로 표시 (빨간 '초과' 배지는 제거)
+    // v9.8i: 병력 배지 — 소유 세력 국가색 채움 + 대비 4.5:1 글자. 축소(전체 보기)에서도 컴팩트하게 표시.
+    const B = layout.badges[n.id];
+    if (B && B.visible) {
+      // v8.13 (23차 패치): 인구 상한에 도달·초과해 징병이 잠긴 거점(cityPopRoom <= 0)은 병력 숫자 박스를 회색톤으로 표시
       const isCapLocked = cityPopCapOf(n) > 0 && cityPopRoom(n) <= 0;
-      // v9.8d: 노드별 배지 오프셋 — 안시성·건안성 병력 숫자 배지가 아래쪽 성의 깃발·성곽과 겹치지 않게 비켜 둔다
-      const tbo = TROOP_BADGE_OFFSETS[n.id] || null;
-      const tbx = n.x + (tbo ? tbo.dx * _hiCap : 0), tby = n.y + (tbo ? tbo.dy * _hiCap : 0);
+      const pal = troopBadgePalette(fColor);
+      const bx = B.x - B.w / 2, by = B.cy - B.h / 2;
       const troopBg = document.createElementNS(ns, 'rect');
       troopBg.setAttribute('class', isCapLocked ? 'node-troop-bg is-cap-locked' : 'node-troop-bg');
-      troopBg.setAttribute('x', tbx - TROOP_BW / 2); troopBg.setAttribute('y', tby + TRP_DY1);
-      troopBg.setAttribute('width', String(TROOP_BW)); troopBg.setAttribute('height', String(TROOP_BH));
+      troopBg.setAttribute('x', bx.toFixed(2)); troopBg.setAttribute('y', by.toFixed(2));
+      troopBg.setAttribute('width', String(B.w)); troopBg.setAttribute('height', String(B.h));
       troopBg.setAttribute('rx', '3');
       troopBg.setAttribute('fill', isCapLocked
         ? (isNear ? 'rgba(66, 68, 72, 0.92)' : 'rgba(66, 68, 72, 0.72)')
-        : (isNear ? 'rgba(30, 22, 14, 0.92)' : 'rgba(30, 22, 14, 0.65)'));
-      troopBg.setAttribute('stroke', fColor);
-      troopBg.setAttribute('stroke-width', String((isNear ? 1.2 : 0.8) * _hiCap));
+        : pal.fill);
+      troopBg.setAttribute('stroke', isSel ? CASTLE_GOLD : TROOP_BADGE_BORDER);
+      troopBg.setAttribute('stroke-width', String((isSel ? 1.6 : (isNear ? 1.2 : 0.8)) * _hiCap * COMPACT_K));
+      troopBg.setAttribute('data-node-id', n.id);
+      troopBg.setAttribute('data-badge-owner', n.owner);
+      troopBg.setAttribute('data-badge-slot', B.slot);
+      troopBg.setAttribute('data-text-contrast', String(pal.contrast));
       g.appendChild(troopBg);
 
       const troopTxt = document.createElementNS(ns, 'text');
       troopTxt.setAttribute('class', isCapLocked ? 'node-troop-txt is-cap-locked' : 'node-troop-txt');
-      troopTxt.setAttribute('x', tbx); troopTxt.setAttribute('y', tby + TRP_DY2);
+      troopTxt.setAttribute('x', B.x.toFixed(2)); troopTxt.setAttribute('y', (B.cy + TROOP_FS * 0.35).toFixed(2));
       troopTxt.setAttribute('text-anchor', 'middle');
       troopTxt.setAttribute('font-size', String(TROOP_FS));
       troopTxt.setAttribute('font-weight', '700');
-      troopTxt.setAttribute('fill', isCapLocked ? '#b4b6bc' : '#f5ede0');
+      troopTxt.setAttribute('fill', isCapLocked ? '#b4b6bc' : pal.text);
       troopTxt.textContent = fmtTroops(n.troops + n.elite + (n.special || 0));
       g.appendChild(troopTxt);
     }
@@ -5709,7 +5900,6 @@ function renderMap() {
     labelFs: LABEL_FS, selLabelFs: SEL_LABEL_FS
   });
 }
-
 // ==== 국가별 국력(파워) 랭킹 (정보·퀘스트 탭 #faction-power-box) ====
 // 쉽이스포츠(Sheep Esports) 팀 파워 랭킹에서 영감 — 군사력 / 경제력 / 종합(총합) 3축.
 // · 군사력(v9.8f 61차 패치) = Σ 거점별 [(일반병 + 정예×1.6 + 특수×1.8) × nodeDefGenMult(주장 무력 100% + 부장 무력 50% · 합산 상한 ×1.35 · 주장 방어 특성) × (1 + 방어 보강/200)] × TROOP_SCALE(×5 표시 기준)
@@ -12566,7 +12756,7 @@ function mapUnitPx(box) {
 function isNarrowMapViewport(box) {
   const bw = box && box.clientWidth ? box.clientWidth : 0, bh = box && box.clientHeight ? box.clientHeight : 0;
   if (!bw || !bh) return false;
-  return Math.max(bw / 1000, bh / 562) < 1.3;
+  return Math.max(bw / 1000, bh / 562) < 1.2;   // v9.8i: 760×700 폴드처럼 단위 px 1.2대 화면은 narrow 보정에서 빼 밀집 지역 이름표 겹침·이탈을 막는다
 }
 // ==== v9.2 (28차 패치): 지도 줌·드래그 60fps 최적화 ====
 //  · v9.1 까지는 applyMapTransform() 안에서 라벨·마커 크기 버킷(isZoomedOut / narrowMap / _hiCap)이 바뀔 때마다
