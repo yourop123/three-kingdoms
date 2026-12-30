@@ -537,19 +537,6 @@ svg.tk-fx-layer text {
 .proj-meta { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
 .proj-go { width: 100%; margin-top: 8px; min-height: 42px; font-size: 0.84rem; }
 .proj-card .proj-go[disabled] { opacity: 0.45; }
-/* v9.8e (60차 패치): 태학 강학 — 국가 전략 투자 박스 (국가 대업 탭 건설 대업 목록 아래) */
-.proj-lecture-box {
-  background: #29221c; border: 1px solid #4a3c26; border-left: 3px solid #e8c06a;
-  border-radius: 8px; padding: 9px 10px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;
-}
-.proj-lecture-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
-.proj-lecture-title { font-weight: 800; font-size: 0.86rem; color: #f2d18b; }
-.proj-lecture-status { font-size: 0.68rem; font-weight: 700; color: #d6a449; }
-.proj-lecture-desc { font-size: 0.72rem; line-height: 1.4; color: #e8dfd1; word-break: keep-all; }
-.proj-lecture-now { font-size: 0.7rem; line-height: 1.35; color: #c9b27c; word-break: keep-all; }
-.proj-lecture-reason { font-size: 0.67rem; color: var(--muted); }
-.proj-lecture-box .btn { width: 100%; margin-top: 3px; min-height: 42px; font-size: 0.82rem; }
-.proj-lecture-box .btn[disabled] { opacity: 0.5; }
 #act-end-turn { width: 100%; margin-top: 10px; }
 .tk-desc {
   /* v8.3 ①: 평소엔 한 줄(34px) + 말줄임, 탭하면(is-open) 전체 설명 펼침 */
@@ -993,8 +980,23 @@ body { padding-bottom: 0; overflow: hidden; }
 .hud-ic:hover { background: rgba(60,49,37,.8); }
 
 /* ── 최신 로그 별도 1줄 토스트 ── */
+/* v9.8p (72차 패치): 상단 핵심 거점 스트립 — HUD 아래 26px 한 줄 · 로그 토스트는 스트립 아래(토스트 top = HUD + 4 + 26 + 4) */
+.tk-core-strip {
+  position: absolute; z-index: 59; left: 8px; right: 8px; top: calc(var(--tk-hud-b) + 4px);
+  height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; box-sizing: border-box;
+  border-radius: 9px; background: rgba(16,13,10,.80); border: 1px solid rgba(108,90,64,.55);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.72rem; line-height: 1; color: #d8cdb9; white-space: nowrap; overflow: hidden;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.tk-core-strip.is-empty { display: none; }
+.tk-core-strip .cs-label { flex: none; color: #e6c785; font-weight: 700; }
+.tk-core-strip .cs-items { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; overflow: hidden; }
+.tk-core-strip .cs-item { flex: none; display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: #f3ece1; }
+.tk-core-strip .cs-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.tk-core-strip .cs-count { flex: none; margin-left: auto; color: #f4d35e; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tk-log-toast {
-  position: absolute; z-index: 58; left: 8px; right: 8px; top: calc(var(--tk-hud-b) + 4px);
+  position: absolute; z-index: 58; left: 8px; right: 8px; top: calc(var(--tk-hud-b) + 34px);
   height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 8px 0 10px;
   border-radius: 10px; background: rgba(16,13,10,.82); border: 1px solid rgba(108,90,64,.55);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -1016,7 +1018,7 @@ body { padding-bottom: 0; overflow: hidden; }
 
 /* ── v9.8c (58차 패치): 지도 위 수도 경고 배너 — HUD·로그 토스트 아래, 서랍·툴바는 --tk-top-cut 으로 이 배너 아래로 내려간다 ── */
 .tk-alert-banner {
-  position: absolute; z-index: 62; left: 8px; right: 8px; top: calc(var(--tk-hud-b) + 40px);
+  position: absolute; z-index: 62; left: 8px; right: 8px; top: calc(var(--tk-hud-b) + 70px);   /* v9.8p: 핵심 스트립(26)+토스트(32) 아래 */
   display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 11px; text-align: left;
   border: 2px solid #ff8f6e; background: linear-gradient(180deg, rgba(126, 30, 20, .96), rgba(80, 17, 12, .96));
   color: #ffe9e2; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1211,11 +1213,6 @@ body.tk-drawer-open .tk-drawer {
   .tk-hud .hud-chip b { font-size: 0.74rem; }
   .tk-hud .hud-year { font-size: 0.78rem; padding: 3px 7px; }
   .tk-rail-btn { font-size: 0.66rem; gap: 2px; }
-}
-/* v9.8c: HUD 한강 칩이 "★한강: {소유세력}" 으로 길어져도 560~699px(폴드 펼침 등)에서 HUD 가 두 줄로 넘기지 않게 칩 여백을 살짝 줄인다 */
-@media (min-width: 560px) and (max-width: 699.98px) {
-  .tk-hud .hud-chip { padding: 0 5px; gap: 2px; }
-  .tk-hud .hud-icons { gap: 4px; }
 }
 
 /* ── 넓은 화면(데스크톱 · 폴드8 펼침): 우측 슬라이드 서랍 + 우측 세로 레일 ──
@@ -1428,8 +1425,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
   <div class="tk-sticky-stats hidden" id="tk-sticky-stats" aria-hidden="true">
     <span class="ss-item">⚡ <b id="ss-ap">-</b></span><span class="ss-sep">·</span>
     <span class="ss-item">💰 국고 <b id="ss-gold">-</b></span><span class="ss-sep">·</span>
-    <span class="ss-item">🗺 통일 <b id="ss-count">-</b></span><span class="ss-sep">·</span>
-    <span class="ss-item">★ 한강 <b class="ss-owner" id="ss-hangang">-</b></span>
+    <span class="ss-item">🗺 통일 <b id="ss-count">-</b></span>
   </div>
 
   <!-- ▣ 상단 반투명 HUD 바: 턴·행동력·국고·통일·한강·전체화면(UI 숨김)·새 게임 -->
@@ -1438,7 +1434,6 @@ svg.tk-tut-map-layer.is-on { display: block; }
     <span class="hud-chip" title="행동력 (AP)"><span class="hud-k">⚡</span><b id="ui-ap">3/3</b></span>
     <span class="hud-chip" title="국고 (금)"><span class="hud-k">💰</span><b id="ui-gold">150</b></span>
     <span class="hud-chip hud-chip-count" title="한반도·요동 통일 진행도"><span class="hud-k">🗺</span><b id="ui-count">-</b></span>
-    <span class="hud-chip hud-chip-hg" title="한강 요충지 소유 세력 (플레이어 세력이 아닌 한강 소유국)"><span class="hud-k">★한강:</span><b class="hg" id="ui-hangang">-</b></span>
     <!-- 호환용(숨김): 난이도 배지·턴·시나리오 라벨 — render()가 계속 갱신 -->
     <span class="stat-pill difficulty-pill hud-diff" id="ui-diff-pill" title="현재 난이도 (변경은 새 게임에서)">난이도: 삼한</span>
     <span class="hud-sr" aria-hidden="true"><span id="scenario-label"></span><span id="faction-subtitle"></span><span id="ui-turn">1</span></span>
@@ -1449,6 +1444,9 @@ svg.tk-tut-map-layer.is-on { display: block; }
       <button class="hud-ic" id="btn-new-game" type="button" aria-label="새 게임" title="새 게임">↻</button>
     </span>
   </header>
+
+  <!-- v9.8p (72차 패치): 상단 핵심 거점 스트립 — 아직 못 가진 대륙 핵심 거점(동북아 제패) + 한반도 핵심(평양·한강) 미보유 시 한 칸 · 오른쪽 n/4 -->
+  <div class="tk-core-strip" id="tk-core-strip" role="status" aria-live="polite"></div>
 
   <!-- ▣ 최신 로그 별도 1줄 토스트 — 탭하면 전체 로그 + 필터 3종 패널이 열린다 -->
   <div class="tk-log-toast" id="tk-log-toast" role="button" tabindex="0" aria-controls="sit-board-card" aria-expanded="false" title="전황 로그 전체 보기">
@@ -1484,7 +1482,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
       <div class="legend-item"><span class="dot" style="background:#3c6e9c"></span><span id="legend-yusong">유송(남조)</span></div>
       <div class="legend-item"><span class="dot" style="background:#b07d62"></span>왜(독자 세력)</div>
       <div class="legend-item">★ 한강 요충지</div>
-      <div class="legend-item">🏯 2층 누각 = 정식 수도 · 소나무 산성 = 방어 요새 · 먹선 닻 = 수군 기지</div>
+      <div class="legend-item">🏯 2층 누각=정식 수도(+15%) · 소나무 산성=방어 +12% · 일반 성=세수 +10%·인구 +100 · 먹선 닻 항구=해상 방어 +8%</div>
       <div class="legend-item">--- 해로 · ⚓수군 기지(유지비 50%↓ · 수군 Lv.3↑ 2해로 장거리 타격)</div>
   </div>
 
@@ -1573,6 +1571,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <button class="btn" id="act-siegegear" style="border-color:#b5654d;color:#f6c3aa;">공성 병기 제작 (금 45~55)</button>
               <!-- v9.8h (63차 패치): ⚓ 수군 양성 — 아군 수군 기지에서 수군 레벨 +1 (AP 1 · 금 45 · 최대 2회) -->
               <button class="btn btn-naval" id="act-naval" type="button">⚓ 수군 양성 (금 45)</button>
+              <!-- v9.8p (72차 패치): 🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 AP 0 · 병력만 소모하는 유격 -->
+              <button class="btn btn-guerrilla" id="act-guerrilla" type="button">🌿 게릴라 유격 (AP 0)</button>
               <button type="button" class="more-btn" id="more-btn-node-mil" aria-expanded="false" aria-controls="node-more-mil" data-label="더보기 · 군사" data-desc="▼ 더보기 — 진형(대형) 프리셋 3종(🛡️ 방진 · 🏹 사격진 · 🐎 돌격진), 병종 편제 전환." onclick="toggleMoreGroup('mil')"><span class="more-caret" id="more-caret-mil">▾</span> 더보기 (4) <span class="more-sub">진형 3종 · 편제 전환</span></button>
               <div class="more-group hidden" id="node-more-mil">
                 <button class="btn" id="act-unittype">병종 편제 전환 (금 10)</button>
@@ -1694,17 +1694,15 @@ svg.tk-tut-map-layer.is-on { display: block; }
           <div class="tk-pane-title" id="tk-pane-title-project"></div>
           <div class="proj-subtabs" id="project-subtabs" role="tablist" aria-label="국가 대업·국가 정책 전환">
             <button type="button" class="proj-subtab is-active" id="project-sub-grand" role="tab" aria-selected="true" data-label="🏛️ 국가 대업" data-desc="국가 대업 — 금을 투입해 4~5턴 뒤 영구 버프를 얻는 대형 사업 (최대 3개 · 한 번에 1개).">🏛️ 대업</button>
-            <button type="button" class="proj-subtab" id="project-sub-policy" role="tab" aria-selected="false" data-label="📜 국가 정책" data-desc="국가 정책 — 내정·군사 테크트리 각 3단계. 조건을 채우면 소액 금(35/55/80)만 내고 AP 0으로 채택하며, 한 번 선택하면 변경 불가. 해금된 미선택 단계가 있으면 ● 표시.">📜 정책<span class="noti-dot" id="project-sub-policy-dot" style="display:none;">●</span></button>
+            <button type="button" class="proj-subtab" id="project-sub-policy" role="tab" aria-selected="false" data-label="📜 국가 정책" data-desc="국가 정책 — 내정·군사 테크트리 각 3단계. 조건을 채우면 소액 금만 내고 AP 0으로 채택하며, 한 번 선택하면 변경 불가. 해금된 미선택 단계가 있으면 ● 표시.">📜 정책<span class="noti-dot" id="project-sub-policy-dot" style="display:none;">●</span></button>
           </div>
           <div id="project-sub-panel-grand">
             <div id="project-status-box" class="info-card" style="border-left-color:#d6a449;"></div>
             <!-- v8.4: 대업 두 갈래 — 분기 대업(2갈래 중 택1) + 🏗️ 건설 대업(분기와 별개로 최대 2개 완공 · 기본 접힌 1줄 아코디언) -->
             <div class="proj-section-head"><span class="proj-section-title">🏛️ 분기 대업</span><span class="proj-section-sub">2갈래 중 택1 · 한 판에 1개</span></div>
             <div id="project-list" class="proj-list"></div>
-            <div class="proj-section-head" id="project-build-head"><span class="proj-section-title">🏗️ 건설 대업</span><span class="proj-section-sub"><b id="project-build-count">0/2</b> · 분기와 별개로 최대 2개 완공</span></div>
+            <div class="proj-section-head" id="project-build-head"><span class="proj-section-title">🏗️ 건설 대업</span><span class="proj-section-sub"><b id="project-build-count">0/2</b></span></div>
             <div id="project-build-list" class="proj-list"></div>
-            <!-- v9.8e (60차 패치): 태학 강학 — 국가 전략 투자 (태학 완공 시 표시 · 금 70 · 3턴 지속 · 4턴 쿨다운) -->
-            <div id="taehak-lecture-box" class="proj-lecture-box" aria-live="polite" style="display:none;"></div>
           </div>
           <div id="project-sub-panel-policy" class="hidden">
             <div id="policy-status-box" class="info-card" style="border-left-color:#d6a449;"></div>
@@ -1714,7 +1712,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
             </div>
             <div id="policy-tree-eco" class="policy-tree" role="tabpanel" aria-labelledby="policy-sub-eco"></div>
             <div id="policy-tree-mil" class="policy-tree hidden" role="tabpanel" aria-labelledby="policy-sub-mil"></div>
-            <div class="policy-note">조건 충족 시 금 35/55/80 · AP 0 · 한 번 선택하면 변경 불가 · 효과 +3~5%·소액 할인</div>
+            <div class="policy-note">조건 충족 시 AP 0 · 한 번 선택하면 변경 불가 · 효과 +3~5%·소액 할인</div>
           </div>
         </div>
       </div>
@@ -1874,10 +1872,15 @@ const AI_CITY_DEV_RESERVE = 250;               // AI 민호 확충 후 남겨 �
 
 function cityBaseCapFor(nOrId) {
   const id = typeof nOrId === 'string' ? nOrId : (nOrId && nOrId.id);
-  if (CITY_SMALL_IDS.has(id)) return CITY_BASE_CAP.small;
-  if (CITY_SMALL_MID_IDS.has(id)) return CITY_BASE_CAP.smallMid;
-  if (CITY_MAJOR_IDS.has(id)) return CITY_BASE_CAP.major;
-  return CITY_BASE_CAP.normal;
+  let base;
+  if (CITY_SMALL_IDS.has(id)) base = CITY_BASE_CAP.small;
+  else if (CITY_SMALL_MID_IDS.has(id)) base = CITY_BASE_CAP.smallMid;
+  else if (CITY_MAJOR_IDS.has(id)) base = CITY_BASE_CAP.major;
+  else base = CITY_BASE_CAP.normal;
+  // v9.8p: 평야성 특성 — 인구 상한 +20(내부) = 표시 +100명
+  const node = (nOrId && typeof nOrId === 'object') ? nOrId : (typeof BASE_NODES !== 'undefined' && BASE_NODES ? BASE_NODES.find(b => b.id === id) : null);
+  if (node && node.id && typeof castleKindOf === 'function' && castleKindOf(node) === 'ilban') base += CASTLE_TRAIT_ILBAN_POP_BONUS;
+  return base;
 }
 function nodeGarrison(n) {
   if (!n) return 0;
@@ -2539,107 +2542,28 @@ function polDipGoldMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_3', 
 function polAtkMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'A') ? 1.04 : 1; }
 function polDefMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 1.03 : 1; }   // v8.0: 수성 교리 +4% → +3% 미세 조정
 function polDefLossMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 0.92 : 1; } // v8.0: 손실 -12% → -8% 미세 조정
-// ==== v9.6.10 (43차 패치): 태학 설립 리워크 상수 (A안: 내정·양성형 — 고구려 플레이어 완공 시) ====
-const TAEHAK_RECRUIT_DISCOUNT = 0.15;   // 징병·정예 모집 비용 -15% (일반 징병·정예 모집)
-const TAEHAK_RECRUIT_FLOOR = 20;        // 일반 징병 최저 비용 (금) — mil_2 A 모병 개혁 중복 할인 하한 (예: 35→30→25)
-const TAEHAK_ELITE_FLOOR = 35;          // 정예 모집 최저 비용 (금) — mil_2 B 정예 편제 중복 할인 하한 (예: 55→47→37)
-const TAEHAK_TAX_BONUS = 15;            // 턴당 세수 +15금 (매 턴 국고, 고정)
-const TAEHAK_PROMOTE_NODES = 2;         // 매 턴 정예 승격 2곳 (정식 수도 + 최전선 거점 1곳)
-// ==== v9.8e (60차 패치): 태학 A안 2차 리워크 — 국가 전략 투자 「🏛️ 태학 강학」 (쿨다운 기반 능동 투자 + 성장 체감) ====
-//  · 기존 A안 패시브(징병·정예 -15% · 세수 +15 · 정예 승격 2곳)는 그대로 두고, 태학 완공 후 금을 투자해 3턴간 학풍을 진흥한다.
-//  · 지속 중: 매 턴 세수 +15 추가(기본 +15 → +30) · 매 턴 정예 승격 대상 2→4곳(수도 + 최전선 3곳) · 쿨다운 4턴(지속 3턴 + 1턴 간격) · AP 0
-const TAEHAK_LECTURE_COST = 70;         // 강학 투자 금 (AP 0)
-const TAEHAK_LECTURE_AP = 0;            // 행동력 소모 없음 (정책처럼 금만 투자)
-const TAEHAK_LECTURE_TURNS = 3;         // 학풍 진흥 지속 턴 (턴 종료 정산 3회)
-const TAEHAK_LECTURE_COOLDOWN = 4;      // 시행 후 4턴 쿨다운 (4턴마다 1회)
-const TAEHAK_LECTURE_TAX_BONUS = 15;    // 지속 중 매 턴 세수 +15 추가
-const TAEHAK_LECTURE_EXTRA_PROMOTE = 2; // 지속 중 정예 승격 대상 +2곳 (2→4곳)
-function taehakActive(fid) { return !!(state && (!fid || fid === state.player) && hasProj('taehak')); }   // 플레이어 본인 대업만
-function taehakLectureActive() { return !!(state && hasProj('taehak') && (Number(state.taehakLectureTurns) || 0) > 0); }
-// 태학 강학 시행 가능 판정 — 빈 문자열이면 가능, 아니면 사유 (버튼 비활성·안내·실행 가드 공용)
-function taehakLectureBlockReason() {
-  if (!state) return '게임 없음';
-  if (typeof tkEndTourLocked === 'function' && tkEndTourLocked()) return '게임 종료 둘러보기';
-  if (!hasProj('taehak')) return '태학 완공 후 가능';
-  const turns = Number(state.taehakLectureTurns) || 0;
-  if (turns > 0) return `학풍 진흥 진행 중 (남은 ${turns}턴)`;
-  const cd = Number(state.taehakLectureCd) || 0;
-  if (cd > 0) return `강학 쿨다운 ${cd}턴`;
-  if ((Number(state.gold) || 0) < TAEHAK_LECTURE_COST) return `국고 부족 (금 ${TAEHAK_LECTURE_COST} 필요)`;
-  return '';
-}
-function taehakLectureStart() {
-  if (taehakLectureBlockReason()) return false;
-  state.gold -= TAEHAK_LECTURE_COST;
-  state.taehakLectureTurns = TAEHAK_LECTURE_TURNS;
-  state.taehakLectureCd = TAEHAK_LECTURE_COOLDOWN;
-  addLog(`[🏛️ 태학 강학] 국가 전략 투자 — 금 ${TAEHAK_LECTURE_COST} 투입 · ${TAEHAK_LECTURE_TURNS}턴간 학풍 진흥 (매 턴 세수 +${TAEHAK_LECTURE_TAX_BONUS} 추가 · 정예 승격 ${TAEHAK_PROMOTE_NODES + TAEHAK_LECTURE_EXTRA_PROMOTE}곳 · 쿨다운 ${TAEHAK_LECTURE_COOLDOWN}턴)`, 'good');
-  saveState();
-  render();
-  return true;
-}
-// v9.6.10: 태학 설립 — 매 턴 정예 승격 선정: 정식 수도(상실 시 playerCapitalNode → 첫 거점) + 최전선 거점 (기본 1곳 · 강학 중 3곳)
-//  · 최전선 거점 = 인접 적 거점이 있는 아군 성 중 정예 승격 여력(일반 > 25 · 정예 < 일반×0.65)이 있는 성 → 적이 많은 순 → 정예 비율이 낮은 순 → 성 id 순
-function taehakPromotionTargetIds() {
-  if (!state || !hasProj('taehak')) return [];
-  const mine = state.nodes.filter(n => n.owner === state.player);
-  if (!mine.length) return [];
-  const capId = getFormalCapitalId(state.scenarioId, state.player);
-  const cap = mine.find(n => n.id === capId) || playerCapitalNode() || mine[0];
-  const ids = cap ? [cap.id] : [];
-  const want = TAEHAK_PROMOTE_NODES + (taehakLectureActive() ? TAEHAK_LECTURE_EXTRA_PROMOTE : 0);   // v9.8e: 강학 중 2→4곳
-  const canPromote = (n) => n.troops > 25 && eliteTotalOf(n) < Math.floor(n.troops * 0.65);
-  const frontCands = mine.filter(n => n !== cap && retreatOnFrontline(n, state.player) && canPromote(n))
-    .map(n => ({ n, foes: retreatAdjacentEnemies(n, state.player).length, ratio: eliteTotalOf(n) / Math.max(1, Number(n.troops) || 0) }))
-    .sort((a, b) => (b.foes - a.foes) || (a.ratio - b.ratio) || (a.n.id < b.n.id ? -1 : (a.n.id > b.n.id ? 1 : 0)));
-  frontCands.slice(0, Math.max(0, want - ids.length)).forEach(c => ids.push(c.n.id));
-  return ids.slice(0, want);
-}
-// v9.8e: 태학 강학 상태 박스 — 국가 대업 탭(건설 대업 목록 아래)에 진행/쿨다운/이번 턴 승격 대상/시행 버튼을 표시
-function renderTaehakLectureBox() {
-  const box = document.getElementById('taehak-lecture-box');
-  if (!box || !state) return;
-  if (!hasProj('taehak')) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  box.style.display = '';
-  const turns = Number(state.taehakLectureTurns) || 0;
-  const cd = Number(state.taehakLectureCd) || 0;
-  const reason = taehakLectureBlockReason();
-  const want = TAEHAK_PROMOTE_NODES + (turns > 0 ? TAEHAK_LECTURE_EXTRA_PROMOTE : 0);
-  const targets = taehakPromotionTargetIds().map(id => { const n = state.nodes.find(x => x.id === id); return n ? n.name : ''; }).filter(Boolean);
-  const statusTxt = turns > 0
-    ? `🔥 학풍 진흥 진행 중 — 남은 ${turns}턴 (세수 +${TAEHAK_TAX_BONUS + TAEHAK_LECTURE_TAX_BONUS} · 정예 승격 ${want}곳)`
-    : (cd > 0 ? `⏳ 강학 쿨다운 ${cd}턴` : `시행 가능 — ${TAEHAK_LECTURE_TURNS}턴간 세수 +${TAEHAK_LECTURE_TAX_BONUS} 추가 · 정예 승격 ${want}곳`);
-  const btnTxt = turns > 0 ? `🏛️ 학풍 진흥 중 (남은 ${turns}턴)` : (cd > 0 ? `🏛️ 태학 강학 쿨다운 ${cd}턴` : `🏛️ 태학 강학 시행 (금 ${TAEHAK_LECTURE_COST})`);
-  box.innerHTML = `<div class="proj-lecture-head"><span class="proj-lecture-title">🏛️ 태학 강학 — 국가 전략 투자</span><span class="proj-lecture-status" id="taehak-lecture-status">${statusTxt}</span></div>` +
-    `<div class="proj-lecture-desc">금 ${TAEHAK_LECTURE_COST} 투자 · AP ${TAEHAK_LECTURE_AP} · ${TAEHAK_LECTURE_TURNS}턴 지속 · 쿨다운 ${TAEHAK_LECTURE_COOLDOWN}턴 — 매 턴 세수 +${TAEHAK_LECTURE_TAX_BONUS} 추가 · 정예 승격 ${TAEHAK_PROMOTE_NODES}→${TAEHAK_PROMOTE_NODES + TAEHAK_LECTURE_EXTRA_PROMOTE}곳(수도 + 최전선 ${TAEHAK_LECTURE_EXTRA_PROMOTE + 1}곳)</div>` +
-    `<div class="proj-lecture-now" id="taehak-lecture-now">이번 턴 승격 대상: ${targets.length ? targets.join(' · ') : '없음'}</div>` +
-    `<div class="proj-lecture-reason" id="taehak-lecture-reason">${reason || '시행 가능 · 금 ' + TAEHAK_LECTURE_COST + ' · AP ' + TAEHAK_LECTURE_AP}</div>` +
-    `<button type="button" class="btn btn-gold" id="act-taehak-lecture" ${reason ? 'disabled' : ''}>${btnTxt}</button>`;
-  const btn = document.getElementById('act-taehak-lecture');
-  if (btn) btn.onclick = () => {
-    const why = taehakLectureBlockReason();
-    if (why) { addLog(`[🏛️ 태학 강학 불가] ${why}`, 'bad'); render(); return; }
-    taehakLectureStart();
-  };
-}
+// ==== v9.8p (72차 패치): 태학 설립 전면 재설계 — 정예 강화 단일 효과 ====
+//  · 구 효과(징병·정예 모집 -15%·최저가 · 세수 +15 · 매 턴 정예 승격 2곳 · 태학 강학) 전부 제거
+//  · TAEHAK_ELITE_MULT_BONUS 0.2: 플레이어 고구려가 태학 완공 시 주력 정예 공격·방어 배율 +0.2
+//    (기본 1.6→1.8 · 방어 1.5→1.7 · 3국 고유 배율 1.92→2.12)
+const TAEHAK_ELITE_MULT_BONUS = 0.2;
+function taehakEliteMultBonus(owner) { return (state && owner === state.player && hasProj('taehak')) ? TAEHAK_ELITE_MULT_BONUS : 0; }
+function taehakActive(fid) { return !!(state && (!fid || fid === state.player) && hasProj('taehak')); }   // 플레이어 본인 대업만 (표시용)
 function polRecruitCost(fid) {
   fid = polOf(fid);
-  const taeDisc = taehakActive(fid) ? Math.round(35 * TAEHAK_RECRUIT_DISCOUNT) : 0;   // v9.6.10 태학: 35→30
   const polDisc = hasPolicy(fid, 'mil_2', 'A') ? 5 : 0;
-  return Math.max(TAEHAK_RECRUIT_FLOOR, 35 - taeDisc - polDisc);
+  return Math.max(20, 35 - polDisc);
 }
 function polEliteCost(fid) {
   fid = polOf(fid);
-  const taeDisc = taehakActive(fid) ? Math.round(55 * TAEHAK_RECRUIT_DISCOUNT) : 0;   // v9.6.10 태학: 55→47
   const polDisc = hasPolicy(fid, 'mil_2', 'B') ? 10 : 0;
-  return Math.max(TAEHAK_ELITE_FLOOR, 55 - taeDisc - polDisc);
+  return Math.max(35, 55 - polDisc);
 }
-// v9.8n: 보조 정예 모집 비용 — 기본 금 40 · 태학 -15%(6) · mil_2 B 정예 편제 -10 · 최저 25
+// v9.8n: 보조 정예 모집 비용 — 기본 금 40 · mil_2 B 정예 편제 -10 · 최저 25
 function polEliteSecCost(fid) {
   fid = polOf(fid);
-  const taeDisc = taehakActive(fid) ? Math.round(ELITE_SEC_COST * TAEHAK_RECRUIT_DISCOUNT) : 0;
   const polDisc = hasPolicy(fid, 'mil_2', 'B') ? 10 : 0;
-  return Math.max(ELITE_SEC_FLOOR, ELITE_SEC_COST - taeDisc - polDisc);
+  return Math.max(ELITE_SEC_FLOOR, ELITE_SEC_COST - polDisc);
 }
 function polSpecialCost(fid) { fid = polOf(fid); return 40 - (hasPolicy(fid, 'mil_2', 'B') ? 10 : 0); }
 function polSiegeCost(fid) { fid = polOf(fid); return 40 - (hasPolicy(fid, 'mil_3', 'B') ? 10 : 0); }
@@ -2990,11 +2914,13 @@ function eliteSecOf(n) {
 function eliteTotalOf(n) { return eliteMainOf(n) + eliteSecOf(n); }
 // 공격 정예 전력 — 주력 × 1.6 × 고유 atkElite(3국 1.92) + 보조 × 1.2
 function eliteAtkPower(main, sec, owner, sea, formation) {
-  return (Number(main) || 0) * 1.6 * uniqueAtkEliteMult(owner, sea, formation) + (Number(sec) || 0) * ELITE_SEC_ATK_BASE;
+  // v9.8p: 태학 설립 — 플레이어 주력 정예 공격 배율 +0.2 (1.6→1.8 · 3국 고유 1.92→2.12)
+  return (Number(main) || 0) * (1.6 * uniqueAtkEliteMult(owner, sea, formation) + taehakEliteMultBonus(owner)) + (Number(sec) || 0) * ELITE_SEC_ATK_BASE;
 }
 // 방어 정예 전력 — 주력 × defEliteMult(1.5/1.6/1.75) + 보조 × 1.2
 function eliteDefPower(main, sec, owner) {
-  return (Number(main) || 0) * uniqueDefEliteMult(owner) + (Number(sec) || 0) * ELITE_SEC_DEF_BASE;
+  // v9.8p: 태학 설립 — 플레이어 주력 정예 방어 배율 +0.2 (1.5→1.7 등)
+  return (Number(main) || 0) * (uniqueDefEliteMult(owner) + taehakEliteMultBonus(owner)) + (Number(sec) || 0) * ELITE_SEC_DEF_BASE;
 }
 function nodeEliteAtkPower(n, owner, sea, formation) { return eliteAtkPower(eliteMainOf(n), eliteSecOf(n), owner || (n && n.owner), sea, formation); }
 function nodeEliteDefPower(n) { return eliteDefPower(eliteMainOf(n), eliteSecOf(n), n && n.owner); }
@@ -3056,8 +2982,9 @@ function unitMultParts(owner) {
   const u = UNIQUE_ELITES[owner] || null;
   const fe = FACTION_ELITE_TRAITS[owner] || null;
   const fmt = n => String(Number(Number(n).toFixed(2)));
-  const eliteAtk = fmt(1.6 * uniqueAtkEliteMult(owner, false, null));
-  const eliteDef = fmt(uniqueDefEliteMult(owner));
+  const taeB = (typeof taehakEliteMultBonus === 'function') ? taehakEliteMultBonus(owner) : 0;   // v9.8p: 태학 +0.2
+  const eliteAtk = fmt(1.6 * uniqueAtkEliteMult(owner, false, null) + taeB);
+  const eliteDef = fmt(uniqueDefEliteMult(owner) + taeB);
   const castleDefPct = uniqueDefBonusPct(owner);
   const chargeExtra = (u && u.primary.chargeExtra) ? ` · 돌격진 +${Math.round(u.primary.chargeExtra * 100)}%` : '';
   const eliteNote = u
@@ -3070,7 +2997,7 @@ function unitMultParts(owner) {
     eliteSub: `공 ${eliteAtk}·방 ${eliteDef}`,
     eliteSecSub: `공 1.2·방 1.2`,
     specialSub: '공 1.8·방 1.6',
-    castleDefPct, eliteNote
+    castleDefPct, eliteNote: eliteNote + (taeB > 0 ? ` · 🏛️ 태학 +${taeB}` : '')
   };
 }
 // 설명줄(TK_BTN_DESC)에 붙일 현재 국가 병종 배율 한 줄
@@ -3288,11 +3215,13 @@ function nodeSiegeGear(n) { const g = n && n.siegeGear; return (g && SIEGE_GEARS
 function siegeGearEffect(from, target) {
   const g = nodeSiegeGear(from);
   if (!g || !target) return { defCut: 0, troopCut: 0, label: '' };
+  // v9.8p: 산성 특성 보정(+12%p)까지 포함한 성곽 방어를 상쇄 대상으로 삼는다 — 공성 병기가 산성에 더 효율적
+  const fortBase = (Number(target.defBonus) || 0) + (typeof castleFortBonusPct === 'function' ? castleFortBonusPct(target) : 0);
   if (g.id === 'ram') {
-    const cut = Math.round((Number(target.defBonus) || 0) * 0.5);
+    const cut = Math.round(fortBase * 0.5);
     return { defCut: cut, troopCut: 0, label: `🛡️ 충차: 성곽 방어 50% 상쇄 (-${cut}%)` };
   }
-  const cut = Math.min(Number(target.defBonus) || 0, 8);
+  const cut = Math.min(fortBase, 8);
   const tcut = Math.min(Math.max(0, (Number(target.troops) || 0) - 20), Math.floor((Number(target.troops) || 0) * 0.08));
   return { defCut: cut, troopCut: tcut, label: `🪨 투석기: 성곽 방어 -${cut}%p 상쇄 · 수비 병력 -${fmtTroops(tcut)}명` };
 }
@@ -3735,10 +3664,10 @@ const GREAT_PROJECTS = {
       desc: '한반도 적 거점 출진 +8% · 방어 보강 상한 +15%p(35→50%) · 한강 보유 시 매 턴 금 +25',
       effect: '한반도 남진 +8% · 방어 상한 50% · 한강 보유 시 턴당 금 +25' },
     // v8.4: 건설 대업(kind: 'build') — 분기 선택과 별개로 나라당 2개 모두 완공 가능
-    // v9.6.10 (43차 패치): 태학 설립 리워크 (A안: 내정·양성형) — 공격 보정 제거 · 징병·정예 -15% · 턴당 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 1곳)
+    // v9.8p (72차 패치): 태학 설립 전면 재설계 — 정예 강화 단일 효과 (정예 공격·방어 배율 +0.2)
     { id: 'taehak', legacy: true, kind: 'build', name: '태학 설립', cost: 420, turns: 5,
-      desc: '유학·병법 인재 육성 → 징병·정예 모집 비용 -15%(최저 징병 금 20 · 정예 금 35) · 매 턴 세수 +15 · 매 턴 정예 승격 2곳(수도 + 최전선 거점 1곳) · 완공 후 [🏛️ 태학 강학] 국가 전략 투자(금 70 · 3턴 지속 · 4턴 쿨다운: 세수 +15 추가 · 정예 승격 4곳)',
-      effect: '징병·정예 -15% · 세수 +15 · 정예 승격 2곳 · 강학 투자(금 70 · 3턴·4턴 쿨다운)' },
+      desc: '🏛️ 태학 설립 — 정예 강화(정예 공격·방어 배율 +0.2).',
+      effect: '정예 강화(정예 공격·방어 배율 +0.2)' },
     { id: 'stele', legacy: true, kind: 'build', name: '광개토왕릉비 건립', cost: 480, turns: 5,
       desc: '고구려 천하관 확립 → 육군(해로 제외) 공격력 +12%',
       effect: '육군 공격 +12%' },
@@ -4043,11 +3972,11 @@ function loadState() {
       ensureAntiHegemonState(parsed);   // v8.11: 반패권 연합 2턴 연속 카운터(antiHegemonStreak) 호환
       ensureCapitalState(parsed);   // v8.15: 수도 상실 페널티(capitalLoss)·수도 함락 보상 쿨타임(capitalRewardAt) 호환
       ensureRaidState(parsed);      // v9.6.8: 소모 공격(타격 후 회군) 면역(raidCooldown) 없는 구 세이브 호환
+      if (!parsed.largeRevivalDone || typeof parsed.largeRevivalDone !== 'object' || Array.isArray(parsed.largeRevivalDone)) parsed.largeRevivalDone = {};   // v9.8p: 대규모 부흥운동 발동 기록
       ensureRetreatState(parsed);   // v9.6.9: 거점 철수 쿨타임(retreatCooldown) 없는 구 세이브 호환
       ensureGeneralReserveState(parsed);   // v9.6.9: 예비 장수(generalReserve) 없는 구 세이브 호환
-      // v9.8e (60차 패치): 태학 강학(지속·쿨다운) 없는 구 세이브 호환 + 장수 배치 정합성(중복 배치 정리)
-      if (parsed.taehakLectureTurns === undefined) parsed.taehakLectureTurns = 0;
-      if (parsed.taehakLectureCd === undefined) parsed.taehakLectureCd = 0;
+      // v9.8p: 태학 강학 폐지 — 구 세이브에 남은 taehakLectureTurns/Cd 필드는 무시(삭제)
+      delete parsed.taehakLectureTurns; delete parsed.taehakLectureCd;
       sanitizeGeneralAssignments(parsed.player, true, parsed);
       // 22차 패치(v8.12): 특수병은 플레이어 전용 현지 병종 — 비플레이어 거점에 남은 특수병은 0으로 정리(구 세이브에서 AI 함락·반란·부흥으로 넘어간 거점에 특수병이 남던 것 청소), 플레이어 거점은 숫자만 보정
       parsed.nodes.forEach(n => {
@@ -4459,7 +4388,7 @@ function startNewGame(scenId, facId) {
     marriageSteps: { rite: false, marriageWait: -1, marriageDone: false, byoldo: false },
     kingApBonus: 0, northBoost: false, southDebuffTurns: 0,
     gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
-    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, navalTrain: {}, taehakLectureTurns: 0, taehakLectureCd: 0,
+    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, navalTrain: {}, largeRevivalDone: {},
     vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id,
     aiModes: { goguryeo: null, baekje: null, silla: null, china: null, yusong: null, gaya: null },
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
@@ -5681,6 +5610,26 @@ function castleKindOf(n, formalOwner) {
   if (CASTLE_SANSEONG_IDS.has(n.id)) return 'san';
   return 'ilban';
 }
+// ==== v9.8p (72차 패치): 성곽 유형별 특성 ====
+// 그림만 다르던 4종 성곽(수도 su · 일반/평야성 ilban · 산성 san · 항구 hanggu)에 수치 특성을 준다.
+//   산성: 방어 보정 +12%p (유효 성곽 보정에 가산 · 공성 병기 defCut·공성 특성·특수병 공성 보정이 함께 깎는다 → 공성 병기로 뚫는다)
+//   평야성: 세수 +10% · 인구 상한 +20(내부 수치 = 표시 +100명)
+//   항구: 해상 방어 +8%p (해로 공격으로 방어할 때)
+//   수도: 기존 정식 수도 규칙 그대로 (방어 +15% · 수도 상실 페널티)
+const CASTLE_TRAIT_SAN_DEF = 12;
+const CASTLE_TRAIT_ILBAN_INCOME_MULT = 1.10;
+const CASTLE_TRAIT_ILBAN_POP_BONUS = 20;
+const CASTLE_TRAIT_HANGGU_SEA_DEF = 8;
+function castleKindDefBonusPct(node) { return (node && castleKindOf(node) === 'san') ? CASTLE_TRAIT_SAN_DEF : 0; }
+function castleKindSeaDefPct(node, sea) { return (sea && node && castleKindOf(node) === 'hanggu') ? CASTLE_TRAIT_HANGGU_SEA_DEF : 0; }
+function castleKindTraitText(node) {
+  if (!node) return '';
+  const k = castleKindOf(node);
+  if (k === 'san') return `⛰ 산성 특성 — 방어 +${CASTLE_TRAIT_SAN_DEF}% (공성 병기로 상쇄)`;
+  if (k === 'ilban') return `🌾 평야성 특성 — 세수 +${Math.round((CASTLE_TRAIT_ILBAN_INCOME_MULT - 1) * 100)}% · 인구 상한 +${fmtTroops(CASTLE_TRAIT_ILBAN_POP_BONUS)}명`;
+  if (k === 'hanggu') return `⚓ 항구 특성 — 해상 방어 +${CASTLE_TRAIT_HANGGU_SEA_DEF}%`;
+  return `🏯 수도 — 정식 수도 규칙 (방어 +${CAPITAL_DEF_BONUS}%)`;
+}
 function castleMetrics(n, isSel, narrowMap, _hiCap, isZoomedOut) {
   const tier = castleTierOf(n);
   const formalOwner = (state && state.scenarioId) ? getFormalCapitalFactionOfNode(state.scenarioId, n.id) : null;
@@ -6279,12 +6228,16 @@ function renderMap() {
     }
     castleG.setAttribute('transform', castleTf);
     castleG.innerHTML = castleInnerSvg(cm.kind, n.owner);
-    if (formalOwner) {
+    {
       const capTitle = document.createElementNS(ns, 'title');
-      capTitle.textContent = capHeld
-        ? `${getFactionDisplay(formalOwner)} 정식 수도 — 자국 방어 +${CAPITAL_DEF_BONUS}%`
-        : `${getFactionDisplay(formalOwner)} 정식 수도 거점 (현재 ${getFactionDisplay(n.owner)} 점령 · ${getFactionDisplay(formalOwner)} 수도 상실)`;
+      const kindTrait = castleKindTraitText(n);
+      capTitle.textContent = formalOwner
+        ? (capHeld
+          ? `${getFactionDisplay(formalOwner)} 정식 수도 — 자국 방어 +${CAPITAL_DEF_BONUS}% · ${kindTrait}`
+          : `${getFactionDisplay(formalOwner)} 정식 수도 거점 (현재 ${getFactionDisplay(n.owner)} 점령 · ${getFactionDisplay(formalOwner)} 수도 상실) · ${kindTrait}`)
+        : `${n.name} — ${kindTrait}`;
       castleG.appendChild(capTitle);
+      castleG.setAttribute('data-castle-trait', castleKindOf(n, formalOwner));
     }
     g.appendChild(castleG);
 
@@ -6340,6 +6293,21 @@ function renderMap() {
       atkBadge.setAttribute('font-size', '9');
       atkBadge.textContent = '⚔️';
       g.appendChild(atkBadge);
+    }
+    // v9.8p: 소모 공격·게릴라 면역 표시 (지도) — 남은 턴 숫자 배지
+    {
+      const immLeft = raidCooldownLeft(n);
+      if (immLeft > 0) {
+        const immTxt = document.createElementNS(ns, 'text');
+        immTxt.setAttribute('class', 'node-raid-immune');
+        immTxt.setAttribute('x', (n.x + halfW + 2).toFixed(2));
+        immTxt.setAttribute('y', (n.y + 1.5).toFixed(2));
+        immTxt.setAttribute('font-size', String(8 * _hiCap));
+        immTxt.setAttribute('font-weight', '700');
+        immTxt.setAttribute('fill', '#c9563f');
+        immTxt.textContent = `🩸${immLeft}`;
+        g.appendChild(immTxt);
+      }
     }
 
     const L = layout.labels[n.id];
@@ -6456,7 +6424,7 @@ function computeFactionPowers(opts) {
       // v9.8f (61차 패치): 주장+부장 배치와 주장 방어 특성을 실제 방어 전투와 같은 배율로 반영 (부장 무력 50% · 합산 상한 ×1.35 · 부장 특성 제외)
       const genMult = nodeDefGenMult(n);
       const defMult = 1 + Math.max(0, Number(n.defBonus) || 0) / POWER_DEF_DIV;
-      milRaw += (troops + eliteMain * POWER_ELITE_MULT + eliteSec * ELITE_SEC_DEF_BASE + special * POWER_SPECIAL_MULT) * genMult * defMult;
+      milRaw += (troops + eliteMain * (POWER_ELITE_MULT + taehakEliteMultBonus(fid)) + eliteSec * ELITE_SEC_DEF_BASE + special * POWER_SPECIAL_MULT) * genMult * defMult;   // v9.8p: 태학 +0.2
     });
     const military = Math.round(milRaw * TROOP_SCALE);
     const effectiveIncome = Math.round(b.income * (f.incomeMult || 1) * scenarioIncomeMult(fid) * polEcoTaxMult(fid)) + (b.hangang ? POWER_HANGANG_GOLD : 0);
@@ -6997,7 +6965,7 @@ function renderDiploPanel() {
     const canBreak = since >= PACT_MIN_TURNS_TO_BREAK;
     const payTxt = cur.payer === 'player' && cur.payPerTurn > 0 ? `턴당 금 ${cur.payPerTurn} 지불` : (cur.payer === 'ai' ? `턴당 금 ${cur.payPerTurn} 수령` : (cur.lump ? '일시불 지불 완료' : '무상'));
     statusHtml = `<div class="diplo-pact-status" id="pact-status-label">🤝 화친 중: <b>${getFactionDisplay(cur.fid)}</b> · 남은 <b>${pactTurnsLeft()}턴</b> · ${payTxt} · ${canBreak ? '조기 파기 가능' : `파기까지 ${PACT_MIN_TURNS_TO_BREAK - since}턴`}
-      <button type="button" class="btn" id="btn-pact-break" data-label="화친 파기" data-desc="${hgEscapeAttr(`화친을 깨뜨립니다 — 금 -${PACT_BREAK_GOLD} · 외교 신뢰도 하락(타국 외교 비용 1.5배 ${PACT_DIPLO_PENALTY_TURNS}턴) · ${PACT_BAN}턴 재화친 불가 · 상대 응징 공세 ${PACT_BREAK_AGGRO_TURNS}턴. 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후부터 가능.`)}" ${canBreak ? '' : 'disabled'} onclick="breakPact()">💔 화친 파기</button>
+      <button type="button" class="btn" id="btn-pact-break" data-label="화친 파기" data-desc="${hgEscapeAttr(`화친을 깨뜨립니다 — 금 -${PACT_BREAK_GOLD} · 외교 신뢰도 하락 · ${PACT_BAN}턴 재화친 불가 · 상대 응징 공세. 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후부터 가능.`)}" ${canBreak ? '' : 'disabled'} onclick="breakPact()">💔 화친 파기</button>
     </div>`;
   } else {
     statusHtml = `<div class="diplo-pact-status" id="pact-status-label">화친 중인 나라 없음 · 타국 중 1곳과 ${PACT_TURNS}턴 불가침 가능</div>`;
@@ -7056,6 +7024,36 @@ function renderCoalitionStatus() {
   el.textContent = txt;
 }
 
+// ==== v9.8p (72차 패치): 상단 핵심 거점 스트립 ====
+//  · HUD ★한강 칩을 대신한다. 아직 못 가진 대륙 핵심 거점(eastAsiaCoreIds)만 이름 + 소유국 색 점으로 보여 주고 오른쪽에 n/4.
+//  · 한반도 핵심(평양·한강)은 둘 중 하나면 충족(hasKoreaCore) → 미보유일 때만 한 칸(평양·한강)으로 묶어 표시.
+const CORE_STRIP_SHORT_NAMES = { pyongyang: '평양', hangang: '한강', ye: '업', jiankang: '건강', luoyang: '낙양', changan: '장안', pingcheng: '평성' };
+function renderCoreStrip() {
+  const el = document.getElementById('tk-core-strip');
+  if (!el || !state) return;
+  const coreIds = eastAsiaCoreIds(state.scenarioId);
+  const findN = id => state.nodes.find(n => n.id === id);
+  const ownColor = owner => (owner && FACTIONS[owner] && FACTIONS[owner].color) ? FACTIONS[owner].color : '#9a8d7a';
+  const heldCount = coreIds.filter(id => { const n = findN(id); return n && n.owner === state.player; }).length;
+  const items = [];
+  if (typeof hasKoreaCore === 'function' && !hasKoreaCore(state.player)) {
+    const py = findN('pyongyang'), hg = findN('hangang');
+    if (py && hg) {
+      items.push(`<span class="cs-item"><span class="cs-dot" style="background:${ownColor(py.owner)}"></span><span class="cs-dot" style="background:${ownColor(hg.owner)}"></span>평양·한강</span>`);
+    }
+  }
+  coreIds.forEach(id => {
+    const n = findN(id);
+    if (!n || n.owner === state.player) return;   // 이미 보유한 대륙 핵심은 숨긴다
+    const nm = CORE_STRIP_SHORT_NAMES[id] || n.name.replace(/\(.*\)$/, '');
+    items.push(`<span class="cs-item"><span class="cs-dot" style="background:${ownColor(n.owner)}"></span>${nm}</span>`);
+  });
+  if (!items.length) { el.classList.add('is-empty'); el.innerHTML = ''; el.title = ''; return; }
+  el.classList.remove('is-empty');
+  el.innerHTML = `<span class="cs-label">🎯 핵심</span><span class="cs-items">${items.join('')}</span><span class="cs-count">${heldCount}/${coreIds.length}</span>`;
+  el.title = `아직 확보하지 못한 핵심 거점 — 대륙 핵심 ${heldCount}/${coreIds.length} 보유 (동북아 제패: 대륙 핵심 3곳 이상 · 낙양 또는 장안 중 1곳 · 평양성 또는 한강 중 1곳)`;
+}
+
 function render() {
   if (!state) return;
   // 새 거점을 선택하면 기본 '거점' 탭으로 전환
@@ -7086,6 +7084,7 @@ function render() {
   const dp = document.getElementById('ui-diff-pill');
   if (dp) dp.textContent = '난이도: ' + (diffObj.short || diffObj.name.split(' ')[0]);   // v8.0: 클릭 버튼이 아닌 상태 배지임을 명시
 
+  renderCoreStrip();   // v9.8p: 상단 핵심 거점 스트립
   const pBox = document.getElementById('project-status-box');
   if (pBox) {
     const comp = (state.completedProjects || []).length;
@@ -7093,16 +7092,13 @@ function render() {
     if (state.activeProject) {
       pBox.innerHTML = `<strong>🏛️ 대업 진행 중</strong>${state.activeProject.name} · 남은 ${state.activeProject.left}턴 · 분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개`;
     } else {
-      pBox.innerHTML = `<strong>🏛️ 국가 대업</strong>분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개 <span class="info-sub">분기 2갈래 중 택1 · 건설은 별도 최대 ${BUILD_PROJECT_MAX}개</span>`;
+      pBox.innerHTML = `<strong>🏛️ 국가 대업</strong>분기 ${comp}/${GREAT_PROJECT_MAX}건 · 건설 ${bcomp}/${BUILD_PROJECT_MAX}개 <span class="info-sub">분기 2갈래 중 택1</span>`;
     }
   }
-  document.getElementById('ui-hangang').textContent = getFactionDisplay(hgOwner);
-  document.getElementById('ui-hangang').style.color = FACTIONS[hgOwner].color;
   // v8.3 ⑥: 모바일 sticky 핵심 수치 1줄 바 동기화 (⚡ AP · 💰 국고 · 🗺 통일 · ★ 한강)
   const ssAp = document.getElementById('ss-ap'); if (ssAp) ssAp.textContent = `${state.ap}/${state.maxAp}`;
   const ssGold = document.getElementById('ss-gold'); if (ssGold) ssGold.textContent = state.gold;
   const ssCount = document.getElementById('ss-count'); if (ssCount) ssCount.textContent = `${koreaMy}/${koreaTot}성`;
-  const ssHg = document.getElementById('ss-hangang'); if (ssHg) { ssHg.textContent = getFactionDisplay(hgOwner); ssHg.style.color = FACTIONS[hgOwner].color; }
 
   // v8.4: 한강 보너스·승리 조건 — 📜 퀘스트 소탭 안 1줄 아코디언(기본 접힘). 평소엔 요약 헤더만, 탭하면 상세가 펼쳐진다
   const bonusBox = document.getElementById('hangang-bonus-box');
@@ -7314,7 +7310,7 @@ function render() {
         `<span class="gs-growth">${generalGrowthLine(sel.general, 'general')}</span>` +
         (gtChief ? `<span class="gs-trait">${gtChief}</span><span class="gs-trait-live">적용 수치: ${generalTraitActiveSummary(sel)}</span>` : '<span class="gs-trait gs-none">고유 특성 없음 — 주둔 공방만 반영</span>');
     } else {
-      gsChiefBodyEl.innerHTML = sel.deputy ? '<span class="gs-empty-txt">없음 — ⇄ 교대로 부장을 주장으로 승격 가능</span>' : '<span class="gs-empty-txt">없음 — 장수 등용 시 주장으로 임명</span>';
+      gsChiefBodyEl.innerHTML = '<span class="gs-empty-txt">없음</span>';
     }
     if (sel.deputy) {
       const grDep = generalGrowthInfo(sel.deputy);
@@ -7322,7 +7318,7 @@ function render() {
         `<span class="gs-growth">${generalGrowthLine(sel.deputy, 'deputy')} · 반영 ×${DEPUTY_DEF_MULT}</span>` +
         `<span class="gs-trait">방어 보너스 절반 · 고유 특성 제외</span><span class="gs-note">출격 시 성에 잔류</span>`;
     } else {
-      gsDeputyBodyEl.innerHTML = sel.general ? '<span class="gs-empty-txt">없음 — 장수 등용으로 한 명 더 임명 가능</span>' : '<span class="gs-empty-txt">없음 — 주장이 있으면 부장으로 등용 가능</span>';
+      gsDeputyBodyEl.innerHTML = '<span class="gs-empty-txt">없음</span>';
     }
     if (gsComboEl) gsComboEl.textContent = generalDefSummaryText(sel);
   }
@@ -7368,7 +7364,11 @@ function render() {
   }
   const navalTag = sel.navalBase ? ' · ⚓수군 기지(해로 유지비 50%↓)' : '';
   const revTag = revOn ? ` · 🔥 부흥운동 남은 ${sel.revivalTurns}턴` : '';   // v9.8d: 점령한 적 수도 부흥운동 남은 턴수
-  document.getElementById('sel-def').textContent = `+${sel.defBonus}%${capTag}${capSeatTag} · ${sel.tag}${secTag}${fortTag}${trSt}${navalTag}${revTag}`;
+  // v9.8p: 게릴라 상태 표시 — 세수 감소·방어 보강 봉인·면역(소모 공격과 공유)
+  const gTaxL = guerrillaTaxLeft(sel), gSealL = fortifySealLeft(sel), gImmune = raidCooldownLeft(sel);
+  const rebelHoldTag = (sel.owner === 'rebel' && sel.rebelHold) ? ` · 🔥반란군 거점 (방어 +${REBEL_HOLD_DEF_PCT}%p · 턴당 증원)` : '';
+  const guerTag = (gTaxL > 0 ? ` · 🌿게릴라 세수 -${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% (${gTaxL}턴)` : '') + (gSealL > 0 ? ` · 🌿보강 봉인 (${gSealL}턴)` : '') + (gImmune > 0 ? ` · 🩸유격·소모 면역 (${gImmune}턴)` : '') + rebelHoldTag;
+  document.getElementById('sel-def').textContent = `+${sel.defBonus}%${capTag}${capSeatTag} · ${sel.tag}${secTag}${fortTag}${trSt}${navalTag}${revTag} · ${castleKindTraitText(sel)}${guerTag}`;
 
   // v9.8h (63차 패치): 수군 현황 줄(#sel-naval-info) — ⚓수군 기지 거점에서 누구의 수군인지·Lv·상륙 페널티/상쇄·해상 방어·사거리를 보여 준다
   const navalInfoEl = document.getElementById('sel-naval-info');
@@ -7395,6 +7395,14 @@ function render() {
       : `⚓ 수군 양성 Lv.${nLvNow}→${nLvNext} (금 ${NAVAL_TRAIN_COST})`;
     navalBtn.disabled = !!navalReason;
     navalBtn.setAttribute('data-sub', navalReason || `가능 · 수군 레벨 +1 (AP 1 · 금 ${NAVAL_TRAIN_COST} · 양성 ${navalTrainOf(state.player)}/${NAVAL_TRAIN_MAX}) · ${navalRangeTxt(state.player)}`);
+  }
+
+  // v9.8p: 🌿 게릴라 유격 버튼 — 불가 사유 부제 + 활성
+  const gBtn = document.getElementById('act-guerrilla');
+  if (gBtn) {
+    const gReason = guerrillaBlockReason(sel, state.player);
+    gBtn.disabled = !!gReason;
+    gBtn.setAttribute('data-sub', gReason || `가능 · AP 0 · 산성·항구 유격 (병력만 소모 · 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 ${GUERRILLA_TAX_TURNS}턴↓ · 봉인 ${GUERRILLA_SEAL_TURNS}턴)`);
   }
 
   const doneSet = new Set(state.completedProjects || []);
@@ -7484,7 +7492,7 @@ function render() {
   if (retreatBtn) {
     const retreatReason = retreatBlockReason(sel, state.player);
     retreatBtn.disabled = !!retreatReason;
-    retreatBtn.setAttribute('data-sub', retreatReason || `가능 · 인접 아군 성으로 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예·특수 ${Math.round(RETREAT_RETURN_ELITE * 100)}%`);
+    retreatBtn.setAttribute('data-sub', retreatReason || '병력 철수');
   }
 
   // v9.6: 장수 2슬롯 등용 — 주장이 비면 주장, 주장이 있고 부장이 비면 부장, 둘 다 차면 불가 · ⇄ 교대 버튼 (AP·금 0)
@@ -7517,8 +7525,9 @@ function render() {
     rosterGenBtn.disabled = !!state.gameOver;
   }
   const selDefCap = projDefCapFor(state.player, sel);   // v8.2: 대업 분기(방어 상한 +15%p) 반영
-  document.getElementById('act-fortify').disabled = !isMine || state.ap < 1 || state.gold < pFortCost || sel.defBonus >= selDefCap;
-  document.getElementById('act-fortify').textContent = sel.defBonus >= selDefCap ? `방어 보강 완료 (상한 ${selDefCap}%)` : `방어 보강 +${FORTIFY_GAIN}% (금 ${pFortCost})`;
+  const fortSealNow = fortifySealLeft(sel);   // v9.8p: 게릴라 봉인 — 게릴라를 맞은 성은 2턴간 방어 보강 불가
+  document.getElementById('act-fortify').disabled = !isMine || state.ap < 1 || state.gold < pFortCost || sel.defBonus >= selDefCap || fortSealNow > 0;
+  document.getElementById('act-fortify').textContent = fortSealNow > 0 ? `🌿 게릴라 봉인 (${fortSealNow}턴 보강 불가)` : (sel.defBonus >= selDefCap ? `방어 보강 완료 (상한 ${selDefCap}%)` : `방어 보강 +${FORTIFY_GAIN}% (금 ${pFortCost})`);
 
   const adjToMine = !isMine && getAdjacent(sel.id).some(e => {
     const nb = state.nodes.find(n => n.id === e.id);
@@ -7727,7 +7736,7 @@ const TK_ACTION_BTN_IDS = [
   'act-attack', 'act-end-turn',
   'act-recruit', 'act-elite', 'act-elite-sec', 'act-special', 'act-transfer', 'act-retreat',
   'act-unittype', 'act-form-shield', 'act-form-volley', 'act-form-charge',
-  'act-develop', 'act-fortify', 'act-general', 'act-swap-general', 'act-siege', 'act-siegegear', 'act-naval',
+  'act-develop', 'act-fortify', 'act-general', 'act-swap-general', 'act-siege', 'act-siegegear', 'act-naval', 'act-guerrilla',
   'act-dispatch-general',
   'act-extra-ap', 'act-warchest',
   'act-diplomacy', 'act-south-china', 'act-wa', 'act-tamna', 'act-split-coalition', 'act-vassal'
@@ -7868,6 +7877,122 @@ function setRaidCooldown(nodeOrId, st) {
   ensureRaidState(s);
   const id = typeof nodeOrId === 'string' ? nodeOrId : (nodeOrId && nodeOrId.id);
   if (id) s.raidCooldown[id] = s.turn + RAID_COOLDOWN_TURNS;
+}
+// ==== v9.8p (72차 패치): 게릴라 유격 — 산성·항구에서 발동하는 저비용 유격 ====
+//  · AP 소모 없음(GUERRILLA_AP_COST 0) · 병력만 소모 · 양쪽 모두 병력 손실(소모전)
+//  · 산성(san)·항구(hanggu) 거점에서만, 인접 적 거점 대상. 항구는 해로 상륙 유격 허용
+//  · 반복 방지는 소모 공격 면역(raidCooldown 3턴)과 같은 쿨다운을 공유한다
+//  · 효과: 적 성벽 보강(defBonus) 1단계(12%p) 하향 + 세수 -20% 2턴 + 게릴라 봉인(2턴 방어 보강 불가)
+const GUERRILLA_AP_COST = 0;
+const GUERRILLA_MIN_TROOPS = 20;        // 출발 거점 최소 병력 (내부 20 = 표시 100명)
+const GUERRILLA_SEND_RATIO = 0.20;      // 유격대 = 출발 거점 일반 병력의 20%
+const GUERRILLA_SEND_MAX = 30;          // 유격대 상한 (내부 30 = 표시 150명)
+const GUERRILLA_ATK_LOSS = 0.35;        // 유격대 손실률 35% (나머지는 귀환)
+const GUERRILLA_DEF_LOSS = 0.45;        // 적 수비 손실 = 유격대 × 45%
+const GUERRILLA_MIN_KEEP = 10;          // 출발 거점 최소 잔류 (내부 10)
+const GUERRILLA_DEF_DOWN = 12;          // 적 성벽 보강(defBonus) 1단계(12%p) 하향
+const GUERRILLA_TAX_TURNS = 2;          // 적 세수 감소 2턴
+const GUERRILLA_TAX_MULT = 0.80;        // 세수 -20%
+const GUERRILLA_SEAL_TURNS = 2;         // 게릴라 봉인 — 2턴간 방어 보강(act-fortify) 불가
+const GUERRILLA_AI_BY_DIFF = { normal: 0.20, hard: 0.35, very_hard: 0.50 };   // AI 세력당 턴당 게릴라 시도 확률
+// AI 게릴라 시도 판정 — Math.random 난수열을 소비하지 않는 상태 해시(턴·세력·국고) → 다른 AI 난수 흐름 보존
+function aiGuerrillaRoll(ai) {
+  const t = Number(state.turn) || 0;
+  const code = String(ai || 'x');
+  let h = Math.imul(t + 1, 2654435761) >>> 0;
+  for (let i = 0; i < code.length; i++) h = Math.imul(h ^ code.charCodeAt(i), 2246822519) >>> 0;
+  h = Math.imul(h ^ ((Number(state.gold) || 0) + 7), 3266489917) >>> 0;
+  h = (h ^ (h >>> 15)) >>> 0;
+  return (h % 1000) / 1000;
+}
+function guerrillaKindOk(node) { if (!node) return false; const k = castleKindOf(node); return k === 'san' || k === 'hanggu'; }
+function guerrillaSeaAllowed(from) { return !!from && castleKindOf(from) === 'hanggu'; }   // 해안성(항구)은 해로 상륙 유격 허용
+function guerrillaTargetsFrom(fromId, fid) {
+  const f = fid || (state && state.player);
+  const from = state.nodes.find(n => n.id === fromId);
+  if (!from) return [];
+  const seaOk = guerrillaSeaAllowed(from);
+  const out = [];
+  for (const e of getAdjacent(fromId)) {
+    if (e.sea && !seaOk) continue;
+    const nb = state.nodes.find(n => n.id === e.id);
+    if (!nb || nb.owner === f || nb.owner === 'neutral') continue;
+    if (f === state.player && pactWith(nb.owner)) continue;
+    out.push({ node: nb, sea: !!e.sea });
+  }
+  return out;
+}
+function guerrillaBlockReason(from, fid) {
+  const f = fid || (state && state.player);
+  if (!state || !from) return '거점 없음';
+  if (from.owner !== f) return '아군 거점에서만';
+  if (!guerrillaKindOk(from)) return '산성·항구에서만 가능';
+  if ((Number(from.troops) || 0) + eliteTotalOf(from) < GUERRILLA_MIN_TROOPS) return `병력 부족 (${fmtTroops(GUERRILLA_MIN_TROOPS)}명 이상)`;
+  const tg = guerrillaTargetsFrom(from.id, f);
+  if (!tg.length) return '인접 적 거점 없음';
+  if (!tg.some(c => raidCooldownLeft(c.node) <= 0)) return '적 거점 모두 면역 중';
+  return '';
+}
+function guerrillaTaxLeft(node) { const until = Number(node && node.guerrillaTaxUntil) || 0; return (state && until > state.turn) ? until - state.turn : 0; }
+function fortifySealLeft(node) { const until = Number(node && node.fortifySealUntil) || 0; return (state && until > state.turn) ? until - state.turn : 0; }
+function guerrillaPreview(from, target) {
+  const keep = Math.min(GUERRILLA_MIN_KEEP, Math.floor(Number(from.troops) || 0));
+  let squad = Math.min(GUERRILLA_SEND_MAX, Math.floor((Number(from.troops) || 0) * GUERRILLA_SEND_RATIO));
+  if ((Number(from.troops) || 0) - squad < keep) squad = Math.max(0, (Number(from.troops) || 0) - keep);
+  const atkLoss = Math.max(1, Math.round(squad * GUERRILLA_ATK_LOSS));
+  const defLoss = Math.min(Math.max(0, (Number(target.troops) || 0) - 10), Math.max(1, Math.round(squad * GUERRILLA_DEF_LOSS)));
+  const defBefore = Number(target.defBonus) || 0;
+  const defAfter = Math.max(0, defBefore - GUERRILLA_DEF_DOWN);
+  return { squad, atkLoss, defLoss, defBefore, defAfter, defDown: defBefore - defAfter };
+}
+function performGuerrilla(from, target, sea, byAI) {
+  if (!state || !from || !target) return false;
+  if (!guerrillaKindOk(from)) return false;
+  if (target.owner === from.owner) return false;
+  if (raidCooldownLeft(target) > 0) return false;
+  const pv = guerrillaPreview(from, target);
+  if (pv.squad < 5) return false;
+  const fid = from.owner;
+  from.troops = Math.max(Math.min(GUERRILLA_MIN_KEEP, from.troops), from.troops - pv.atkLoss);
+  target.troops = Math.max(10, target.troops - pv.defLoss);
+  target.defBonus = pv.defAfter;
+  target.guerrillaTaxUntil = Math.max(Number(target.guerrillaTaxUntil) || 0, state.turn + GUERRILLA_TAX_TURNS);
+  target.fortifySealUntil = Math.max(Number(target.fortifySealUntil) || 0, state.turn + GUERRILLA_SEAL_TURNS);
+  setRaidCooldown(target.id);
+  const fName = getFactionDisplay(fid);
+  const taxPct = Math.round((1 - GUERRILLA_TAX_MULT) * 100);
+  addLog(`[🌿 게릴라 유격] ${fName} ${from.name}→${target.name}${sea ? ' (해로 상륙)' : ''} — 유격대 ${fmtTroops(pv.squad)} · 아군 -${fmtTroops(pv.atkLoss)} · 적 -${fmtTroops(pv.defLoss)} · 성벽 ${pv.defBefore}%→${pv.defAfter}% · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 봉인 ${GUERRILLA_SEAL_TURNS}턴 · 면역 ${RAID_COOLDOWN_TURNS}턴`, target.owner === state.player ? 'bad' : 'good');
+  if (target.owner === state.player) {
+    state.lastTurnAlerts.push(`${target.name}(게릴라 피격 · ${fName})`);
+    addLog(`[🌿 게릴라 피격] ${fName}이 ${josa(target.name, '을/를')} 유격했습니다 — 수비 병력 -${fmtTroops(pv.defLoss)} · 성벽 -${pv.defDown}%p · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가`, 'bad');
+  }
+  tkFxEnqueue({ kind: 'raid', fromId: from.id, toId: target.id, color: FACTIONS[fid].color, sea: !!sea, dmg: pv.defLoss, captured: false, troopText: fmtTroops(pv.squad), compact: !!byAI });
+  return true;
+}
+// 플레이어용 게릴라 유격 대상 선택 모달
+function openGuerrillaModal() {
+  if (!state) return;
+  const from = state.nodes.find(n => n.id === state.selectedNodeId);
+  if (!from) return;
+  const reason = guerrillaBlockReason(from, state.player);
+  if (reason) { addLog(`[🌿 게릴라 유격 불가] ${from.name} — ${reason}`, 'bad'); render(); return; }
+  const targets = guerrillaTargetsFrom(from.id, state.player);
+  const taxPct = Math.round((1 - GUERRILLA_TAX_MULT) * 100);
+  showPoliticalEvent(`🌿 ${from.name} 게릴라 유격 — 대상 선택 (AP 0)`,
+    `병력만 소모하는 소모전 — 아군·적 모두 병력 손실 · 적 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 봉인 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역.`,
+    [...targets.map(({ node: t, sea }) => {
+      const pv = guerrillaPreview(from, t);
+      const cd = raidCooldownLeft(t);
+      return {
+        label: `🌿 ${t.name} 유격${sea ? ' (해로 상륙)' : ''} · 아군 -${fmtTroops(pv.atkLoss)} / 적 -${fmtTroops(pv.defLoss)}${cd > 0 ? ` · 면역 ${cd}턴` : ''}`,
+        desc: cd > 0 ? `🩸 소모 공격·게릴라 면역 중 (남은 ${cd}턴) — 이 거점은 고를 수 없습니다.`
+          : `유격대 ${fmtTroops(pv.squad)} · 아군 손실 ${fmtTroops(pv.atkLoss)} · 적 손실 ${fmtTroops(pv.defLoss)} · 성벽 ${pv.defBefore}% → ${pv.defAfter}% · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가`,
+        disabled: cd > 0,
+        apply: () => { performGuerrilla(from, t, sea, false); }
+      };
+    }),
+    { label: '❌ 유격 취소', desc: '유격하지 않고 돌아갑니다.', apply: () => {} }
+    ], { modal: true });
 }
 // ==== 41차 패치 (v9.6.9): 거점 철수(전략적 후퇴) — 플레이어·AI 완전 동일 규칙 ====
 //  · 이동: 남은 병력 일부만 인접 아군 성으로 — 일반 75% · 정예 65% · 특수 65% (25~35% 이탈 손실 — 공짜 수송 악용 방지 · v9.8e 2차 보정: 70/60/60 → 75/65/65)
@@ -8471,11 +8596,11 @@ function chooseAttackTarget(from) {
       const naje = getNajeDefense(target, state.player);
       const capProt = captureProtectBonus(target);
       const gearFx = siegeGearEffect(from, target);   // v8.2: 공성 병기 충차·투석기
-      const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정
+      const effDefBonus = Math.max(0, (target.defBonus || 0) + castleFortBonusPct(target) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정 · v9.8p: 산성 특성 보정 포함
       const effTroops = Math.max(0, target.troops - gearFx.troopCut);
       const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
       const navalDefPct = navalDefensePct(target.owner, isLR);   // v9.8h: 장거리 해로 상륙 방어 +N% (수비측 수군 레벨 × 3)
-      const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+      const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
       const verdict = estAtk > estDef * 1.12 ? '🟢 우세' : (estAtk > estDef * 0.9 ? '🟡 팽팽' : '🔴 불리');
       const verdictOdds = `${verdict} (×${attackOddsRatio(estAtk, estDef).toFixed(2)})`;   // v9.6.7 (39차 패치): 승산 등급 옆 예상 공/방 배율
       const navalCost = getNavalCost(from, sea);
@@ -8594,12 +8719,12 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult, sea2, via
   const naje = getNajeDefense(target, state.player);
   const capProt = captureProtectBonus(target);
   const gearFx = siegeGearEffect(from, target);   // v8.2: 공성 병기 충차·투석기
-  const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정
+  const effDefBonus = Math.max(0, (target.defBonus || 0) + castleFortBonusPct(target) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정 · v9.8p: 산성 특성 보정 포함
   const effTroops = Math.max(0, target.troops - gearFx.troopCut);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
   const seaMult = sea ? navalAttackMult(state.player, true, isLR) : 1;    // v9.8h: 해로 상륙 상쇄 배율 포함 수군 보정
   const navalDefPct = navalDefensePct(target.owner, isLR);               // v9.8h: 장거리 해로 상륙 방어 +N% (수비측 수군 레벨 × 3)
-  const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+  const estDef = Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
   const calcEstAtkFor = (plan) => Math.round((plan.sendNormal + eliteAtkPower(plan.sendEliteMain, plan.sendEliteSec, state.player, sea, from.formation) + plan.sendSpec * 1.8 * specAtkMult) * pf.attackBonus * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
 
   // v9.8h: 정식 수도 장거리 해로 기습 가드 — 예상 승산 ×1.20 이상일 때만
@@ -8696,6 +8821,71 @@ const CAPITAL_CAPTURE_REWARD_COOLDOWN = 10;    // 같은 수도 보상은 10턴�
 // ==== v9.8c (58차 패치): 수도 수비 위험 경고 — 수도 병력이 거의 비고 인접 적 위협이 크면 미리 알린다 ====
 const CAPITAL_RISK_TROOP_MAX = 60;            // 내부 수치 (표시 ×5 = 300명) — 수도 수비 병력(일반+정예+특수)이 이 이하로 떨어지고
 const CAPITAL_RISK_THREAT_MIN = 80;           // 인접 적(화친 제외) 거점 병력(내부 수치 · 표시 ×5 = 400명)이 이 이상이면 '수비 위험'
+// ==== v9.8p (72차 패치): 대규모 부흥운동 개편 ====
+//  ① 수도 상실 + 시작 영토 80% 이상 상실 시 옛 '규모가 큰 핵심 거점'(원래 그 나라 땅 중 가장 큰 거점) 중심으로 부흥운동/반란 발동
+//  ② 그 거점 주둔 병력이 600명 이하(내부 120)면 선택지 없이 즉시 반란군 함락
+//  ③ 반란군 점령 거점(rebelHold)은 턴마다 병력 자동 증원 + 방어 보너스(+12%p) — 증원 상한·거점 수 제한
+//  · 기존 revivalTurns(점령한 적 수도 부흥운동)·5c 내전·6c 국내성/패수 반란군 시작(v9.8o) 과 별개 — 반란군 시작 거점에는 rebelHold 없음
+const LARGE_REVIVAL_LOST_RATIO = 0.8;      // 시작 영토 80% 이상 상실 (보유 ≤ 20%)
+const LARGE_REVIVAL_GARRISON_MAX = 120;    // 내부 120 = 표시 600명 — 이 이하면 선택지 없이 즉시 반란군 함락
+const LARGE_REVIVAL_TURNS = 10;            // 부흥운동 지속 턴 (기존 revivalTurns와 같은 필드 · 같은 남은 턴수 표시 규칙)
+const REBEL_HOLD_DEF_PCT = 12;             // 반란군 점령 거점 방어 보너스 +12%p
+const REBEL_HOLD_REINFORCE = 5;            // 턴마다 병력 자동 증원 (내부 5 = 표시 25명)
+const REBEL_HOLD_REINFORCE_CAP = 150;      // 증원 상한 (내부 병력)
+const REBEL_HOLD_MAX_NODES = 2;            // 자동 증원 대상 거점 수 제한
+const LARGE_REVIVAL_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'yusong'];
+function rebelHoldDefBonusPct(node) { return (node && node.owner === 'rebel' && node.rebelHold) ? REBEL_HOLD_DEF_PCT : 0; }
+function castleFortBonusPct(node) { return castleKindDefBonusPct(node) + rebelHoldDefBonusPct(node); }
+function largeRevivalStartCount(fid) {
+  const scen = SCENARIOS.find(s => s.id === (state && state.scenarioId));
+  if (!scen || !scen.owners) return 0;
+  return Object.keys(scen.owners).filter(id => scen.owners[id] === fid).length;
+}
+function largeRevivalCenterFor(fid) {
+  const scen = SCENARIOS.find(s => s.id === (state && state.scenarioId));
+  if (!scen || !scen.owners) return null;
+  const lost = state.nodes.filter(n => scen.owners[n.id] === fid && n.owner !== fid && n.owner !== 'rebel' && n.owner !== 'neutral');   // 무주지(중립)는 반란 주체가 없다
+  if (!lost.length) return null;
+  lost.sort((a, b) => ((b.baseTroops || 0) + (b.baseIncome || 0) * 2 + (b.def || 0)) - ((a.baseTroops || 0) + (a.baseIncome || 0) * 2 + (a.def || 0)));
+  return lost[0];   // 옛 규모가 큰 핵심 거점
+}
+function checkLargeRevivals() {
+  if (!state || !Array.isArray(state.nodes)) return;
+  if (!state.largeRevivalDone || typeof state.largeRevivalDone !== 'object') state.largeRevivalDone = {};
+  LARGE_REVIVAL_FACTIONS.forEach(fid => {
+    if (fid === state.player) return;
+    if (state.largeRevivalDone[fid]) return;
+    const startCnt = largeRevivalStartCount(fid);
+    if (startCnt < 3) return;
+    const capId = getFormalCapitalId(state.scenarioId, fid);
+    const capNode = capId ? state.nodes.find(n => n.id === capId) : null;
+    if (!capNode || capNode.owner === fid) return;   // 수도 상실 아님
+    const owned = state.nodes.filter(n => n.owner === fid).length;
+    if (owned > Math.floor(startCnt * (1 - LARGE_REVIVAL_LOST_RATIO) + 1e-9)) return;   // 80% 이상 상실 아님
+    const center = largeRevivalCenterFor(fid);
+    if (!center) return;
+    state.largeRevivalDone[fid] = state.turn;
+    const fName = getFactionDisplay(fid);
+    const garrison = center.troops + eliteTotalOf(center) + (center.special || 0);
+    if (garrison <= LARGE_REVIVAL_GARRISON_MAX) {
+      const prevOwner = center.owner;
+      const prevOwnerName = getFactionDisplay(prevOwner);
+      center.owner = 'rebel';
+      center.troops = 75; center.eliteMain = 10; center.eliteSec = 0; center.special = 0;
+      center.abandoned = false; delete center.abandonedTurn;
+      clearGeneralsOnNodeFall(center);
+      center.rebelHold = true;
+      syncCapitalOnCapture(center, prevOwner, 'rebel');
+      state.maxAp = calcMaxAp();
+      addLog(`[🔥 대규모 부흥운동] ${fName} — 수도 상실·시작 영토 80% 상실! 옛 핵심 거점 ${center.name}(${prevOwnerName} 점령 · 주둔 ${fmtTroops(garrison)}명 ≤ ${fmtTroops(LARGE_REVIVAL_GARRISON_MAX)}명)이 선택지 없이 즉시 반란군에 함락되었습니다!`, prevOwner === state.player ? 'bad' : 'hangang');
+      if (prevOwner === state.player) state.lastTurnAlerts.push(`${center.name}(대규모 부흥운동 · 반란군 함락)`);
+    } else {
+      center.revivalTurns = Math.max(Number(center.revivalTurns) || 0, LARGE_REVIVAL_TURNS);
+      center.revivalFaction = fid;
+      addLog(`[🔥 대규모 부흥운동] ${fName} — 수도 상실·시작 영토 80% 상실! 옛 핵심 거점 ${center.name}에서 ${LARGE_REVIVAL_TURNS}턴 부흥운동이 발발했습니다! (주둔 ${fmtTroops(garrison)}명 · 방어 중)`, center.owner === state.player ? 'bad' : 'hangang');
+    }
+  });
+}
 
 function getFormalCapitalId(scenarioId, factionId) {
   const sc = FORMAL_CAPITALS[scenarioId];
@@ -9345,7 +9535,11 @@ function nodeEffectiveIncome(node) {
   if ((node.nomadResistTurns || 0) > 0) return 0;
   const base = Number(node.income) || 0;
   const pct = generalTraitIncomePct(node);
-  return pct > 0 ? Math.round(base * (1 + pct / 100)) : base;
+  let v = pct > 0 ? Math.round(base * (1 + pct / 100)) : base;
+  // v9.8p: 평야성 특성 — 세수 +10% · 게릴라 유격 피해(세수 감소 턴) 반영
+  if (node.id && typeof castleKindOf === 'function' && castleKindOf(node) === 'ilban') v = Math.round(v * CASTLE_TRAIT_ILBAN_INCOME_MULT);
+  if (typeof guerrillaTaxLeft === 'function' && guerrillaTaxLeft(node) > 0) v = Math.round(v * GUERRILLA_TAX_MULT);
+  return v;
 }
 // 장수 카드·거점 카드용 "적용 수치" 한 줄 — 특성의 실제 배율·수치를 한눈에
 function generalTraitActiveSummary(node) {
@@ -9706,7 +9900,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const atkFormMult = formationAtkMult(from), defFormMult = formationDefMult(target);
   // v8.2 공성 병기 (충차·투석기): 성곽 방어 보너스 상쇄 · 투석기 수비 병력 타격
   const gearFx = siegeGearEffect(from, target);
-  const effDefBonus = Math.max(0, (target.defBonus || 0) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정
+  const effDefBonus = Math.max(0, (target.defBonus || 0) + castleFortBonusPct(target) - gearFx.defCut - generalTraitSiegeCut(from) - specialSiegeCutFor(from));   // v9.8g: 특수병 공성 보정 · v9.8p: 산성 특성 보정 포함
   if (gearFx.troopCut > 0) {
     const beforeGear = target.troops;
     target.troops = Math.max(20, target.troops - gearFx.troopCut);
@@ -9727,7 +9921,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   }
   const capProt = captureProtectBonus(target);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-  let defPower = (target.troops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + navalDefPct / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
+  let defPower = (target.troops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
   const roll = 0.9 + Math.random() * 0.2;
   const counterTxt = (counterMult > 1.02 ? ` · 상성우위(×${counterMult.toFixed(2)})` : (counterMult < 0.98 ? ` · 상성불리(×${counterMult.toFixed(2)})` : ` · 상성×${counterMult.toFixed(2)}`)) + (trStk > 0 ? ` · 🔥훈련${trStk}스택` : '');
   const seaTxt = sea ? ` · 수군×${navalAtkMult.toFixed(2)}(Lv.${factionNavalLevel(state.player)}·유지비 금 ${navalCost}${isLR ? '·장거리' : ''})` : '';
@@ -9780,6 +9974,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     // v9.6.9 (41차 패치): 철수로 버려진 무주지(abandoned)를 점령하면 점령 보상·점령 직후 보호를 주지 않는다 (빈 성 약탈 방지)
     const wasAbandoned = !!target.abandoned;
     target.owner = state.player;
+    target.rebelHold = false;   // v9.8p: 반란군 거점 회수 시 반란군 방어·증원 해제
     target.abandoned = false; delete target.abandonedTurn;
     if (!wasAbandoned) markCaptured(target);   // 4차 패치: 점령 직후 1턴 방어 +20% (v9.6.9: 무주지 점령은 보호 없음)
     addPolicyStat(state.player, 'wins'); if (!wasAbandoned) addPolicyStat(state.player, 'captures');   // 10차 패치: 전투 승리·점령 카운터 (v9.6.9: 무주지 점령은 captures 제외)
@@ -10146,6 +10341,17 @@ function endTurn() {
   // v9.6.8: 만료된 소모 공격 면역 정리 (raidCooldownLeft 로도 판정하지만 세이브를 깔끔하게 유지)
   ensureRaidState(state);
   Object.keys(state.raidCooldown).forEach(nid => { if (!(Number(state.raidCooldown[nid]) > state.turn)) delete state.raidCooldown[nid]; });
+  // v9.8p: 대규모 부흥운동 반란군 거점 — 턴마다 병력 자동 증원 (증원 상한 REBEL_HOLD_REINFORCE_CAP · 거점 수 제한 REBEL_HOLD_MAX_NODES)
+  {
+    let holdCnt = 0;
+    state.nodes.forEach(n => {
+      if (n.owner !== 'rebel' || !n.rebelHold) return;
+      if (holdCnt >= REBEL_HOLD_MAX_NODES) return;
+      holdCnt += 1;
+      const cur = Number(n.troops) || 0;
+      if (cur < REBEL_HOLD_REINFORCE_CAP) n.troops = Math.min(REBEL_HOLD_REINFORCE_CAP, cur + REBEL_HOLD_REINFORCE);
+    });
+  }
   // v9.6.9: 만료된 거점 철수 쿨타임 정리 + 예비 장수(철수 시 슬롯 부족으로 보존) 자동 배치
   ensureRetreatState(state);
   Object.keys(state.retreatCooldown).forEach(fid => { if (!(Number(state.retreatCooldown[fid]) > state.turn)) delete state.retreatCooldown[fid]; });
@@ -10191,8 +10397,6 @@ function endTurn() {
   // v8.4 건설 대업: 불교 공인·사찰 건립 +45 · 첨성대·국학 건립 +35 (매 턴 국고)
   if (hasProj('buddhism')) projGold += 45;
   if (hasProj('cheomseongdae')) projGold += 35;
-  if (hasProj('taehak')) projGold += TAEHAK_TAX_BONUS;   // v9.6.10: 태학 설립 — 매 턴 세수 +15 (고정 · 수도 상실·세제 배율 밖)
-  if (hasProj('taehak') && taehakLectureActive()) projGold += TAEHAK_LECTURE_TAX_BONUS;   // v9.8e: 태학 강학 — 학풍 진흥 중 매 턴 세수 +15 추가 (기본 +15 → +30)
   // v9.8b (57차): 6세기 전용 대업 — 매 턴 국고
   if (hasProj('gog6c_hangang_retake') && playerHasHg) projGold += 25;   // 고구려: 한강 유역 탈환 — 한강 보유 시 +25
   if (hasProj('baek6c_hangang_restore') && playerHasHg) projGold += 25;   // 백제: 한강 수복 — 한강 보유 시 +25
@@ -10453,10 +10657,8 @@ function endTurn() {
   }
 
   // Player base garrison auto-reinforcement + training stacks + institutional elite promotion
-  // v9.6.10 (43차): 태학 설립 기관 승격은 '수도 + 최전선 거점 1곳' 2곳 한정 (공격 +8% 제거) · 화랑도 정비(신라)는 기존처럼 전 거점 기관 승격
+  // v9.8p: 태학 설립의 승격 효과 제거 — 기관 승격은 화랑도 정비(신라) 전 거점만
   const hasInst = hasProj('hwarang');   // v8.4: 화랑도 정비 — 신라 전 거점 기관 승격
-  const taehakPromoIds = hasProj('taehak') ? taehakPromotionTargetIds() : [];
-  const taehakPromoted = [];
   const autoReinfP = 5 + polAutoReinforce(state.player);   // 10차 패치: eco_2 A 둔전 진흥 +1
   myNodes.forEach(n => {
     const room = cityPopRoom(n);
@@ -10470,20 +10672,12 @@ function endTurn() {
       n.troops = Math.max(15, n.troops - 12);
       addLog(`[유목민 매복] ${n.name} 잔여 저항 ${n.nomadResistTurns}턴 (병력 -${fmtTroops(12)} · 세수 0)`, 'bad');
     }
-    const instHere = hasInst || taehakPromoIds.indexOf(n.id) >= 0;   // v9.6.10: 태학은 선정된 2곳만 기관 승격
+    const instHere = hasInst;   // v9.8p: 기관 승격은 화랑도 정비(신라)만
     if ((n.general || n.deputy || instHere) && n.troops > 25 && eliteTotalOf(n) < Math.floor(n.troops * 0.65)) {   // v9.6: 부장만 남은 성도 장수 주둔으로 훈련 승격
       n.troops -= 3;
       addEliteMain(n, 3);
-      if (!hasInst && taehakPromoIds.indexOf(n.id) >= 0) taehakPromoted.push(n.name);
     }
   });
-  if (taehakPromoted.length) addLog(`[🏛️ 태학] 인재 양성 — ${taehakPromoted.join(' · ')} 정예 승격 (+${fmtTroops(3)}명씩)`, 'good');
-  // v9.8e (60차): 태학 강학 지속·쿨다운 감소 — 이번 턴 정산(세수 +15 추가)·정예 승격(2→4곳)에 반영된 뒤 감소
-  if ((state.taehakLectureCd || 0) > 0) state.taehakLectureCd = Math.max(0, state.taehakLectureCd - 1);
-  if ((state.taehakLectureTurns || 0) > 0) {
-    state.taehakLectureTurns = Math.max(0, state.taehakLectureTurns - 1);
-    if (state.taehakLectureTurns === 0) addLog(`[🏛️ 태학 강학 종료] 학풍 진흥 기간 종료 — 다음 강학까지 ${state.taehakLectureCd || 0}턴`, '');
-  }
 
   if (state.warchestCooldown > 0) state.warchestCooldown -= 1;
   if (state.famineCooldown > 0) state.famineCooldown -= 1;
@@ -10851,15 +11045,15 @@ function endTurn() {
       return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5%
     };
     const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2);
-    const aiDefEst = (n, strong, sea2) => {
+    const aiDefEst = (n, strong, sea2, seaEdge) => {
       const najeF = getNajeDefense(n, ai);
-      const navalDefAdd = navalDefensePct(n.owner, !!sea2);   // v9.8h: 장거리 해로 상륙 방어 (수비측 수군 레벨 × 3 · 상한 15)
+      const navalDefAdd = navalDefensePct(n.owner, !!sea2) + castleKindSeaDefPct(n, !!seaEdge);   // v9.8h: 장거리 해로 상륙 방어 (수비측 수군 레벨 × 3 · 상한 15) · v9.8p: 항구 해상 방어
       const gfx = strong ? siegeGearEffect(strong, n) : { defCut: 0, troopCut: 0 };
-      const effDefB = Math.max(0, (n.defBonus || 0) - gfx.defCut);
+      const effDefB = Math.max(0, (n.defBonus || 0) + castleFortBonusPct(n) - gfx.defCut);   // v9.8p: 산성 특성 보정 포함
       const effT = Math.max(0, n.troops - gfx.troopCut);
       const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-      const eliteDefEst = eliteMainOf(n) * uniqueDefEliteMult(n.owner) * AI_DEF_ELITE_SCALE + eliteSecOf(n) * ELITE_SEC_DEF_BASE * AI_DEF_ELITE_SCALE;   // v9.8n: 주력·보조 분리 반영
+      const eliteDefEst = eliteMainOf(n) * (uniqueDefEliteMult(n.owner) + taehakEliteMultBonus(n.owner)) * AI_DEF_ELITE_SCALE + eliteSecOf(n) * ELITE_SEC_DEF_BASE * AI_DEF_ELITE_SCALE;   // v9.8n: 주력·보조 분리 반영 · v9.8p: 태학 +0.2
       return (effT + (najeF ? najeF.reinforce : 0) + eliteDefEst + (n.special || 0) * nodeSpecialDefMult(n)) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * (1 + navalDefAdd / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
     };
     // v8.14 (24차 패치): 합동 소모전(선빵)·전선 재배치 판단 도우미
@@ -10868,7 +11062,7 @@ function endTurn() {
       const tg = state.nodes.find(x => x.id === e.id);
       if (!tg || tg.owner === ai) return false;
       if (tg.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return false;
-      return aiAtkEst(n, tg, !!e.sea) >= aiDefEst(tg, n) * aiOddsFor(!!e.sea, tg);
+      return aiAtkEst(n, tg, !!e.sea) >= aiDefEst(tg, n, false, !!e.sea) * aiOddsFor(!!e.sea, tg);
     });
     //   aiDefAfterFirstWave — 1타가 패배했을 때의 예상 잔여 방어력 (실제 패배 손실 공식과 동일하게 계산)
     const aiDefAfterFirstWave = (target, first, partner, atkP) => {
@@ -10982,6 +11176,7 @@ function endTurn() {
         const prevOwnerT = t.owner;   // v8.15: 수도 상실·수복·함락 보상 판정용
         const wasAbandonedT = !!t.abandoned;   // v9.6.9: 철수로 버려진 무주지 — 점령 보호·점령 카운터 없음
         t.owner = ai;
+        t.rebelHold = false;   // v9.8p: 반란군 거점 회수 시 반란군 방어·증원 해제
         t.abandoned = false; delete t.abandonedTurn;
         t.troops = Math.max(20, Math.round(sendN * 0.72));
         t.eliteMain = Math.round(sendEM * 0.75); t.eliteSec = Math.round(sendES * 0.75);   // v9.8n: 주력·보조 각각 75% 진입
@@ -11374,6 +11569,24 @@ function endTurn() {
     // v8.9: 후방 집결(일반 균등 수송 + 전선 초과분 재배치) — v9.6.11부터 수도·요충지 긴급 집결 다음에 실행
     runAiLogistics();
 
+    // v9.8p: AI 게릴라 유격 — 산성·항구에서 인접 적 거점으로 (플레이어와 같은 규칙 · AP 0 · 턴당 세력 1회)
+    {
+      const gChance = (GUERRILLA_AI_BY_DIFF[diff.id] != null) ? GUERRILLA_AI_BY_DIFF[diff.id] : 0.2;
+      if (state.turn >= 4 && aiGuerrillaRoll(ai) < gChance) {   // 초반 3턴은 유예 — 게임이 자리 잡은 뒤부터
+        const gSources = aiNodes.filter(n => guerrillaKindOk(n) && (n.troops + eliteTotalOf(n)) >= GUERRILLA_MIN_TROOPS)
+          .sort((a, b) => (b.troops + eliteTotalOf(b)) - (a.troops + eliteTotalOf(a)));
+        let gDone = false;
+        for (const gs of gSources) {
+          if (gDone) break;
+          const gTgs = guerrillaTargetsFrom(gs.id, ai).filter(c => raidCooldownLeft(c.node) <= 0 && !(c.node.owner === state.player && (state.truceFactions && state.truceFactions[ai] > 0)) && !(c.node.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo'));   // 5c 내전 중 국내성은 AI 유격 제외(공격 필터와 동일)
+          if (!gTgs.length) continue;
+          gTgs.sort((a, b) => ((b.node.owner === state.player) - (a.node.owner === state.player)) || ((b.node.defBonus || 0) - (a.node.defBonus || 0)) || (a.node.troops - b.node.troops));
+          const gp = gTgs[0];
+          if (performGuerrilla(gs, gp.node, gp.sea, true)) gDone = true;
+        }
+      }
+    }
+
     while (aiAp > 0) {
       let acted = false;
 
@@ -11434,7 +11647,7 @@ function endTurn() {
             if (n.id === exclId || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + eliteTotalOf(n) < 65) return;
             const edge = getAdjacent(n.id).find(e => e.id === ft.id);
             if (!edge) return;
-            const ratio = aiAtkEst(n, ft, !!edge.sea) / Math.max(1, aiDefEst(ft, n));
+            const ratio = aiAtkEst(n, ft, !!edge.sea) / Math.max(1, aiDefEst(ft, n, false, !!edge.sea));
             if (ratio >= AI_FOCUS_FOLLOWUP_RATIO && (!bestH || ratio > bestH.ratio)) bestH = { n, seaE: !!edge.sea, ratio };
           });
           if (!bestH) { aiFocusTarget = null; }
@@ -11481,15 +11694,15 @@ function endTurn() {
             const cands = aiFronts.filter(m => {
               if (aiAttacked.has(m.id) || aiHop1Blocked.has(m.id) || m.troops + eliteTotalOf(m) < 65) return false;
               const me = getAdjacent(m.id).find(x => x.id === tg.id);
-              return !!me && aiAtkEst(m, tg, !!me.sea) < aiDefEst(tg, m) * aiOddsFor(!!me.sea, tg);
+              return !!me && aiAtkEst(m, tg, !!me.sea) < aiDefEst(tg, m, false, !!me.sea) * aiOddsFor(!!me.sea, tg);
             });
             if (cands.length < 2) return;
             const seaOf = (n) => { const ee = getAdjacent(n.id).find(x => x.id === tg.id); return ee ? !!ee.sea : false; };
-            cands.sort((a, b) => (aiAtkEst(a, tg, seaOf(a)) / Math.max(1, aiDefEst(tg, a))) - (aiAtkEst(b, tg, seaOf(b)) / Math.max(1, aiDefEst(tg, b))));
+            cands.sort((a, b) => (aiAtkEst(a, tg, seaOf(a)) / Math.max(1, aiDefEst(tg, a, false, seaOf(a)))) - (aiAtkEst(b, tg, seaOf(b)) / Math.max(1, aiDefEst(tg, b, false, seaOf(b)))));
             for (const first of cands) {
               const fSea = seaOf(first);
               const atk1 = aiAtkEst(first, tg, fSea);
-              const def1 = aiDefEst(tg, first);
+              const def1 = aiDefEst(tg, first, false, seaOf(first));
               const minFirst = isCityOverCap(first) ? AI_JOINT_OVERCAP_MIN_RATIO : AI_JOINT_MIN_FIRST_RATIO;
               if (atk1 < def1 * minFirst) continue;
               let jointHit = null;
@@ -11518,7 +11731,7 @@ function endTurn() {
               if (aiExpeditionBlocked && aiIsExpeditionAttack(strong, n, x.sea, false)) { aiExpBlockedSet.add(n.id); return false; }   // v9.6.13: 원정군 방어 전환 — 원정 출진 억제
               if (n.id === 'gungnae' && state.scenarioId === '5c' && state.civilWarStatus === 'active' && state.player === 'goguryeo') return false;
               if ((aiStrikesByTarget[n.id] || 0) >= aiStrikeCap) return false;   // v8.14: 성 기준 연타 상한
-              const ratio = aiAtkEst(strong, n, x.sea) / Math.max(1, aiDefEst(n, strong));
+              const ratio = aiAtkEst(strong, n, x.sea) / Math.max(1, aiDefEst(n, strong, false, x.sea));
               if (aiCapLost && n.id === aiCapId) return ratio >= AI_CAPITAL_RECAPTURE_RATIO;   // v8.15: 잃은 수도 수복은 점령 직후 보호(+20%)를 포함한 예상 승산 ≥ 1.02일 때만 (미달이면 집결 후 재시도)
               if (captureProtectBonus(n) > 0) return (aiStrikesByTarget[n.id] || 0) === 0 && ratio >= AI_PROTECTED_SINGLE_RATIO;   // v8.14: 점령 직후 보호 중인 성은 연속 공격 금지 — 확실한 승산(1.02)일 때 턴당 1회만
               if (ratio >= aiOddsFor(x.sea, n)) return true;   // v9.8a: 성향별 승산 임계값
@@ -11596,7 +11809,7 @@ function endTurn() {
               if (n.id === strong.id || aiAttacked.has(n.id) || aiHop1Blocked.has(n.id) || n.troops + eliteTotalOf(n) < 65) return false;
               const e = getAdjacent(n.id).find(x => x.id === t.id);
               if (!e) return false;
-              return aiAtkEst(n, t, !!e.sea) >= aiDefEst(t, n) * AI_FOCUS_FOLLOWUP_RATIO;
+              return aiAtkEst(n, t, !!e.sea) >= aiDefEst(t, n, false, !!e.sea) * AI_FOCUS_FOLLOWUP_RATIO;
             });
             if (canFollow) aiFocusTarget = { id: t.id, count: 1, attackerId: strong.id, joint: isJointFirst };
           }
@@ -11654,7 +11867,7 @@ function endTurn() {
               if (aiPactAllyM && tg.owner === aiPactAllyM) continue;                      // AI끼리의 불가침 밀약
               if ((aiStrikesByTarget[tg.id] || 0) >= aiStrikeCap) continue;               // 성 기준 연타 상한
               const seaM = !!(e1.sea || e2.sea);
-              const ratioM = (aiAtkEst(strong, tg, seaM) * AI_MARCH_MULT) / Math.max(1, aiDefEst(tg, strong));
+              const ratioM = (aiAtkEst(strong, tg, seaM) * AI_MARCH_MULT) / Math.max(1, aiDefEst(tg, strong, false, seaM));
               const capRecapM = aiCapLost && tg.id === aiCapId;
               const marchOddsM = aiWarOdds(aiPers, { march: true, early: aiIsSillaEarly, multiFront: aiMultiFront, crisis: aiCrisisMode, distant: !!(aiHomeRegion && tg.region !== aiHomeRegion), sixC: (aiPress6 && aiPress6.focusFoes.indexOf(tg.owner) >= 0) ? aiPress6 : null });   // v9.8a: 성향별 강행군 승산 임계값 · v9.8b: 6c 고구려 압박 보정
               if (capRecapM ? ratioM < AI_CAPITAL_RECAPTURE_RATIO : ratioM < marchOddsM) continue;
@@ -11685,7 +11898,7 @@ function endTurn() {
           const lrCands = aiNodes
             .filter(n => n.navalBase && !aiAttacked.has(n.id) && !n.siegeGear && (n.troops + eliteTotalOf(n)) >= AI_LR_MIN_TROOPS)
             // v9.8h: 인접 거점을 정상 승산으로 칠 수 없는 수군 기지일 때만 (직접 공격이 막힌 해군 기지의 우회로)
-            .filter(n => !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai && aiAtkEst(n, nb, !!e.sea) >= aiDefEst(nb, n) * aiOddsFor(!!e.sea, nb); }))
+            .filter(n => !getAdjacent(n.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner !== ai && aiAtkEst(n, nb, !!e.sea) >= aiDefEst(nb, n, false, !!e.sea) * aiOddsFor(!!e.sea, nb); }))
             .sort((a, b) => (b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5)));
           let bestLR = null;
           for (const strong of lrCands) {
@@ -11909,6 +12122,9 @@ function endTurn() {
     // 10차 패치: AI 턴 말미 — 해금된 다음 단계 정책을 국고(비용+예비금 40) 충분할 때 성향(atk/def/eco/dip)대로 채택
     maybeAiAdoptPolicy(ai, base);
   });
+
+  // v9.8p: 대규모 부흥운동 개편 — 수도 상실 + 시작 영토 80% 이상 상실 세력의 옛 핵심 거점에서 부흥운동/반란 발동
+  checkLargeRevivals();
 
   // v8.15: 수도 상실 페널티 지속 턴 감소 — 이번 턴 전에 상실한 세력만 (상실한 턴의 세수는 이미 지난 세수라 제외).
   //   이벤트로 endTurn이 일찍 끝나는 턴에도 항상 줄어들도록 반란·정치 이벤트 앞에서 처리한다.
@@ -12149,7 +12365,7 @@ document.getElementById('act-recruit').onclick = () => {
   if (!n || n.owner !== state.player || state.ap < 1 || state.gold < cost || room <= 0) return;
   const gain = Math.min(40, room);
   state.gold -= cost; state.ap -= 1; n.troops += gain;
-  const recDiscNote = [taehakActive(state.player) ? '태학' : '', hasPolicy(state.player, 'mil_2', 'A') ? '모병 개혁' : ''].filter(Boolean).join(' · ');   // v9.6.10: 태학 할인 표기 추가
+  const recDiscNote = [hasPolicy(state.player, 'mil_2', 'A') ? '모병 개혁' : ''].filter(Boolean).join(' · ');
   addLog(`${n.name} 일반 징병 +${fmtTroops(gain)}${gain < 40 ? ' (인구 상한까지 부분 충원)' : ''}${recDiscNote ? ` (금 ${cost} · ${recDiscNote})` : ''}`, 'good');
   saveState(); render();
 };
@@ -12168,7 +12384,7 @@ function recruitEliteAtSelected(kind) {
   state.gold -= cost; state.ap -= 1;
   if (isSec) n.eliteSec = eliteSecOf(n) + gain; else n.eliteMain = eliteMainOf(n) + gain;
   const eName = isSec ? eliteSecNameOf(state.player) : (state.player === 'baekje' ? '싸울아비' : FACTIONS[state.player].eliteName.split('·')[0]);
-  const elDiscNote = [taehakActive(state.player) ? '태학' : '', hasPolicy(state.player, 'mil_2', 'B') ? '정예 편제' : ''].filter(Boolean).join(' · ');   // v9.6.10: 태학 할인 표기 추가
+  const elDiscNote = [hasPolicy(state.player, 'mil_2', 'B') ? '정예 편제' : ''].filter(Boolean).join(' · ');
   addLog(`${n.name}에 ${eName} +${fmtTroops(gain)} 배치!${gain < cap ? ' (인구 상한까지 부분 충원)' : ''}${elDiscNote ? ` (금 ${cost} · ${elDiscNote})` : ''}`, 'good');
   saveState(); render();
 }
@@ -12252,6 +12468,7 @@ document.getElementById('act-fortify').onclick = () => {
   const cost = polFortifyCost(state.player);   // 10차 패치: eco_1 B 축성 절감 → 30→24
   const fCap = projDefCapFor(state.player, n);   // v8.2: 대업 분기 방어 상한 +15%p
   if (!n || n.owner !== state.player || state.ap < 1 || state.gold < cost || n.defBonus >= fCap) return;
+  if (fortifySealLeft(n) > 0) { addLog(`[🌿 게릴라 봉인] ${n.name}은 게릴라를 맞아 ${fortifySealLeft(n)}턴간 방어 보강이 불가합니다.`, 'bad'); return; }   // v9.8p
   state.gold -= cost; state.ap -= 1;
   const gained = raiseDef(n, FORTIFY_GAIN, fCap);
   n.fortified = true;
@@ -12400,7 +12617,7 @@ function renderProjectList() {
     const otherDone = comp > 0 && !isDone;   // 다른 분기를 이미 골랐으면 잠김
     const locked = !!active || isDone || otherDone || comp >= GREAT_PROJECT_MAX;
     const affordable = state.gold >= p.cost;
-    const status = isDone ? '✓ 완료' : (isActive ? `진행 중 · ${active.left}턴 남음` : (otherDone ? '다른 분기 선택됨 (잠김)' : (active ? '대기 (다른 대업 진행 중)' : '추진 가능')));
+    const status = isDone ? '✓ 완료' : (isActive ? `진행 중 · ${active.left}턴 남음` : (otherDone ? '다른 분기 선택됨 (잠김)' : (active ? '대기 (다른 대업 진행 중)' : '')));   // v9.8p: '추진 가능' 문구 제거
     const desc = `'${p.name}' — 금 ${p.cost} · ${p.turns}턴 뒤 규칙 효과 영구 적용 (2갈래 중 택1)`;
     const shortGold = (!isDone && !locked && !affordable) ? ` · <span style="color:var(--danger);">금 부족 (현재 금 ${state.gold})</span>` : '';
     // v8.3 ⑨: 아코디언 행(제목 + 진행바) + 숨길 수 있는 카드 상세
@@ -12410,8 +12627,8 @@ function renderProjectList() {
     const progTxt = isActive ? `${doneTurns}/${p.turns}턴` : `${p.turns}턴`;
     const rowCls = 'acc-row' + (isDone ? ' is-done' : (isActive ? ' is-current' : (locked ? ' is-locked' : ''))) + (accOpen ? ' is-open' : '');
     const rowTitle = isDone ? `✓ 완료 — ${p.name}` : `${p.branch ? `분기 ${p.branch} · ` : ''}${p.name}`;
-    const rowSub = isDone ? '완료 — 다른 분기는 잠김' : (isActive ? `남은 ${active.left}턴 · 금 ${p.cost} · ${p.turns}턴` : (otherDone ? '다른 분기 선택됨 · 한 판에 1개(택1)' : (active ? '대기 (다른 대업 진행 중)' : `금 ${p.cost} · ${p.turns}턴 · 규칙 효과`)));
-    const rowRight = isDone ? '완료' : (isActive ? '진행 중' : (otherDone ? '잠김' : (active || comp >= GREAT_PROJECT_MAX ? '대기' : '추진 가능')));
+    const rowSub = isDone ? '완료 — 다른 분기는 잠김' : (isActive ? `남은 ${active.left}턴 · 금 ${p.cost} · ${p.turns}턴` : (otherDone ? '다른 분기 선택됨 · 한 판에 1개(택1)' : (active ? '대기 (다른 대업 진행 중)' : `금 ${p.cost} · ${p.turns}턴`)));
+    const rowRight = isDone ? '완료' : (isActive ? '진행 중' : (otherDone ? '잠김' : (active || comp >= GREAT_PROJECT_MAX ? '대기' : '')));   // v9.8p: '추진 가능' 제거
     return `<div class="proj-acc" id="proj-acc-${p.id}" data-pid="${p.id}">
       <button type="button" class="${rowCls}" id="proj-acc-head-${p.id}" aria-expanded="${accOpen ? 'true' : 'false'}" aria-controls="proj-acc-body-${p.id}" data-label="${p.name} 대업" data-desc="${desc.replace(/"/g, '&quot;')}" onclick="toggleProjAcc('${p.id}')">
         <span class="acc-caret" id="proj-acc-caret-${p.id}">${accOpen ? '▾' : '▸'}</span>
@@ -12423,7 +12640,7 @@ function renderProjectList() {
         <div class="proj-card${isDone ? ' is-done' : ''}${isActive ? ' is-active' : ''}">
           <div class="proj-head"><span class="proj-name">${p.branch ? `분기 ${p.branch} · ` : ''}${p.name}</span><span class="proj-status">${status}</span></div>
           <div class="proj-desc">${projDescHtml(p.desc)}</div>
-          <div class="proj-meta">금 ${p.cost} · ${p.turns}턴 · 규칙 효과${shortGold}</div>
+          <div class="proj-meta">금 ${p.cost} · ${p.turns}턴${shortGold}</div>
           <button type="button" class="btn btn-gold proj-go" data-pid="${p.id}" data-label="${p.name} 대업" data-desc="${desc.replace(/"/g, '&quot;')}" ${locked ? 'disabled' : ''}>${isDone ? '완료됨' : (isActive ? '진행 중' : (otherDone || comp >= GREAT_PROJECT_MAX ? '다른 분기 선택됨 (택1)' : '🏛️ 추진'))}</button>
         </div>
       </div>
@@ -12452,7 +12669,7 @@ function renderBuildProjectList() {
     const maxed = comp >= BUILD_PROJECT_MAX;
     const locked = !!active || isDone || maxed;
     const affordable = state.gold >= p.cost;
-    const status = isDone ? '✓ 완료' : (isActive ? `진행 중 · ${active.left}턴 남음` : (maxed ? '완공 한도 도달 (2/2)' : (active ? '대기 (다른 대업 진행 중)' : '건설 가능')));
+    const status = isDone ? '✓ 완료' : (isActive ? `진행 중 · ${active.left}턴 남음` : (maxed ? '완공 한도 도달 (2/2)' : (active ? '대기 (다른 대업 진행 중)' : '')));   // v9.8p: '건설 가능' 문구 제거
     const desc = `'${p.name}' 건설 대업 — 금 ${p.cost} · ${p.turns}턴 뒤 효과 영구 적용 (최대 ${BUILD_PROJECT_MAX}개)`;
     const shortGold = (!isDone && !locked && !affordable) ? ` · <span style="color:var(--danger);">금 부족 (현재 금 ${state.gold})</span>` : '';
     const accOpen = projAccIsOpen(p.id);
@@ -12461,8 +12678,8 @@ function renderBuildProjectList() {
     const progTxt = isActive ? `${doneTurns}/${p.turns}턴` : `${p.turns}턴`;
     const rowCls = 'acc-row' + (isDone ? ' is-done' : (isActive ? ' is-current' : (locked ? ' is-locked' : ''))) + (accOpen ? ' is-open' : '');
     const rowTitle = isDone ? `✓ 완료 — ${p.name}` : `🏗️ ${p.name}`;
-    const rowSub = isDone ? '완료 — 건설 대업' : (isActive ? `남은 ${active.left}턴 · 금 ${p.cost} · ${p.turns}턴` : (maxed ? '완공 한도 도달 (2/2)' : (active ? '대기 (다른 대업 진행 중)' : `금 ${p.cost} · ${p.turns}턴 · 건설 효과`)));
-    const rowRight = isDone ? '완료' : (isActive ? '진행 중' : (maxed ? '한도' : (active ? '대기' : '건설 가능')));
+    const rowSub = isDone ? '완료 — 건설 대업' : (isActive ? `남은 ${active.left}턴 · 금 ${p.cost} · ${p.turns}턴` : (maxed ? '완공 한도 도달 (2/2)' : (active ? '대기 (다른 대업 진행 중)' : `금 ${p.cost} · ${p.turns}턴`)));
+    const rowRight = isDone ? '완료' : (isActive ? '진행 중' : (maxed ? '한도' : (active ? '대기' : '')));   // v9.8p: '건설 가능' 제거
     return `<div class="proj-acc" id="proj-acc-${p.id}" data-pid="${p.id}">
       <button type="button" class="${rowCls}" id="proj-acc-head-${p.id}" aria-expanded="${accOpen ? 'true' : 'false'}" aria-controls="proj-acc-body-${p.id}" data-label="${p.name} 건설 대업" data-desc="${desc.replace(/"/g, '&quot;')}" onclick="toggleProjAcc('${p.id}')">
         <span class="acc-caret" id="proj-acc-caret-${p.id}">${accOpen ? '▾' : '▸'}</span>
@@ -12474,7 +12691,7 @@ function renderBuildProjectList() {
         <div class="proj-card${isDone ? ' is-done' : ''}${isActive ? ' is-active' : ''}">
           <div class="proj-head"><span class="proj-name">🏗️ ${p.name}</span><span class="proj-status">${status}</span></div>
           <div class="proj-desc">${projDescHtml(p.desc)}</div>
-          <div class="proj-meta">금 ${p.cost} · ${p.turns}턴 · 건설 효과${shortGold}</div>
+          <div class="proj-meta">금 ${p.cost} · ${p.turns}턴${shortGold}</div>
           <button type="button" class="btn btn-gold proj-go" data-pid="${p.id}" data-label="${p.name} 건설 대업" data-desc="${desc.replace(/"/g, '&quot;')}" ${locked ? 'disabled' : ''}>${isDone ? '완료됨' : (isActive ? '진행 중' : (maxed ? '건설 한도 도달 (2/2)' : '🏗️ 건설'))}</button>
         </div>
       </div>
@@ -12483,7 +12700,6 @@ function renderBuildProjectList() {
   box.querySelectorAll('.proj-go').forEach(btn => {
     btn.onclick = () => startGreatProject(btn.dataset.pid);
   });
-  renderTaehakLectureBox();   // v9.8e: 태학 강학 박스 (태학 완공 시 표시)
 }
 
 // ==== 10차 패치 (v7.9): 국가 정책 패널 (#tab-project 상단 [🏛️ 국가 대업 | 📜 국가 정책] 전환) ====
@@ -12701,7 +12917,7 @@ function policyCardHtml(key) {
   const stateTxt = chosen ? `✓ 채택: ${def.options[chosen].name}`
     : (isOpen ? (affordable ? '✨ 선택 가능' : '💰 금 부족') : '🔒 잠김');
   const condHtml = ul.pre.map(policyCondHtml).join('')
-    + '<div class="policy-cond-or">— 해금 조건 (아래 중 하나 · OR) —</div>'
+    + '<div class="policy-cond-or">— 해금 조건 (아래 중 하나) —</div>'
     + ul.any.map(policyCondHtml).join('');
   let remHtml = '';
   if (!chosen && !ul.unlocked) {
@@ -12820,24 +13036,32 @@ document.getElementById('act-transfer').onclick = () => {
     const bf = getAdjacent(b.node.id).some(e => state.nodes.find(n => n.id === e.id).owner !== state.player) ? 1 : 0;
     return (bf - af) || (a.dist - b.dist) || ((a.node.troops + eliteTotalOf(a.node)) - (b.node.troops + eliteTotalOf(b.node)));
   });
-  const trPolNote = hasPolicy(state.player, 'eco_2', 'B') ? ' · 📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p' : '';
-  showPoliticalEvent(`${from.name} 원거리 병력 수송 (1 AP)`,
-    `아군 연결 영토로 병력 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20\n(${fmtTroops(35)}명 미만 시 반란 위험)${trPolNote}`,
+  const trPolNote = hasPolicy(state.player, 'eco_2', 'B') ? '\n📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p' : '';
+  // v9.8p (72차 패치) 수송 문구 다이어트: 거리별 율·칸 표시 제거 · 화살표(많이 실리면 붉은 ↑, 적게 실리면 푸른 ↓)·예상 병력·잔여 병력만
+  const showTransferHint = !state.transferHintShown;
+  state.transferHintShown = true;
+  const trRows = targets.map(({ node: t, dist }) => {
+    const tier = getTransferTier(dist, state.player);
+    const sendN = Math.min(from.troops, Math.max(Math.min(10, from.troops), Math.floor(from.troops * tier.nRate)));
+    const sendEM = Math.floor(eliteMainOf(from) * tier.eRate), sendES = Math.floor(eliteSecOf(from) * tier.eRate);   // v9.8n: 주력·보조 정예 같은 비율 수송
+    const sendE = sendEM + sendES;
+    // v8.12 점검: 특수병(special)은 거점별 편성 상한 30인 현지 병종이라 수송 대상이 아니다(의도된 사양 — 일반·정예만 이동, [수송 후 잔여] 계산에는 그대로 포함).
+    const remain = (from.troops - sendN) + (eliteTotalOf(from) - sendE) + (from.special || 0);
+    return { t, dist, tier, sendN, sendEM, sendES, sendE, total: sendN + sendE, remain, poor: state.gold < tier.gold };
+  });
+  const trMaxTotal = trRows.reduce((m, r) => Math.max(m, r.total), 0);
+  showPoliticalEvent(`${from.name} 병력 수송 (AP 1)`,
+    `아군 연결 영토로 병력 수송 (AP 1)` + (showTransferHint ? `\n가까울수록 많이 실려요` : '') + trPolNote,
     [
-      ...targets.map(({ node: t, dist }) => {
-        const tier = getTransferTier(dist, state.player);
-        const sendN = Math.min(from.troops, Math.max(Math.min(10, from.troops), Math.floor(from.troops * tier.nRate)));
-        const sendEM = Math.floor(eliteMainOf(from) * tier.eRate), sendES = Math.floor(eliteSecOf(from) * tier.eRate);   // v9.8n: 주력·보조 정예 같은 비율 수송
-        const sendE = sendEM + sendES;
-        // v8.12 점검: 특수병(special)은 거점별 편성 상한 30인 현지 병종이라 수송 대상이 아니다(의도된 사양 — 일반·정예만 이동, [수송 후 잔여] 계산에는 그대로 포함).
-        const remain = (from.troops - sendN) + (eliteTotalOf(from) - sendE) + (from.special || 0);
-        const poor = state.gold < tier.gold;
-        const remainTxt = remain < 35 ? `⚠️ 수송 후 ${from.name} 잔여 ${fmtTroops(remain)}명 (반란 위험!)` : `수송 후 ${from.name} 잔여 ${fmtTroops(remain)}명`;
+      ...trRows.map(({ t, dist, tier, sendN, sendEM, sendES, sendE, total, remain, poor }) => {
+        const arrow = total >= trMaxTotal ? '<span style="color:#e05a4e;font-weight:800">↑</span>' : '<span style="color:#3f8fd6;font-weight:800">↓</span>';
+        const warn = remain < 35 ? '⚠️ ' : '';
+        const riskTxt = remain < 35 ? ' (반란 위험!)' : '';
         return {
-          label: `→ ${t.name} [${dist}칸 · 금 ${tier.gold}] (일반 +${fmtTroops(sendN)}, 정예 +${fmtTroops(sendE)})`,
+          label: `${arrow} → ${t.name} · 예상 병력 +${fmtTroops(total)}명`,
           desc: poor
-            ? `❌ 금 부족 (필요 금 ${tier.gold} · 보유 금 ${state.gold}) · ${remainTxt}`
-            : `${remainTxt} · ${tier.name} ${Math.round(tier.nRate * 100)}%/${Math.round(tier.eRate * 100)}% · 금 ${tier.gold} 차감`,
+            ? `❌ 💰 부족 (필요 💰 ${tier.gold} · 보유 💰 ${state.gold}) · 수송 후 잔여 병력 ${fmtTroops(remain)}명${riskTxt}`
+            : `${warn}수송 후 잔여 병력 ${fmtTroops(remain)}명${riskTxt} · 💰 ${tier.gold} 차감`,
           disabled: poor,
           apply: () => {
             if (state.gold < tier.gold) { addLog(`금이 부족합니다 (수송 비용 금 ${tier.gold} · 보유 금 ${state.gold})`, 'bad'); return; }
@@ -12876,6 +13100,12 @@ document.getElementById('act-transfer').onclick = () => {
     performNavalTrain(node);
   };
 })();
+// v9.8p: 🌿 게릴라 유격 버튼 — 대상 선택 모달
+(function bindActGuerrilla() {
+  const btn = document.getElementById('act-guerrilla');
+  if (!btn) return;
+  btn.onclick = () => openGuerrillaModal();
+})();
 
 document.getElementById('act-retreat').onclick = () => {
   const from = state.nodes.find(x => x.id === state.selectedNodeId);
@@ -12890,24 +13120,22 @@ document.getElementById('act-retreat').onclick = () => {
   const moveN = Math.floor(totalN * RETREAT_RETURN_NORMAL);
   const moveE = Math.floor(totalE * RETREAT_RETURN_ELITE);
   const moveS = Math.floor(totalS * RETREAT_RETURN_SPECIAL);
-  const lostN = totalN - moveN, lostE = totalE - moveE, lostS = totalS - moveS;
-  const lostTxt = `일반 -${fmtTroops(lostN)}${lostE > 0 ? ` · 정예 -${fmtTroops(lostE)}` : ''}${lostS > 0 ? ` · 특수 -${fmtTroops(lostS)}` : ''}`;
   const moveTxt = `일반 +${fmtTroops(moveN)}${moveE > 0 ? ` · 정예 +${fmtTroops(moveE)}` : ''}${moveS > 0 ? ` · 특수 +${fmtTroops(moveS)}` : ''}`;
   const keepGens = [from.general, from.deputy].filter(Boolean).map(g => g.name).join(' · ');
   showPoliticalEvent(`🏃 ${from.name} 거점 철수 — 도착 성 선택 (AP ${RETREAT_AP_COST})`,
-    `${from.name} 포기 → 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST})\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (이동${moveTxt} · 이탈 손실 ${lostTxt})\n${josa(from.name, '은/는')} 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명) — 점령 보상·점령 직후 보호가 없습니다\nAP ${RETREAT_AP_COST} 소모 · 철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가${keepGens ? ` · 장수(${keepGens})는 도착 성 빈 슬롯으로 합류(자리 없으면 다른 아군 성·예비 장수로 보존)` : ''}.`,
+    `거점을 포기하고 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST})\n이동: ${moveTxt}\n${josa(from.name, '은/는')} 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 됩니다 — 점령 보상·점령 직후 보호 없음\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존${keepGens ? ` (${keepGens})` : ''}.\n철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가.`,
     [
       ...dests.map(({ node: d, sea }) => {
         const destHasSlot = !d.general || !d.deputy;
         return {
           label: `→ ${d.name}${sea ? ' (해로)' : ''} · ${moveTxt}`,
-          desc: `${d.name} 주둔: 일반 ${fmtTroops(d.troops)} · 정예 ${fmtTroops(eliteTotalOf(d))} → 이동 후 일반 ${fmtTroops(d.troops + moveN)} · 정예 ${fmtTroops(eliteTotalOf(d) + moveE)}${keepGens ? ` · 장수 ${destHasSlot ? '빈 슬롯으로 합류' : '슬롯이 차 있어 다른 아군 성 또는 예비 장수로 보존'}` : ''} · AP ${RETREAT_AP_COST} 소모 · 철수 쿨타임 ${RETREAT_COOLDOWN_TURNS}턴`,
+          desc: `이동 후 일반 ${fmtTroops(d.troops + moveN)} · 정예 ${fmtTroops(eliteTotalOf(d) + moveE)}${keepGens ? ` · 장수 ${destHasSlot ? '빈 슬롯으로 합류' : '슬롯이 차 있어 다른 아군 성 또는 예비 장수로 보존'}` : ''}`,
           apply: () => { performRetreat(from, d, state.player); }
         };
       }),
       {
         label: '❌ 철수 취소',
-        desc: '철수하지 않고 돌아갑니다 (AP·병력 소모 없음).',
+        desc: '철수하지 않고 돌아갑니다',
         apply: () => {}
       }
     ],
@@ -13448,6 +13676,8 @@ function getKoreaSafeRect() {
   let left = KOREA_VIEW_EDGE, top = KOREA_VIEW_EDGE, right = bw - KOREA_VIEW_EDGE, bottom = bh - KOREA_VIEW_EDGE;
   const hud = document.getElementById('tk-hud');
   if (hud && hud.offsetHeight) top = Math.max(top, hud.offsetTop + hud.offsetHeight + KOREA_VIEW_GAP);
+  const coreStrip = document.getElementById('tk-core-strip');   // v9.8p: 핵심 스트립(보이면)까지 피한다
+  if (coreStrip && coreStrip.offsetHeight && !coreStrip.classList.contains('is-empty')) top = Math.max(top, coreStrip.offsetTop + coreStrip.offsetHeight + KOREA_VIEW_GAP);
   const toast = document.getElementById('tk-log-toast');
   if (toast && toast.offsetHeight && !toast.classList.contains('is-empty')) top = Math.max(top, toast.offsetTop + toast.offsetHeight + KOREA_VIEW_GAP);
   const tb = document.getElementById('map-toolbar');
@@ -13689,7 +13919,9 @@ function syncTkLayout() {
     root.setProperty('--tk-hud-b', hudB + 'px');
     const toast = document.getElementById('tk-log-toast');
     let cut = hudB;
-    if (toast && toast.offsetHeight && !toast.classList.contains('is-empty')) cut = toast.offsetTop + toast.offsetHeight;
+    const coreStrip = document.getElementById('tk-core-strip');   // v9.8p: 핵심 스트립(보이면)까지 아래로
+    if (coreStrip && coreStrip.offsetHeight && !coreStrip.classList.contains('is-empty')) cut = Math.max(cut, coreStrip.offsetTop + coreStrip.offsetHeight);
+    if (toast && toast.offsetHeight && !toast.classList.contains('is-empty')) cut = Math.max(cut, toast.offsetTop + toast.offsetHeight);
     // v9.8c: 수도 경고 배너(#tk-capital-alert)가 보이면 그 아래로 툴바·로그 패널·범례·서랍이 내려간다
     const capAlert = document.getElementById('tk-capital-alert');
     if (capAlert && capAlert.offsetHeight && !capAlert.classList.contains('hidden')) cut = Math.max(cut, capAlert.offsetTop + capAlert.offsetHeight);
@@ -14097,26 +14329,27 @@ const TK_BTN_DESC = {
     const cost = (state && (state.completedProjects || []).includes('yullyeong')) ? Math.max(20, base - 10) : base;
     return `인구(세수·병력 상한) 확대\n세수 +${CITY_DEV_INCOME} · 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}) · 성당 최대 ${CITY_DEV_MAX}회.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
   },
-  'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 35→30${hasPolicy(state && state.player, 'mil_2', 'A') ? ` (모병 개혁 중복 금 ${polRecruitCost(state.player)} · 최저 ${TAEHAK_RECRUIT_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
-  'act-elite': () => `주력 정예 ${tkEliteName()} +${fmtTroops(ELITE_MAIN_GAIN)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 55→47${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteCost(state.player)} · 최저 ${TAEHAK_ELITE_FLOOR})` : ''}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-elite': () => `주력 정예 ${tkEliteName()} +${fmtTroops(ELITE_MAIN_GAIN)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n정예 공격 약 1.6배 · 방어 1.5배 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   // v9.8n: 보조 정예 모집 도움말 — 3국만(그 외 세력은 보조 없음)
   'act-elite-sec': () => {
     const secName = (state && eliteSecNameOf(state.player)) || '보조 정예';
-    return `보조 정예 ${secName} +${fmtTroops(ELITE_SEC_GAIN)} 배치 (AP 1 · 금 ${polEliteSecCost(state && state.player)}).\n보조 정예 공격 1.2배 · 방어 1.2배 · 수성·해상·지원 보정 별도 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (taehakActive(state && state.player) ? `\n🏛️ 태학 설립 적용: 금 40→34${hasPolicy(state && state.player, 'mil_2', 'B') ? ` (정예 편제 중복 금 ${polEliteSecCost(state.player)} · 최저 ${ELITE_SEC_FLOOR})` : ''}.` : '');
+    return `보조 정예 ${secName} +${fmtTroops(ELITE_SEC_GAIN)} 배치 (AP 1 · 금 ${polEliteSecCost(state && state.player)}).\n보조 정예 공격 1.2배 · 방어 1.2배 · 수성·해상·지원 보정 별도 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '');
   },
   'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n특수병 공격 1.8배·방어 1.6배 · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : '') + (state && specialUnitHelpNote() ? '\n' + specialUnitHelpNote().trim() : ''),
   'act-unittype': '이 지역 주력 병종을 다음 순서(창→기→궁→창)로 전환 (AP 0 · 금 10). 상성 우위 시 공격 +18%, 불리 시 -10%.',
-  'act-transfer': () => `연결된 아군 영토로 수송 (AP 1) — 거리별 감쇠\n근거리(1~2칸) 일반 50%·정예 40%·금 10 / 중거리(3~4칸) 일반 40%·정예 30%·금 15 / 원거리(5칸 이상) 일반 30%·정예 20%·금 20.\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.\n인구 상한 초과 주둔 가능 · 초과분 추가 유지비(20당 금 2).` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비 적용 중: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
-  'act-retreat': () => `🏃 거점 철수(전략적 후퇴) — 거점을 포기하고 인접 아군 성으로 퇴각 (AP ${RETREAT_AP_COST}).\n이동: 일반 ${Math.round(RETREAT_RETURN_NORMAL * 100)}% · 정예 ${Math.round(RETREAT_RETURN_ELITE * 100)}% · 특수 ${Math.round(RETREAT_RETURN_SPECIAL * 100)}% (나머지 ${100 - Math.round(RETREAT_RETURN_NORMAL * 100)}~${100 - Math.round(RETREAT_RETURN_SPECIAL * 100)}%는 이탈 손실).\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수한 성은 중립(무주지 · 최소 수비 일반 ${fmtTroops(RETREAT_MIN_GARRISON)}명)이 되어 이후 누가 점령해도 점령 보상·점령 직후 보호가 없습니다.\n사용 후 ${RETREAT_COOLDOWN_TURNS}턴 쿨타임.\n불가: 수도 · 페널티 기간(수도 상실·화친 파기·철수 쿨타임·점령 직후 보호·직전 턴 피격) · 인접 아군 성 없음 · 후방 성(인접 적 거점 없음 — 전선 성만 철수 가능) · AP 부족.\nAI도 같은 규칙으로 수성 불가능한 위기(보유 ${RETREAT_AI_MIN_NODES}성 이상 · 인접 적 공격력 ≥ 예상 방어력 × ${RETREAT_AI_THREAT_MULT}배 · 전선 성만)일 때만 씁니다.`,
+  'act-transfer': () => `아군 연결 영토로 병력 수송 (AP 1)\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
+  'act-retreat': () => `🏃 거점 철수 — 거점을 포기하고 인접 아군 성으로 퇴각.\n철수한 성은 중립(무주지)이 됩니다.\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가.\n불가: 수도 · 페널티 기간 · 인접 아군 성 없음 · 전선 성 아님 · AP 부족.`,
   'act-general': `랜덤 장수를 등용해 장수 2슬롯에 임명합니다 (AP 1 · 금 30 — 🎖️ 장수 소탭).\n⚔️ 주장(출격 담당)이 비면 주장, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비면 부장 — 둘 다 차면 등용 불가.\n같은 세력이 이미 보유한 장수(배치된 주장·부장·예비 장수)와 같은 이름은 다시 뽑히지 않으며, 이름 조합이 모두 소진되면 등용할 수 없습니다.\n⚔️ 주장: 공·방 +10~17% + 고유 특성 · 승전 시 점령지 이동 · 패배 시 35% 포로(금 55로 석방).\n🛡️ 부장: 방어에 무력의 절반(+10~17%의 절반)만 더하고 고유 특성은 제외 · 주장이 출격해도 성에 잔류 · 합산 방어 상한 +35%.\n승전 시 +2%(최대 35%), 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격.\n🛡️ 가드: 주장이 포로로 상실되면 부장이 주장으로 자동 승격 · 주장 공석 시 ⇄ 교대로 부장을 주장으로 승격 · 같은 장수(이름 포함)는 세력 안에서 중복 배치되지 않습니다.`,
   'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 맞바꿉니다 (AP·금 소모 0).\n누가 출격하고 누가 성을 지킬지 고를 때 · 둘 다 있으면 자리 교대, 부장만 있으면 주장으로 승격.\n주장만 있는 성은 주장 공석이 되므로 교대할 수 없습니다(버튼 비활성 · 사유 표시).`,
-  'act-dispatch-general': () => `🐎 장수 파견 — 선택한 아군 성의 장수 1명을 연결된(인접) 다른 아군 성의 빈 슬롯으로 이동합니다 (AP ${GENERAL_DISPATCH_AP} · 금 ${GENERAL_DISPATCH_GOLD}).\n도착 슬롯: ⚔️ 주장이 비면 주장, 주장이 있고 🛡️ 부장이 비면 부장 — 둘 다 차면 불가.\n예비 장수(generalReserve)가 있으면 예비 장수 배치도 가능 — 선택한 성 자체의 빈 슬롯 포함.\n가드: 주장을 파견해 출발 성 주장이 비면 부장만 남습니다(🎖️ ⇄ 부장 → 주장 승격으로 즉시 승격 가능) · 같은 장수가 중복 배치된 상태면 파견 불가.\n불가: 아군 거점 아님 · 파견할 장수 없음 · 이동 가능한 아군 성에 빈 슬롯 없음 · 행동력(AP) 부족 · 게임 종료 둘러보기.`,
+  'act-dispatch-general': () => `🐎 장수 파견 — 선택한 성의 장수 1명을 인접 아군 성 빈 슬롯으로 이동 (AP ${GENERAL_DISPATCH_AP} · 💰 ${GENERAL_DISPATCH_GOLD}).\n도착 슬롯: 주장 → 부장 순, 둘 다 차면 불가.`,
   'act-roster-general': () => `📋 우리 세력이 보유한 모든 장수(각 아군 거점의 ⚔️ 주장·🛡️ 부장 + 🎒 예비 장수)를 한눈에 봅니다.\n성 이름 · 직위 · 이름 · 무력/성장% · 고유 특성을 보여 주고, 검색(장수·성·특성 이름)과 정렬(성순·무력순·이름순)을 지원합니다.\n항목을 누르면 모달이 닫히고 지도에서 그 성을 바로 선택(🎖️ 장수 소탭)합니다.`,
   'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 채택 시 금 24.',
   'act-siege': `인접 적 지역 성곽 방어 -20% · 수비 병력 -10% (최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40).\n조건: 방어 보너스 있는 적 성 · 인접 아군 병력 ${fmtTroops(20)}명 초과.\n📜 공성 전술 채택 시 금 30 · 성곽 15% 이상 상대에 공격력 +5%.`,
   'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 -8%p + 수비 8%↓(최소 ${fmtTroops(20)}명).\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
-  'act-naval': () => `⚓ 수군 양성 — 아군 수군 기지에서 수군 레벨 +1 (AP 1 · 금 ${NAVAL_TRAIN_COST} · 최대 ${NAVAL_TRAIN_MAX}회 · 상한 Lv.${NAVAL_LEVEL_MAX}).\n수군 레벨: 해로 상륙 페널티 -${NAVAL_LANDING_PENALTY_PCT}%를 레벨당 +${NAVAL_OFFSET_PER_LV}%p 상쇄 (Lv.3 완전 상쇄) · Lv.${NAVAL_RANGE2_LEVEL}부터 해상 사거리 2해로 장거리 타격 해금 · 장거리 상륙 -${NAVAL_LR_PENALTY_PCT}% 상쇄 · 적 장거리 상륙 시 해상 방어 +${NAVAL_SEA_DEF_PER_LV}%/Lv (상한 +${NAVAL_SEA_DEF_CAP}%).\n현재 수군 Lv.${factionNavalLevel(state && state.player)} (${navalLevelBreakdown(state && state.player)}) · ${navalRangeTxt(state && state.player)}.`,
-  'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
+  'act-naval': () => `⚓ 수군 양성 — 수군 기지에서 수군 레벨 +1 (AP 1 · 💰 ${NAVAL_TRAIN_COST} · 최대 ${NAVAL_TRAIN_MAX}회).\n레벨이 오르면 해로 상륙 페널티가 줄고, 일정 레벨부터 장거리 해로 타격이 열립니다.\n현재 수군 Lv.${factionNavalLevel(state && state.player)} (${navalLevelBreakdown(state && state.player)}) · ${navalRangeTxt(state && state.player)}.`,
+
+  'act-guerrilla': () => `🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 병력만 소모하는 유격 (AP ${GUERRILLA_AP_COST}).\n아군·적 모두 병력 손실(유격대 ${fmtTroops(GUERRILLA_SEND_MAX)} 상한) · 적 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 -${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역(소모 공격과 공유).\n항구는 해로 상륙 유격 허용.`,   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-volley': `🏹 사격진 (창3 : 궁6 : 기1) — 창병 상대 강점: 궁병의 창병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-charge': `🐎 돌격진 (창2 : 궁2 : 기6) — 공격·궁병 상대 강점: 공격 +5% · 기병의 궁병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-attack': `선택한 지역에서 인접 적 지역으로 출진 (AP 1 · 2칸 강행군은 AP 2·공격력 -18%).\n아군 지역은 병력 ${fmtTroops(21)}명 이상 필요.\n비율 3단: 50% 절반(일반·정예·특수 50%) / 75% 표준(기본: 일반 75%·정예 80%·특수 85%) / 90% 총공격(일반·정예·특수 90%).\n출발 성 최소 수비 일반 ${fmtTroops(MIN_GARRISON_REMAIN)}명 잔류.\n해로: 수군 Lv.(0~5)가 해로 상륙 페널티 -15%를 레벨당 +5%p 상쇄(최대 15%) · 국가 수군 보정(백제 +25% · 유송/왜 +15% · 탐라 +10%) · 유지비(기본 금 20 · 백제 금 10) · ⚓수군 기지 출진 시 유지비 50%↓.\\n⛵ 장거리 해로: ⚓수군 기지·수군 Lv.3↑에서 두 다리 모두 해로인 2해로 타격 가능(AP 2 · 원거리 상륙 페널티 -25% · 수군 레벨당 +5%p 상쇄 · 수비측 해상 방어 +3%/Lv 상한 +15% · 정식 수도는 예상 승산 ×1.20↑만 · AI 수도 기습 불가).\n📜 정책: 공격 교리 +4% · 수성 교리(방어 +3%·손실 -8%) · 해로 기동(해로 유지비 -30%·해로 공격 +5%) · 공성 전술(공성 약화 금 40→30·성곽 15%↑ 상대 +5%).\n주요 5개국 AI도 같은 규칙(AP 2 · 공격력 -18% · 공성 병기 장착 성 불가)으로 2칸 강행군을 씁니다.`,
@@ -14139,7 +14372,7 @@ const TK_BTN_DESC = {
   'act-tamna': () => `탐라국과 선택: ① 우호 (금 30 · AP 1) 매 턴 금 +25 & 해로 수군 유지비 50%↓ · ② 영토화 (금 65 · AP 1) 거점 +1 & 매 턴 정예 +${fmtTroops(5)}·금 +12.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 매 턴 금 +15%.' : ''),
   'act-split-coalition': '반패권 연합이 결성된 동안에만 사용 가능: 금 220·AP 1로 참여국 1곳을 3턴간 이탈(휴전)시켜 공격과 병력 집결을 멈춥니다.',
   'project-sub-grand': '🏛️ 국가 대업 (분기형 대체역사) — 나라마다 2갈래 중 한 판에 1개(택1)만 골라 금 360~420을 투입, 4~5턴 뒤 규칙을 바꾸는 효과를 얻습니다 (한 번에 1개 · 완료되면 다른 분기는 잠김).',
-  'project-sub-policy': '📜 국가 정책 — 내정·군사 테크트리 각 3단계. 안에서 [🏛️ 내정 정책 | ⚔️ 군사 정책] 소탭으로 나눠 봅니다. 조건을 채우면 소액 금(35/55/80)만 내고 AP 0으로 채택하며, 한 번 선택하면 변경 불가. 해금된 미선택 단계가 있으면 ● 표시가 뜹니다.',
+  'project-sub-policy': '📜 국가 정책 — 내정·군사 테크트리 각 3단계. 안에서 [🏛️ 내정 정책 | ⚔️ 군사 정책] 소탭으로 나눠 봅니다. 조건을 채우면 소액 금만 내고 AP 0으로 채택하며, 한 번 선택하면 변경 불가. 해금된 미선택 단계가 있으면 ● 표시가 뜹니다.',
   'policy-sub-eco': '🏛️ 내정 정책 소탭 — 세수·수송·축성·외교 쪽 개발 테크트리 3단계(A/B 양자택일). 해금된 미선택 단계가 있으면 ● 표시가 뜹니다.',
   'policy-sub-mil': '⚔️ 군사 정책 소탭 — 전투·수성·징병·해로·공성 쪽 개발 테크트리 3단계(A/B 양자택일). 해금된 미선택 단계가 있으면 ● 표시가 뜹니다.',
   'act-end-turn': '턴을 마치고 다음 턴으로 넘어갑니다: 세수·군량비 정산, 행동력 최대 회복, 상대 세력 행동. 인구 상한을 넘긴 성은 초과분 20(표시 100명)당 금 2의 추가 유지비가 붙고, 턴 자동 충원은 상한에서 멈춥니다.'
