@@ -1855,7 +1855,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9b';
+const TK_GAME_VERSION = 'v9.9c';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -4944,6 +4944,8 @@ function getCachedVoronoiCells(nodes) {
 // v9.8t: 4세기·5세기 신라 영토 축소 — 실직·소문·사벌주·서라벌 4성을 잇는 동해안 띠 안쪽으로만 신라 색을 칠한다
 // (2026-12-31 통화 시안 확정: 북쪽•북서쪽 돌축소 + 가야 땅 뚜렷하게). 다른 시나리오는 미적용.
 const SILLA_4C_TERRITORY_CLIP = [[768,330],[736,340],[722,364],[716,400],[719,420],[732,433],[749,467],[770,486],[900,484],[900,300]];   // v9.8t: 실직 포함·녹쪽 북서쪽 삭제(2026-12-31 시안 final_c6)
+// v9.9c (85차): 클립은 시작 4성(siljik·somun·sabeol·seorabeol) 거점 땅에만 적용하고, 그 상단 관문(하슬라)이 아직 잘라낸 땅의 주인(sillaCutOwner)일 때만 발동한다
+const SILLA_START4_IDS = ['siljik', 'somun', 'sabeol', 'seorabeol'];
 function pointInPolySimple(px, py, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -4991,6 +4993,11 @@ function renderTerritoryCanvas(force) {
   const nodes = state.nodes;
   const sillaClip = SILLA_START4_SCENARIOS.indexOf(state.scenarioId) >= 0;
   const sillaCutOwner = state.scenarioId === '5c' ? 'goguryeo' : 'dongye';   // v9.8t: 427년 장수왕 편 — 동예는 이미 고구려에 편입돼 잘라낸 땅은 고구려 색
+  // v9.9c (85차): 하슬라가 아직 sillaCutOwner 땅일 때만 시작 4성 땅의 바깥쪽을 잘라낸다.
+  //  · 하슬라 점령 전 해로로 철령·한강 등을 먼저 먹어도 그 거점 땅은 신라 색(초록)으로 칠해진다.
+  //  · 하슬라를 점령하면 클립 해제 — 하슬라~실직~철령 일대가 신라 색으로 이어진다.
+  const haseullaNode = nodes.find(n => n.id === 'haseulla');
+  const sillaCutActive = sillaClip && !!haseullaNode && haseullaNode.owner === sillaCutOwner;
   const mainland = getMainlandMask();
 
   for (let y = 0; y < H; y++) {
@@ -5010,7 +5017,7 @@ function renderTerritoryCanvas(force) {
       const idx = y * W + x;
       if (best.owner === 'gaya' && !mainland[idx]) { best = bestOther; }   // v9.8t: 가야 색은 본토에만(섬 제외)
       let own = best.owner;
-      if (own === 'silla' && sillaClip && !pointInPolySimple(x, y, SILLA_4C_TERRITORY_CLIP)) own = sillaCutOwner;
+      if (own === 'silla' && sillaCutActive && SILLA_START4_IDS.indexOf(best.id) >= 0 && !pointInPolySimple(x, y, SILLA_4C_TERRITORY_CLIP)) own = sillaCutOwner;   // v9.9c: 시작 4성 땅에만 클립 적용
       owners[idx] = own;
       nodeIds[idx] = best.id;
 
