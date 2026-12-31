@@ -1572,7 +1572,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <!-- v9.8h (63차 패치): ⚓ 수군 양성 — 아군 수군 기지에서 수군 레벨 +1 (AP 1 · 금 45 · 최대 2회) -->
               <button class="btn btn-naval" id="act-naval" type="button">⚓ 수군 양성 (금 45)</button>
               <!-- v9.8p (72차 패치): 🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 AP 0 · 병력만 소모하는 유격 -->
-              <button class="btn btn-guerrilla" id="act-guerrilla" type="button">🌿 게릴라 유격 (AP 0 · 금 5~20)</button>
+              <button class="btn btn-guerrilla" id="act-guerrilla" type="button">🌿 게릴라 유격 (AP 0 · 금 10~20)</button>
               <button type="button" class="more-btn" id="more-btn-node-mil" aria-expanded="false" aria-controls="node-more-mil" data-label="더보기 · 군사" data-desc="▼ 더보기 — 진형(대형) 프리셋 3종(🛡️ 방진 · 🏹 사격진 · 🐎 돌격진), 병종 편제 전환." onclick="toggleMoreGroup('mil')"><span class="more-caret" id="more-caret-mil">▾</span> 더보기 (4) <span class="more-sub">진형 3종 · 편제 전환</span></button>
               <div class="more-group hidden" id="node-more-mil">
                 <button class="btn" id="act-unittype">병종 편제 전환 (금 10)</button>
@@ -1842,7 +1842,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.8r';
+const TK_GAME_VERSION = 'v9.8s';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -7899,19 +7899,21 @@ const GUERRILLA_DEF_DOWN = 12;          // 적 성벽 보강(defBonus) 1단계(1
 const GUERRILLA_TAX_TURNS = 2;          // 적 세수 감소 2턴
 const GUERRILLA_TAX_MULT = 0.80;        // 세수 -20%
 const GUERRILLA_SEAL_TURNS = 2;         // 게릴라 봉인 — 2턴간 방어 보강(act-fortify) 불가
-// v9.8r (74차 패치): AI 게릴라 시도 확률 1/4 하향 — v9.8p의 0.20 / 0.35 / 0.50 → 0.05 / 0.0875 / 0.125
-//  · 이유: 원인 분리 실험(v9.8p 사본 · 6c 120판)에서 v9.8p 밸런스 급락의 주범이 AI 게릴라 유격이었다(게릴라만 끄면 안전 봇 보통·아주 어려움 30/30 회복 · 1/4 프로브에서도 안전 보통 100%·아주 어려움 87%) → 사용자가 "끄지 않고 1/4로 낮추는 안" 확정(2026-12-31 12:16~12:17 통화)
-//  · 플레이어의 게릴라 유격 버튼·효과(성벽 -12%p · 세수 -20% 2턴 · 보강 봉인 2턴 · 쿨다운 3턴)는 그대로, AI 턴당 시도 확률만 변경
-const GUERRILLA_AI_BY_DIFF = { normal: 0.05, hard: 0.0875, very_hard: 0.125 };   // AI 세력당 턴당 게릴라 시도 확률 (v9.8r: 구 0.20 / 0.35 / 0.50의 1/4)
-// v9.8r (74차 패치): AI 게릴라 시도 실패 판정 — 시도(1/4 확률)는 그대로 두고, 시도가 들어오면 이 확률로 실패한다
+// v9.8s (75차 패치): AI 게릴라 시도 확률 롤백 — v9.8r의 1/4(0.05 / 0.0875 / 0.125) → v9.8q 값 0.20 / 0.35 / 0.50 으로 되돌림
+//  · 이유: 2026-12-31 14:20 통화에서 사용자가 "시도 확률을 일단 롤백해 봅시다" 결정 — "어차피 지금 병력 소모되는 거랑 금 추가돼 있잖아요"
+//  · v9.8r에서 새로 넣은 나머지 세 축(AI 시도 실패 판정 0.4 · 플레이어 보낼 병력 규모 선택 · 금 비용 10/15/20)은 그대로 유지한다
+//  · 플레이어의 게릴라 유격 버튼·효과(성벽 -12%p · 세수 -20% 2턴 · 보강 봉인 2턴 · 쿨다운 3턴)는 그대로, AI 턴당 시도 확률만 되돌림
+const GUERRILLA_AI_BY_DIFF = { normal: 0.20, hard: 0.35, very_hard: 0.50 };   // AI 세력당 턴당 게릴라 시도 확률 (v9.8s: v9.8r 1/4에서 v9.8q 값으로 롤백)
+// v9.8r (74차 패치): AI 게릴라 시도 실패 판정 — v9.8s에서 시도 확률은 v9.8q 값으로 되돌렸지만 이 실패 판정은 그대로 유지한다
 //  · 성공: 지금까지와 같은 효과(성벽 -12%p · 세수 -20% 2턴 · 보강 봉인 2턴) · 유격대 손실 GUERRILLA_ATK_LOSS 0.35 그대로
 //  · 실패: 효과 전부 무효(성벽·세수·봉인 없음 · 적 병력 피해 없음) · 유격대는 GUERRILLA_AI_FAIL_LOSS 0.80 만큼 크게 손실 · 대상 면역(3턴)은 성공·실패 모두 부여
 //  · 플레이어의 게릴라 유격 버튼은 실패 판정 없음(100% 성공 유지) — 이 상수는 AI 전용
 const GUERRILLA_AI_FAIL_CHANCE = 0.4;   // AI 게릴라 시도 1회당 실패 확률 (플레이어 유격에는 미적용) — v9.8r 프로브 3단(0.4/0.6/0.75) 중 목표에 가장 가까운 0.4 채택
 const GUERRILLA_AI_FAIL_LOSS = 0.80;    // 실패 시 유격대 손실률 (성공 시 GUERRILLA_ATK_LOSS 0.35 그대로)
-// v9.8r (74차 패치): 게릴라 유격 금 비용 — 플레이어 규모 3단(표시 50/100/150명 = 내부 10/20/30)별 금 5/10/20 (2026-12-31 사용자 확정)
-//  · AI도 자기 유격대 규모에 같은 금액 표 적용(내부 10 이하=금 5 · 20 이하=금 10 · 30 이하=금 20) · 금이 모자라면 플레이어는 버튼 불가·AI는 시도하지 않는다 · AP는 기존대로 0
-const GUERRILLA_GOLD_COSTS = { 10: 5, 20: 10, 30: 20 };
+// v9.8s (75차 패치): 게릴라 유격 금 비용 인상 — 플레이어 규모 3단(표시 50/100/150명 = 내부 10/20/30)별 금 10/15/20
+//  · 2026-12-31 14:25 통화에서 사용자가 "금을 기존 5만 먹잖아요. 근데 사실 5는 리스크가 적은 것 같거든" → "한 10에서 15는 어때?" 로 50명 5→10 · 100명 10→15 확정 (150명 20 그대로 · 10~20금 범위 유지)
+//  · AI도 자기 유격대 규모에 같은 금액 표 적용(내부 10 이하=금 10 · 20 이하=금 15 · 30 이하=금 20) · 금이 모자라면 플레이어는 버튼 불가·AI는 시도하지 않는다 · AP는 기존대로 0
+const GUERRILLA_GOLD_COSTS = { 10: 10, 20: 15, 30: 20 };
 function guerrillaGoldCost(squad) {
   const s = Math.max(0, Math.min(GUERRILLA_SEND_MAX, Math.floor(Number(squad) || 0)));
   if (s <= 10) return GUERRILLA_GOLD_COSTS[10];
@@ -7965,7 +7967,7 @@ function guerrillaBlockReason(from, fid) {
   if (!tg.length) return '인접 적 거점 없음';
   if (!tg.some(c => raidCooldownLeft(c.node) <= 0)) return '적 거점 모두 면역 중';
   if (f === state.player) {
-    const minGold = guerrillaGoldCost(GUERRILLA_PLAYER_SIZES[0]);   // v9.8r: 가장 작은 규모(50명)의 금 5조차 없으면 불가
+    const minGold = guerrillaGoldCost(GUERRILLA_PLAYER_SIZES[0]);   // v9.8s: 가장 작은 규모(50명)의 금 10조차 없으면 불가
     if ((Number(state.gold) || 0) < minGold) return `금 부족 (최소 금 ${minGold} 필요)`;
   }
   return '';
