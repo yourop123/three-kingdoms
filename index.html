@@ -638,6 +638,15 @@ svg.tk-fx-layer text {
 .setup-guide p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin: 0 0 5px 0; }
 .setup-guide p:last-child { margin-bottom: 0; }
 .setup-guide b { color: #f0cc70; font-weight: 600; }
+/* v9.9e (87차): 시작 화면 맨 위 박스 — 이 판의 목표 한 줄(금색·굵게·가운데) + 승리 조건 한 줄(작은 회색) · 자세한 안내는 접힘 */
+.setup-guide .setup-goal-line { font-size: 1.0rem; font-weight: 800; color: #f0cc70; text-align: center; line-height: 1.4; margin: 0 0 4px 0; word-break: keep-all; overflow-wrap: anywhere; }
+.setup-guide .setup-victory-line { font-size: 0.78rem; font-weight: 400; color: var(--muted); text-align: center; line-height: 1.4; margin: 0; word-break: keep-all; }
+.setup-help { margin-top: 7px; border-top: 1px solid var(--border); padding-top: 4px; }
+.setup-help summary { cursor: pointer; font-size: 0.76rem; color: #cbb98f; font-weight: 600; text-align: center; list-style: none; min-height: 28px; padding: 4px 0 2px; }
+.setup-help summary::-webkit-details-marker { display: none; }
+.setup-help summary::after { content: ' ▾'; }
+.setup-help[open] summary::after { content: ' ▴'; }
+.setup-guide .setup-help p { font-size: 0.78rem; color: var(--muted); line-height: 1.5; margin: 4px 0 0 0; text-align: left; }
 .setup-empty { font-size: 0.8rem; color: var(--muted); padding: 6px 2px; }
 .hidden { display: none !important; }
 .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
@@ -1385,6 +1394,12 @@ svg.tk-tut-map-layer.is-on { display: block; }
   content: 'OFF'; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
   padding: 1px 4px; border-radius: 5px; background: #c0392b; color: #fff; font-size: 8px; font-weight: 800; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; pointer-events: none;
 }
+/* v9.9e (87차): HUD 소리 토글 OFF 배지 — 🎬 연출 OFF 와 같은 모양 */
+.hud-ic#btn-sound-toggle { position: relative; font-size: 16px; }
+.hud-ic#btn-sound-toggle[aria-pressed="false"]::after {
+  content: 'OFF'; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+  padding: 1px 4px; border-radius: 5px; background: #c0392b; color: #fff; font-size: 8px; font-weight: 800; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; pointer-events: none;
+}
 /* 글 다이어트(v9.7b): 시작 안내·대업 카드·모달 설명을 짧은 줄·배지 위주로 */
 .setup-guide p { font-size: 0.80rem; line-height: 1.42; margin-bottom: 4px; }
 .proj-desc { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1452,6 +1467,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
     <span class="hud-spacer" aria-hidden="true"></span>
     <span class="hud-icons">
       <button class="hud-ic" id="btn-fx-toggle" type="button" aria-pressed="true" aria-label="지도 연출 켜기/끄기" title="지도 이동·타격·점령 연출 켜기/끄기 (지금: ON)">🎬</button>
+      <!-- v9.9e (87차): 소리 토글 1개 — 효과음·배경음악 함께 켜고 끈다 (상태 localStorage tk_sound_enabled) -->
+      <button class="hud-ic" id="btn-sound-toggle" type="button" aria-pressed="true" aria-label="소리 켜기/끄기" title="효과음·배경음악 켜기/끄기 (지금: ON)">🔊</button>
       <button class="hud-ic" id="btn-fullscreen" type="button" aria-pressed="false" aria-label="전체화면" title="전체화면 (게임 UI 유지)">⛶</button>
       <button class="hud-ic" id="btn-new-game" type="button" aria-label="새 게임" title="새 게임">↻</button>
     </span>
@@ -1752,9 +1769,15 @@ svg.tk-tut-map-layer.is-on { display: block; }
   <div class="modal">
     <h2>삼국 패권전 시작</h2>
     <div class="setup-guide" id="setup-guide">
-      <p>🎯 <b>승리</b> 삼국 통일 = 한반도·요동 26성 · <b>동북아 제패</b> = 평양성·한강 중 1곳 + 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)</p>
-      <p>🏯 <b>거점을 누르면</b> 서랍에서 <b>징병·내정·수송</b> · 하단 <b>출진</b>·<b>턴 종료</b>로 공격·턴 넘기기</p>
-      <p>🗺️ <b>지도</b> 두 손가락으로 확대·축소 · 한 손가락 드래그 · 빈 곳을 탭하면 열린 창이 닫힙니다</p>
+      <!-- v9.9e (87차): 맨 위 = 이 판의 목표 한 줄(국가·시나리오에 맞춰 즉시 바뀜) · 그 밑 = 승리 조건 한 줄 · 기존 3줄 안내는 접힘 도움말로 이동 -->
+      <p class="setup-goal-line" id="setup-goal-line">-</p>
+      <p class="setup-victory-line" id="setup-victory-line">삼국을 통일하거나 중원을 제패하세요</p>
+      <details class="setup-help" id="setup-help">
+        <summary>조작법 · 승리 조건 자세히</summary>
+        <p>🎯 <b>승리</b> 삼국 통일 = 한반도·요동 26성 · <b>동북아 제패</b> = 평양성·한강 중 1곳 + 대륙 핵심 4거점(업·건강·낙양·장안 — 장수왕 편은 평성·건강·낙양·장안) 중 3곳 이상(낙양 또는 장안 1곳 필수)</p>
+        <p>🏯 <b>거점을 누르면</b> 서랍에서 <b>징병·내정·수송</b> · 하단 <b>출진</b>·<b>턴 종료</b>로 공격·턴 넘기기</p>
+        <p>🗺️ <b>지도</b> 두 손가락으로 확대·축소 · 한 손가락 드래그 · 빈 곳을 탭하면 열린 창이 닫힙니다</p>
+      </details>
     </div>
     <div class="setup-step-label">1. 국가 선택</div>
     <div class="choice-list" id="faction-choices"></div>
@@ -1856,7 +1879,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9d';
+const TK_GAME_VERSION = 'v9.9e';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -3292,7 +3315,7 @@ function siegeGearEffect(from, target) {
 const SCENARIOS = [
   {
     id: '4c', faction: 'baekje', name: '4세기 근초고왕 (백제 전성기)', chinaName: '전진', southChinaName: '동진', startYear: 371,
-    desc: '백제 한강·서남해 장악 후 북진 (요동·화북 전진(부견) · 강남 동진) · 신라 영토 4성(서라벌·사벌주·실직·소문, 병력 -20%)',
+    desc: '백제 한강·서남해 장악 (요동·화북 전진(부견) · 강남 동진) · 신라 영토 4성(서라벌·사벌주·실직·소문, 병력 -20%)',   // v9.9e: 목표성 구절 '후 북진' 제거(맨 위 목표 문장과 겹침) — 사실·조건만
     owners: {
       changan:'china', luoyang:'china', taiyuan:'china', pingcheng:'china', ye:'china', shandong:'china', liucheng:'china', xuzhou:'china',
       youzhou:'china', qingzhou:'china', hedong:'china', chenliu:'china',
@@ -4781,6 +4804,28 @@ const SETUP_FACTIONS = ['goguryeo', 'baekje', 'silla'];
 function scenariosForFaction(facId) {
   return SCENARIOS.filter(s => s.faction === facId);
 }
+// v9.9e (87차): 시작 화면 맨 위 '이 판의 목표' 한 줄 — 사용자가 새벽 통화에서 하나씩 직접 골라 확정한 문장(2027-01-01). 문구는 논의 없이 그대로 쓴다.
+// 표에 없는 조합(향후 추가 편 등)은 '국가명, 천하의 주인이 되세요' 범용 문장으로 폴백한다.
+const SETUP_GOAL_LINES = {
+  '4c:baekje': '해상왕국이 되어 바다와 대륙의 주인이 되세요',
+  '4c:goguryeo': '백제의 북진에서 살아남으세요',
+  '4c:silla': '고래 싸움에 등이 터지지 않도록 조심하세요',
+  '5c_early:goguryeo': '광개토대왕이 되어 고구려의 전성기를 이끄세요',
+  '5c_early:baekje': '시대의 흐름을 이겨내고 전성기를 이어가세요',
+  '5c_early:silla': '살아남아 후일을 도모하세요',
+  '5c:goguryeo': '내전을 종식시키고 아버지의 유업을 완수하세요',
+  '5c:baekje': '고구려에게 복수하고 영광을 되찾으세요',
+  '5c:silla': '적의 적과 손을 잡아 거인을 이겨내세요',
+  '6c:silla': '신라를 위해 비정한 승리자가 되세요',
+  '6c:goguryeo': '선조의 영광을 되찾으세요',
+  '6c:baekje': '신라에게 복수하고 천년의 기틀을 마련하세요'
+};
+function setupGoalFor(scenId, facId) {
+  const key = `${scenId}:${facId}`;
+  if (Object.prototype.hasOwnProperty.call(SETUP_GOAL_LINES, key)) return SETUP_GOAL_LINES[key];
+  const fn = (typeof FACTIONS !== 'undefined' && FACTIONS[facId] && FACTIONS[facId].name) ? FACTIONS[facId].name : '우리';
+  return `${fn}, 천하의 주인이 되세요`;
+}
 // v9.6.6 (38차 패치): 시나리오에서 해당 국가가 시작할 때 보유하는 거점 수 (챌린지 배지 '도전 · N성'용)
 function scenarioStartNodeCount(scen, facId) {
   if (!scen || !scen.owners) return 0;
@@ -4803,6 +4848,10 @@ function renderSetup() {
     chBtn.setAttribute('aria-pressed', setupChallengeMode ? 'true' : 'false');
     chBtn.textContent = setupChallengeMode ? '🔓 전 시대 자유 선택 (챌린지) · 켜짐' : '🔓 전 시대 자유 선택 (챌린지)';
   }
+
+  // v9.9e (87차): 맨 위 '이 판의 목표' — 국가·시나리오 선택이 바뀔 때마다 즉시 다시 그린다
+  const goalLine = document.getElementById('setup-goal-line');
+  if (goalLine) goalLine.textContent = selectedScenarioId ? setupGoalFor(selectedScenarioId, selectedFactionId) : '국가와 시나리오를 선택하세요';
 
   // 1) 국가 선택
   const faBox = document.getElementById('faction-choices');
@@ -5836,6 +5885,225 @@ function tkFxSkip() {
   return pending;
 }
 tkFxPrefLoad();
+
+// ==== v9.9e (87차): 사운드 — WebAudio 합성 효과음 5종 + 배경음악(bgm.mp3) 루프 ====
+// · 효과음(외부 파일 없이 합성): 출진 북(march) · 타격(hit) · 점령(capture) · 승리(victory)/패배(defeat) · 버튼 클릭(click).
+// · 배경음악: 같은 폴더 bgm.mp3 (단독 실행 HTML 는 data URI 내장) · <audio> 루프 · 볼륨 0.35.
+// · 소리 토글 1개(#btn-sound-toggle · HUD 🔊/🔇 · localStorage 'tk_sound_enabled') — 효과음·BGM 을 함께 끈다.
+// · 모바일 자동재생: 첫 터치(pointerdown/touchstart/keydown) 또는 출정하기 탭 뒤에만 재생(tkSoundUnlocked).
+// · AudioContext·Audio 가 없는 환경(구 iOS·QuickJS 테스트)에서는 조용히 넘어가고 게임 진행·테스트에는 전혀 영향을 주지 않는다.
+const TK_SOUND_STORAGE_KEY = 'tk_sound_enabled';
+const TK_BGM_SRC = 'bgm.mp3';
+const TK_BGM_VOLUME = 0.35;
+const TK_SFX_CLICK_MIN_GAP_MS = 40;
+const TK_SFX_HIT_MIN_GAP_MS = 180;
+let tkSoundEnabled = true;
+let tkSoundUnlocked = false;
+let tkSoundInited = false;
+let tkAudioCtx = null;
+let tkBgmEl = null;
+let tkSfxLastClickAt = 0;
+let tkSfxLastHitAt = 0;
+const tkSoundStats = { sfx: 0, blocked: 0, bgm: 0, click: 0, march: 0, hit: 0, capture: 0, victory: 0, defeat: 0 };
+
+function tkSoundPrefLoad() {
+  try { if (typeof localStorage !== 'undefined' && localStorage.getItem(TK_SOUND_STORAGE_KEY) === '0') tkSoundEnabled = false; } catch (e) {}
+}
+function tkSoundPrefSave() {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(TK_SOUND_STORAGE_KEY, tkSoundEnabled ? '1' : '0'); } catch (e) {}
+}
+function tkSoundCtor() {
+  try {
+    if (typeof window === 'undefined' || !window) return null;
+    return window.AudioContext || window.webkitAudioContext || null;
+  } catch (e) { return null; }
+}
+function tkSoundCtx() {
+  if (!tkSoundEnabled) return null;
+  const AC = tkSoundCtor();
+  if (!AC) return null;
+  try {
+    if (!tkAudioCtx) tkAudioCtx = new AC();
+    if (tkAudioCtx && tkAudioCtx.state === 'suspended' && typeof tkAudioCtx.resume === 'function' && tkSoundUnlocked) {
+      try { const pr = tkAudioCtx.resume(); if (pr && typeof pr.catch === 'function') pr.catch(function () {}); } catch (e) {}
+    }
+    return tkAudioCtx || null;
+  } catch (e) { tkAudioCtx = null; return null; }
+}
+// 합성 기본기 1 — 사인파·삼각파 등 단음 (주파수 f0→f1 글라이드 · dur초 · gain 진폭 · at 지연)
+function tkSfxTone(ctx, type, f0, f1, dur, gain, at) {
+  const t0 = (Number(ctx.currentTime) || 0) + (at || 0);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(Math.max(1, f0), t0);
+  if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
+  g.gain.setValueAtTime(Math.max(0.0001, gain), t0);
+  g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.03);
+}
+// 합성 기본기 2 — 저역 통과 노이즈 버스트(북·타격의 동체감)
+function tkSfxNoise(ctx, dur, gain, freq, q, at) {
+  const t0 = (Number(ctx.currentTime) || 0) + (at || 0);
+  const sr = Number(ctx.sampleRate) || 44100;
+  const len = Math.max(1, Math.floor(sr * dur));
+  const buf = ctx.createBuffer(1, len, sr);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const flt = ctx.createBiquadFilter();
+  flt.type = 'lowpass';
+  flt.frequency.setValueAtTime(Math.max(20, freq || 600), t0);
+  if (flt.Q && typeof flt.Q.setValueAtTime === 'function') flt.Q.setValueAtTime(q || 0.8, t0);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(Math.max(0.0001, gain), t0);
+  g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + dur + 0.03);
+}
+function tkSfxPlay(ctx, name) {
+  switch (name) {
+    case 'click':   // 버튼 클릭 — 짧은 삑
+      tkSfxTone(ctx, 'sine', 660, 520, 0.055, 0.07, 0);
+      return true;
+    case 'march':   // 출진 북 — 낮은 북 두 번
+      tkSfxTone(ctx, 'sine', 120, 46, 0.22, 0.34, 0);
+      tkSfxNoise(ctx, 0.16, 0.18, 220, 0.7, 0);
+      tkSfxTone(ctx, 'sine', 105, 42, 0.26, 0.28, 0.17);
+      tkSfxNoise(ctx, 0.16, 0.14, 180, 0.7, 0.17);
+      return true;
+    case 'hit':     // 타격 — 노이즈 + 낮은 사각파 펀치
+      tkSfxNoise(ctx, 0.14, 0.26, 1400, 0.9, 0);
+      tkSfxTone(ctx, 'square', 170, 60, 0.12, 0.16, 0);
+      return true;
+    case 'capture': // 점령 — 상승 2음
+      tkSfxTone(ctx, 'triangle', 523.25, 523.25, 0.14, 0.15, 0);
+      tkSfxTone(ctx, 'triangle', 783.99, 783.99, 0.22, 0.16, 0.12);
+      return true;
+    case 'victory': // 승리 — 상승 아르페지오 4음
+      tkSfxTone(ctx, 'triangle', 523.25, 523.25, 0.18, 0.16, 0);
+      tkSfxTone(ctx, 'triangle', 659.25, 659.25, 0.18, 0.16, 0.16);
+      tkSfxTone(ctx, 'triangle', 783.99, 783.99, 0.18, 0.16, 0.32);
+      tkSfxTone(ctx, 'triangle', 1046.5, 1046.5, 0.42, 0.18, 0.48);
+      return true;
+    case 'defeat':  // 패배 — 하강 4음
+      tkSfxTone(ctx, 'sine', 392, 392, 0.22, 0.16, 0);
+      tkSfxTone(ctx, 'sine', 329.63, 329.63, 0.22, 0.16, 0.2);
+      tkSfxTone(ctx, 'sine', 261.63, 261.63, 0.22, 0.16, 0.4);
+      tkSfxTone(ctx, 'sine', 196, 174.6, 0.5, 0.18, 0.6);
+      return true;
+    default:
+      return false;
+  }
+}
+// 효과음 1회 재생 — 소리 OFF · 첫 터치 전(모바일 자동재생 제한) · AudioContext 없음 → 조용히 false
+function tkSfx(name) {
+  try {
+    if (!tkSoundEnabled || !tkSoundUnlocked) { if (name !== 'click') tkSoundStats.blocked += 1; return false; }
+    if (name === 'click') {
+      const nowC = Date.now();
+      if (nowC - tkSfxLastClickAt < TK_SFX_CLICK_MIN_GAP_MS) return false;
+      tkSfxLastClickAt = nowC;
+    }
+    if (name === 'hit') {
+      const nowH = Date.now();
+      if (nowH - tkSfxLastHitAt < TK_SFX_HIT_MIN_GAP_MS) return false;
+      tkSfxLastHitAt = nowH;
+    }
+    const ctx = tkSoundCtx();
+    if (!ctx) { tkSoundStats.blocked += 1; return false; }
+    if (!tkSfxPlay(ctx, name)) return false;
+    tkSoundStats.sfx += 1;
+    if (typeof tkSoundStats[name] === 'number') tkSoundStats[name] += 1;
+    return true;
+  } catch (e) { return false; }
+}
+// 연출 타이밍(이동 460ms · 타격 350ms)에 맞춰 효과음을 조금 늦게 재생
+function tkSoundAfter(ms, name) {
+  try {
+    if (typeof setTimeout !== 'function') return null;
+    return setTimeout(function () { tkSfx(name); }, ms);
+  } catch (e) { return null; }
+}
+function tkBgmEnsure() {
+  if (tkBgmEl) return tkBgmEl;
+  try {
+    let a = null;
+    if (typeof window !== 'undefined' && typeof window.Audio === 'function') a = new window.Audio(TK_BGM_SRC);
+    else if (typeof document !== 'undefined' && typeof document.createElement === 'function') a = document.createElement('audio');
+    if (!a) return null;
+    if (!a.src) a.src = TK_BGM_SRC;
+    a.loop = true;
+    try { a.preload = 'auto'; } catch (e) {}
+    try { a.volume = TK_BGM_VOLUME; } catch (e) {}
+    tkBgmEl = a;
+  } catch (e) { tkBgmEl = null; }
+  return tkBgmEl;
+}
+function tkBgmPlay() {
+  if (!tkSoundEnabled || !tkSoundUnlocked) return false;
+  const a = tkBgmEnsure();
+  if (!a || typeof a.play !== 'function') return false;
+  try {
+    const pr = a.play();
+    if (pr && typeof pr.catch === 'function') pr.catch(function () {});
+    tkSoundStats.bgm += 1;
+    return true;
+  } catch (e) { return false; }
+}
+function tkBgmPause() {
+  if (!tkBgmEl) return false;
+  try { if (typeof tkBgmEl.pause === 'function') tkBgmEl.pause(); return true; } catch (e) { return false; }
+}
+// 첫 사용자 제스처 — AudioContext 재개 + BGM 시작 (한 번만 하면 이후는 그대로 재생)
+function tkSoundUnlock() {
+  tkSoundUnlocked = true;
+  if (!tkSoundEnabled) return false;
+  const ctx = tkSoundCtx();
+  if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+    try { const pr = ctx.resume(); if (pr && typeof pr.catch === 'function') pr.catch(function () {}); } catch (e) {}
+  }
+  return tkBgmPlay();
+}
+function tkSoundSyncToggle() {
+  const btn = document.getElementById('btn-sound-toggle');
+  if (!btn) return;
+  btn.textContent = tkSoundEnabled ? '🔊' : '🔇';
+  btn.setAttribute('aria-pressed', tkSoundEnabled ? 'true' : 'false');
+  if (btn.classList) btn.classList.toggle('is-off', !tkSoundEnabled);
+  btn.setAttribute('aria-label', tkSoundEnabled ? '소리 ON — 누르면 끄기' : '소리 OFF — 누르면 켜기');
+  btn.setAttribute('title', tkSoundEnabled ? '효과음·배경음악 ON (지금: ON) — 누르면 끄기' : '효과음·배경음악 OFF (지금: OFF) — 누르면 켜기');
+}
+function tkSoundSetEnabled(on) {
+  tkSoundEnabled = !!on;
+  tkSoundPrefSave();
+  if (tkSoundEnabled) { tkSoundUnlock(); tkSfx('click'); }
+  else tkBgmPause();
+  tkSoundSyncToggle();
+  return tkSoundEnabled;
+}
+function tkSoundToggle() { return tkSoundSetEnabled(!tkSoundEnabled); }
+// 전역 리스너 — 첫 터치에 잠금 해제 · 버튼 클릭 효과음
+function tkSoundInit() {
+  if (tkSoundInited) return;
+  tkSoundInited = true;
+  try {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    const unlock = function () { if (!tkSoundUnlocked) tkSoundUnlock(); };
+    document.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    document.addEventListener('touchstart', unlock, { capture: true, passive: true });
+    document.addEventListener('keydown', unlock, true);
+    document.addEventListener('click', function (e) {
+      if (!tkSoundEnabled) return;
+      const t = e && e.target;
+      const el = t && typeof t.closest === 'function' ? t.closest('button, a.btn, .choice-card, .tab-btn, .tk-rail-btn, .map-ctrl-btn, .hud-ic, summary') : null;
+      if (el) tkSfx('click');
+    }, true);
+  } catch (e) {}
+}
+tkSoundPrefLoad();
 
 // ==== v9.8i (65차 패치): 지도 마커 화풍 리뉴얼 — 양피지 성곽 + 잉크 외곽선 · 깃발 제거 · 국가색 병력 배지 · 줌별 정보량 ====
 // · 3등급 성곽 실루엣(대성 16 · 중성 13 · 소성 15 = 44성): 성벽·성루(垛口)·아치 성문 + 어두운 갈색 성문 채움.
@@ -8195,6 +8463,8 @@ function showEnd(title, desc) {
   document.getElementById('end-title').textContent = title;
   document.getElementById('end-desc').textContent = desc;
   document.getElementById('end-overlay').classList.remove('hidden');
+  // v9.9e (87차): 승리·패배 효과음 (제목에 멸망/패배 → defeat, 그 외 → victory)
+  tkSfx(/멸망|패배/.test(String(title)) ? 'defeat' : 'victory');
   applyGameOverUi();
 }
 
@@ -10503,6 +10773,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     if (typeof restoreAttackView === 'function') restoreAttackView();
     return;
   }
+  tkSfx('march');   // v9.9e (87차): 출진 북 — 플레이어 출진 확정 순간
   const pf = FACTIONS[state.player];
   const navalCost = getNavalCost(from, sea);
   const isLR = !!sea2;   // v9.8h: 해로 장거리(2해로) 타격
@@ -10676,6 +10947,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       addLog(`[🩸 타격 후 회군 · ${tacticName}] ${from.name}→${target.name} 타격 성공! 성을 점령하지 않고 회군 — ${target.name} 수비 병력 -${fmtTroops(beforeDefRaid - target.troops)} (잔여 ${fmtTroops(target.troops)}) · 회군 손실 ${lostTxt} · AP ${apCost} 소모 · ${target.name} 소모 공격 면역 ${RAID_COOLDOWN_TURNS}턴`, 'good');
       // v9.7a: 연출 — 출발 성 → 도착 성 이동 후 섬광·피해 숫자 (점령 없음)
       tkFxEnqueue({ kind: 'raid', fromId: fxFromId, toId: fxToId, color: fxOwnerColor, sea: fxSea, dmg: Math.max(0, beforeDefRaid - target.troops), captured: false, troopText: fxTroopText });
+      tkSoundAfter(TK_FX_MOVE_MS, 'hit');   // v9.9e: 연출 타격 시점에 타격음
       if (typeof restoreAttackView === 'function') restoreAttackView();
       if (state && state.selectedNodeId && state.selectedNodeId !== attackSelBefore && typeof ensureNodeVisible === 'function') ensureNodeVisible(state.selectedNodeId, { force: true });
       return;
@@ -10761,6 +11033,8 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     }
     // v9.7a: 연출 — 출발 성 → 도착 성 이동 → 섬광·피해 숫자 → 점령 강조 펄스 (게임 상태는 이미 반영됨 · 비차단)
     tkFxEnqueue({ kind: 'attack', fromId: fxFromId, toId: fxToId, color: fxOwnerColor, sea: fxSea, dmg: Math.max(0, fxDefBeforeAtk), captured: true, troopText: fxTroopText });
+    tkSoundAfter(TK_FX_MOVE_MS, 'hit');                                 // v9.9e: 타격음 → 점령음 (연출과 같은 타이밍)
+    tkSoundAfter(TK_FX_MOVE_MS + TK_FX_HIT_MS, 'capture');
   } else {
     const fxDefBeforeLose = target.troops;
     target.troops = Math.max(10, Math.round(target.troops - atkPower * 0.35 * polDefLossMult(target.owner) * uniqueDefLossMult(target.owner) * generalTraitDefLossMult(target)));
@@ -10784,6 +11058,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       : `[${tacticName}] ${target.name} 공략 실패 (아군 정예 우선 손실 · 적 병력 ${fmtTroops(target.troops)})`, 'bad');
     // v9.7a: 연출 — 출발 성 → 도착 성 이동 후 섬광·피해 숫자 (공략 실패)
     tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: fxFromId, toId: fxToId, color: fxOwnerColor, sea: fxSea, dmg: Math.max(0, fxDefBeforeLose - target.troops), captured: false, failed: true, troopText: fxTroopText });
+    tkSoundAfter(TK_FX_MOVE_MS, 'hit');   // v9.9e: 공략 실패도 타격음
     if (from.siegeGear) {   // v8.2 공성 병기: 공격 패배 시 소실
       const lostGear = nodeSiegeGear(from);
       from.siegeGear = null;
@@ -11894,6 +12169,7 @@ function endTurn() {
           state.lastTurnAlerts.push(`${t.name}(소모 공격 피격 · ${aiName})`);
           addLog(`[🩸 적습 피격] ${aiName}군이 ${josa(t.name, '을/를')} 타격 후 회군했습니다! 성은 지켜냈지만 수비 병력 -${fmtTroops(raidDmgT)} (잔여 ${fmtTroops(t.troops)})`, 'bad');
           tkFxEnqueue({ kind: 'raid', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, raidDmgT), captured: false, troopText: fxAiTroop, compact: true });
+          tkSfx('hit');   // v9.9e (87차): AI 소모 공격이 내 성에 들어온 순간 타격음
         }
         aiStrikesByTarget[t.id] = (aiStrikesByTarget[t.id] || 0) + 1;
         aiAttacked.add(strong.id);
@@ -11932,6 +12208,7 @@ function endTurn() {
           addLog(`[⚔️ 적습 피격] ${aiName}군이 ${josa(t.name, '을/를')} 탈환/점령했습니다!${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}${sea2 ? ' (⛵ 2해로 장거리 해로 기습)' : ''}`, 'bad');
           if (fallenMineTxt) addLog(`[성 함락] ${t.name}의 ${josa(fallenMineTxt, '이/가')} 함락과 함께 소실되었습니다.`, 'bad');
           tkFxEnqueue({ kind: 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, fxAiDefBefore), captured: true, troopText: fxAiTroop, compact: true });
+          tkSfx('hit');   // v9.9e (87차): AI가 내 성을 함락한 순간 타격음
         }
         // v9.6.11: 잃었던 전략 요충지를 되찾음 — 계측·로그 (점령 보상·수치는 기존 그대로)
         if (!wasAbandonedT && aiLostStrategicSet.has(t.id)) {
@@ -11957,6 +12234,7 @@ function endTurn() {
           state.lastTurnAlerts.push(`${t.name}(방어 성공 · ${aiName}${isMarch ? ' ⚡강행군' : ''}${isRaid ? ' 🩸소모 공격' : ''}${sea2 ? ' ⛵장거리해로' : ''})`);
           addLog(`[🛡️ 방어 성공] ${aiName}군이 ${josa(t.name, '을/를')} 공격했으나 격퇴! (잔여 ${fmtTroops(t.troops)})${t.fortified ? ' (방어 보강 피해 -30%)' : ''}${isMarch ? ' (⚡ 강행군 · 2칸 원정)' : ''}${isRaid ? ' (🩸 소모 공격 · 타격 후 회군 실패)' : ''}`, 'hangang');
           tkFxEnqueue({ kind: isRaid ? 'raid' : 'attack', fromId: strong.id, toId: t.id, color: fxAiColor, sea: !!aiSeaEdge, dmg: Math.max(0, beforeRaidDefT - t.troops), captured: false, failed: true, troopText: fxAiTroop, compact: true });
+          tkSfx('hit');   // v9.9e (87차): AI가 내 성을 공격한 순간 타격음
         }
         if (isRaid) addLog(`[🩸 소모 공격 실패] ${aiName} ${strong.name}→${t.name} 타격 후 회군 실패 — 수비 병력 -${fmtTroops(Math.max(0, beforeRaidDefT - t.troops))} (잔여 ${fmtTroops(t.troops)})`, wasMine ? 'bad' : '');
       }
@@ -14954,6 +15232,11 @@ function initMapPanZoom() {
   const fxToggleBtn = document.getElementById('btn-fx-toggle');
   if (fxToggleBtn) fxToggleBtn.onclick = () => { tkFxToggle(); };
   tkFxSyncToggle();
+  // v9.9e (87차): 소리 토글(🔊/🔇) · 첫 터치 잠금 해제 · 버튼 클릭 효과음 리스너
+  const soundToggleBtn = document.getElementById('btn-sound-toggle');
+  if (soundToggleBtn) soundToggleBtn.onclick = () => { tkSoundToggle(); };
+  tkSoundSyncToggle();
+  tkSoundInit();
   // v9.7a (47차 패치): 연출 재생 중 화면(지도·HUD 등) 아무 곳이나 탭하면 대기 중인 연출을 즉시 건너뛴다 (토글 버튼 제외)
   const stageRoot = document.getElementById('stage-root');
   if (stageRoot && stageRoot.addEventListener) {
