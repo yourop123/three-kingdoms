@@ -1842,7 +1842,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.7i';
+const TK_GAME_VERSION = 'v9.8q';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2544,9 +2544,9 @@ function polDefMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B')
 function polDefLossMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 0.92 : 1; } // v8.0: 손실 -12% → -8% 미세 조정
 // ==== v9.8p (72차 패치): 태학 설립 전면 재설계 — 정예 강화 단일 효과 ====
 //  · 구 효과(징병·정예 모집 -15%·최저가 · 세수 +15 · 매 턴 정예 승격 2곳 · 태학 강학) 전부 제거
-//  · TAEHAK_ELITE_MULT_BONUS 0.2: 플레이어 고구려가 태학 완공 시 주력 정예 공격·방어 배율 +0.2
-//    (기본 1.6→1.8 · 방어 1.5→1.7 · 3국 고유 배율 1.92→2.12)
-const TAEHAK_ELITE_MULT_BONUS = 0.2;
+//  · TAEHAK_ELITE_MULT_BONUS 0.1 (v9.8q 73차: 0.2 → 0.1 하향 — 태학 +0.2 반사실에서 승률 +11.7%p(공격형)·+23.3%p(안전)로 과해 사용자 확정):
+//    플레이어가 태학 완공 시 주력 정예 공격·방어 배율 +0.1 (기본 1.6→1.7 · 방어 1.5→1.6 · 3국 고유 배율 1.92→2.02)
+const TAEHAK_ELITE_MULT_BONUS = 0.1;
 function taehakEliteMultBonus(owner) { return (state && owner === state.player && hasProj('taehak')) ? TAEHAK_ELITE_MULT_BONUS : 0; }
 function taehakActive(fid) { return !!(state && (!fid || fid === state.player) && hasProj('taehak')); }   // 플레이어 본인 대업만 (표시용)
 function polRecruitCost(fid) {
@@ -2914,12 +2914,12 @@ function eliteSecOf(n) {
 function eliteTotalOf(n) { return eliteMainOf(n) + eliteSecOf(n); }
 // 공격 정예 전력 — 주력 × 1.6 × 고유 atkElite(3국 1.92) + 보조 × 1.2
 function eliteAtkPower(main, sec, owner, sea, formation) {
-  // v9.8p: 태학 설립 — 플레이어 주력 정예 공격 배율 +0.2 (1.6→1.8 · 3국 고유 1.92→2.12)
+  // v9.8p: 태학 설립 — 플레이어 주력 정예 공격 배율 +0.1 (v9.8q 73차: 0.2 → 0.1 · 1.6→1.7 · 3국 고유 1.92→2.02)
   return (Number(main) || 0) * (1.6 * uniqueAtkEliteMult(owner, sea, formation) + taehakEliteMultBonus(owner)) + (Number(sec) || 0) * ELITE_SEC_ATK_BASE;
 }
 // 방어 정예 전력 — 주력 × defEliteMult(1.5/1.6/1.75) + 보조 × 1.2
 function eliteDefPower(main, sec, owner) {
-  // v9.8p: 태학 설립 — 플레이어 주력 정예 방어 배율 +0.2 (1.5→1.7 등)
+  // v9.8p: 태학 설립 — 플레이어 주력 정예 방어 배율 +0.1 (v9.8q 73차: 0.2 → 0.1 · 1.5→1.6 등)
   return (Number(main) || 0) * (uniqueDefEliteMult(owner) + taehakEliteMultBonus(owner)) + (Number(sec) || 0) * ELITE_SEC_DEF_BASE;
 }
 function nodeEliteAtkPower(n, owner, sea, formation) { return eliteAtkPower(eliteMainOf(n), eliteSecOf(n), owner || (n && n.owner), sea, formation); }
@@ -2982,7 +2982,7 @@ function unitMultParts(owner) {
   const u = UNIQUE_ELITES[owner] || null;
   const fe = FACTION_ELITE_TRAITS[owner] || null;
   const fmt = n => String(Number(Number(n).toFixed(2)));
-  const taeB = (typeof taehakEliteMultBonus === 'function') ? taehakEliteMultBonus(owner) : 0;   // v9.8p: 태학 +0.2
+  const taeB = (typeof taehakEliteMultBonus === 'function') ? taehakEliteMultBonus(owner) : 0;   // v9.8q: 태학 +0.1
   const eliteAtk = fmt(1.6 * uniqueAtkEliteMult(owner, false, null) + taeB);
   const eliteDef = fmt(uniqueDefEliteMult(owner) + taeB);
   const castleDefPct = uniqueDefBonusPct(owner);
@@ -3208,22 +3208,27 @@ function attackCounterMult(from, target, atkOpts, defOpts) {
 }
 // 공성 병기 (충차·투석기) — 별도 병종이 아닌 성에서 제작해 출진 부대에 장착하는 장비
 const SIEGE_GEARS = {
-  ram: { id: 'ram', icon: '🛡️', name: '충차', cost: 45, desc: '출진 시 적 성곽 방어 보너스를 50% 상쇄(예: +30% → +15%). 강행군 불가 · 공격 패배 시 소실.' },
-  catapult: { id: 'catapult', icon: '🪨', name: '투석기', cost: 55, desc: '출진 시 적 성곽 방어 -8%p 상쇄 + 적 수비 병력 8% 감소(최소 100명 유지). 강행군 불가 · 공격 패배 시 소실.' }
+  ram: { id: 'ram', icon: '🛡️', name: '충차', cost: 45, desc: '출진 시 적 성곽 방어 보너스를 50% 상쇄(예: +30% → +15%). 산성은 60%만 상쇄(예: +30% → +21%). 강행군 불가 · 공격 패배 시 소실.' },
+  catapult: { id: 'catapult', icon: '🪨', name: '투석기', cost: 55, desc: '출진 시 적 성곽 방어 -8%p 상쇄 + 적 수비 병력 8% 감소(최소 100명 유지). 산성은 성곽 상쇄 60%만(-5%p). 강행군 불가 · 공격 패배 시 소실.' }
 };
+// v9.8q (73차): 산성에서는 공성 병기의 성곽 방어 상쇄 효율이 60%만 적용된다 (충차 50%→30% · 투석기 최대 -8%p→-5%p, 정수 라운딩)
+const CASTLE_SAN_SIEGE_EFF_MULT = 0.6;
 function nodeSiegeGear(n) { const g = n && n.siegeGear; return (g && SIEGE_GEARS[g]) ? SIEGE_GEARS[g] : null; }
 function siegeGearEffect(from, target) {
   const g = nodeSiegeGear(from);
   if (!g || !target) return { defCut: 0, troopCut: 0, label: '' };
-  // v9.8p: 산성 특성 보정(+12%p)까지 포함한 성곽 방어를 상쇄 대상으로 삼는다 — 공성 병기가 산성에 더 효율적
+  // v9.8p: 산성 특성 보정(+12%p)까지 포함한 성곽 방어를 상쇄 대상으로 삼는다
+  // v9.8q: 산성(castleKindOf === 'san')일 때만 성곽 방어 상쇄(defCut)에 ×0.6 — 투석기 수비 병력 감소(troopCut)는 산성에서도 그대로 8%
   const fortBase = (Number(target.defBonus) || 0) + (typeof castleFortBonusPct === 'function' ? castleFortBonusPct(target) : 0);
+  const isSan = (typeof castleKindOf === 'function') && castleKindOf(target) === 'san';
+  const effMult = isSan ? CASTLE_SAN_SIEGE_EFF_MULT : 1;
   if (g.id === 'ram') {
-    const cut = Math.round(fortBase * 0.5);
-    return { defCut: cut, troopCut: 0, label: `🛡️ 충차: 성곽 방어 50% 상쇄 (-${cut}%)` };
+    const cut = Math.round(fortBase * 0.5 * effMult);
+    return { defCut: cut, troopCut: 0, label: isSan ? `🛡️ 충차: 성곽 방어 50% 상쇄 (산성 60%만) → -${cut}%` : `🛡️ 충차: 성곽 방어 50% 상쇄 (-${cut}%)` };
   }
-  const cut = Math.min(fortBase, 8);
+  const cut = Math.round(Math.min(fortBase, 8) * effMult);
   const tcut = Math.min(Math.max(0, (Number(target.troops) || 0) - 20), Math.floor((Number(target.troops) || 0) * 0.08));
-  return { defCut: cut, troopCut: tcut, label: `🪨 투석기: 성곽 방어 -${cut}%p 상쇄 · 수비 병력 -${fmtTroops(tcut)}명` };
+  return { defCut: cut, troopCut: tcut, label: isSan ? `🪨 투석기: 성곽 방어 -${cut}%p 상쇄 (산성 60%만) · 수비 병력 -${fmtTroops(tcut)}명` : `🪨 투석기: 성곽 방어 -${cut}%p 상쇄 · 수비 병력 -${fmtTroops(tcut)}명` };
 }
 
 // 새 시나리오(편)는 이 배열에 항목 하나만 추가하면 됩니다.
@@ -3664,10 +3669,10 @@ const GREAT_PROJECTS = {
       desc: '한반도 적 거점 출진 +8% · 방어 보강 상한 +15%p(35→50%) · 한강 보유 시 매 턴 금 +25',
       effect: '한반도 남진 +8% · 방어 상한 50% · 한강 보유 시 턴당 금 +25' },
     // v8.4: 건설 대업(kind: 'build') — 분기 선택과 별개로 나라당 2개 모두 완공 가능
-    // v9.8p (72차 패치): 태학 설립 전면 재설계 — 정예 강화 단일 효과 (정예 공격·방어 배율 +0.2)
+    // v9.8p (72차 패치) → v9.8q (73차 패치): 태학 설립 전면 재설계 — 정예 강화 단일 효과 (정예 공격·방어 배율 +0.1 · 0.2→0.1 하향)
     { id: 'taehak', legacy: true, kind: 'build', name: '태학 설립', cost: 420, turns: 5,
-      desc: '🏛️ 태학 설립 — 정예 강화(정예 공격·방어 배율 +0.2).',
-      effect: '정예 강화(정예 공격·방어 배율 +0.2)' },
+      desc: '🏛️ 태학 설립 — 정예 강화(정예 공격·방어 배율 +0.1).',
+      effect: '정예 강화(정예 공격·방어 배율 +0.1)' },
     { id: 'stele', legacy: true, kind: 'build', name: '광개토왕릉비 건립', cost: 480, turns: 5,
       desc: '고구려 천하관 확립 → 육군(해로 제외) 공격력 +12%',
       effect: '육군 공격 +12%' },
@@ -5612,7 +5617,7 @@ function castleKindOf(n, formalOwner) {
 }
 // ==== v9.8p (72차 패치): 성곽 유형별 특성 ====
 // 그림만 다르던 4종 성곽(수도 su · 일반/평야성 ilban · 산성 san · 항구 hanggu)에 수치 특성을 준다.
-//   산성: 방어 보정 +12%p (유효 성곽 보정에 가산 · 공성 병기 defCut·공성 특성·특수병 공성 보정이 함께 깎는다 → 공성 병기로 뚫는다)
+//   산성: 방어 보정 +12%p (유효 성곽 보정에 가산 · 공성 병기 defCut(단 산성은 60%만)·공성 특성·특수병 공성 보정이 함께 깎는다 → 공성 병기로 뚫는다)
 //   평야성: 세수 +10% · 인구 상한 +20(내부 수치 = 표시 +100명)
 //   항구: 해상 방어 +8%p (해로 공격으로 방어할 때)
 //   수도: 기존 정식 수도 규칙 그대로 (방어 +15% · 수도 상실 페널티)
@@ -5625,7 +5630,7 @@ function castleKindSeaDefPct(node, sea) { return (sea && node && castleKindOf(no
 function castleKindTraitText(node) {
   if (!node) return '';
   const k = castleKindOf(node);
-  if (k === 'san') return `⛰ 산성 특성 — 방어 +${CASTLE_TRAIT_SAN_DEF}% (공성 병기로 상쇄)`;
+  if (k === 'san') return `⛰ 산성 특성 — 방어 +${CASTLE_TRAIT_SAN_DEF}% (공성 병기 상쇄 60%)`;
   if (k === 'ilban') return `🌾 평야성 특성 — 세수 +${Math.round((CASTLE_TRAIT_ILBAN_INCOME_MULT - 1) * 100)}% · 인구 상한 +${fmtTroops(CASTLE_TRAIT_ILBAN_POP_BONUS)}명`;
   if (k === 'hanggu') return `⚓ 항구 특성 — 해상 방어 +${CASTLE_TRAIT_HANGGU_SEA_DEF}%`;
   return `🏯 수도 — 정식 수도 규칙 (방어 +${CAPITAL_DEF_BONUS}%)`;
@@ -6424,7 +6429,7 @@ function computeFactionPowers(opts) {
       // v9.8f (61차 패치): 주장+부장 배치와 주장 방어 특성을 실제 방어 전투와 같은 배율로 반영 (부장 무력 50% · 합산 상한 ×1.35 · 부장 특성 제외)
       const genMult = nodeDefGenMult(n);
       const defMult = 1 + Math.max(0, Number(n.defBonus) || 0) / POWER_DEF_DIV;
-      milRaw += (troops + eliteMain * (POWER_ELITE_MULT + taehakEliteMultBonus(fid)) + eliteSec * ELITE_SEC_DEF_BASE + special * POWER_SPECIAL_MULT) * genMult * defMult;   // v9.8p: 태학 +0.2
+      milRaw += (troops + eliteMain * (POWER_ELITE_MULT + taehakEliteMultBonus(fid)) + eliteSec * ELITE_SEC_DEF_BASE + special * POWER_SPECIAL_MULT) * genMult * defMult;   // v9.8q: 태학 +0.1
     });
     const military = Math.round(milRaw * TROOP_SCALE);
     const effectiveIncome = Math.round(b.income * (f.incomeMult || 1) * scenarioIncomeMult(fid) * polEcoTaxMult(fid)) + (b.hangang ? POWER_HANGANG_GOLD : 0);
@@ -11053,7 +11058,7 @@ function endTurn() {
       const effT = Math.max(0, n.troops - gfx.troopCut);
       const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-      const eliteDefEst = eliteMainOf(n) * (uniqueDefEliteMult(n.owner) + taehakEliteMultBonus(n.owner)) * AI_DEF_ELITE_SCALE + eliteSecOf(n) * ELITE_SEC_DEF_BASE * AI_DEF_ELITE_SCALE;   // v9.8n: 주력·보조 분리 반영 · v9.8p: 태학 +0.2
+      const eliteDefEst = eliteMainOf(n) * (uniqueDefEliteMult(n.owner) + taehakEliteMultBonus(n.owner)) * AI_DEF_ELITE_SCALE + eliteSecOf(n) * ELITE_SEC_DEF_BASE * AI_DEF_ELITE_SCALE;   // v9.8n: 주력·보조 분리 반영 · v9.8q: 태학 +0.1
       return (effT + (najeF ? najeF.reinforce : 0) + eliteDefEst + (n.special || 0) * nodeSpecialDefMult(n)) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * (1 + navalDefAdd / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
     };
     // v8.14 (24차 패치): 합동 소모전(선빵)·전선 재배치 판단 도우미
@@ -12517,7 +12522,7 @@ function showSiegeGearModal() {
   ];
   if (cur) opts.push({ label: `🔧 ${cur.name} 해제 (AP·금 소모 없음)`, desc: '장착한 공성 병기를 내려놓습니다 (강행군 가능해짐).', apply: () => { n.siegeGear = null; addLog(`[공성 병기 해제] ${n.name}의 ${josa(cur.name, '을/를')} 내려놓았습니다.`, ''); } });
   opts.push({ label: '❌ 취소', desc: '제작하지 않고 닫습니다 (AP·금 소모 없음).', apply: () => {} });
-  showPoliticalEvent(`${n.name} 공성 병기 제작 (충차·투석기)`, `출진 부대에 장착 — 적 성곽 방어 상쇄 (AP 1)\n🛡️ 충차 금 45: 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 −8%p + 수비 8%↓\n강행군(2칸) 불가 · 공격 패배 시 소실 · ${cur ? `현재 장착: ${cur.icon} ${cur.name}` : '현재 장착 없음'}`, opts, { modal: true });
+  showPoliticalEvent(`${n.name} 공성 병기 제작 (충차·투석기)`, `출진 부대에 장착 — 적 성곽 방어 상쇄 (AP 1)\n🛡️ 충차 금 45: 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 −8%p + 수비 8%↓\n산성은 60%만 상쇄(충차 50%→30% · 투석기 최대 −5%p) · 수비 8%↓는 그대로\n강행군(2칸) 불가 · 공격 패배 시 소실 · ${cur ? `현재 장착: ${cur.icon} ${cur.name}` : '현재 장착 없음'}`, opts, { modal: true });
 }
 function buildSiegeGear(n, gid) {
   const g = SIEGE_GEARS[gid];
@@ -14346,7 +14351,7 @@ const TK_BTN_DESC = {
   'act-roster-general': () => `📋 우리 세력이 보유한 모든 장수(각 아군 거점의 ⚔️ 주장·🛡️ 부장 + 🎒 예비 장수)를 한눈에 봅니다.\n성 이름 · 직위 · 이름 · 무력/성장% · 고유 특성을 보여 주고, 검색(장수·성·특성 이름)과 정렬(성순·무력순·이름순)을 지원합니다.\n항목을 누르면 모달이 닫히고 지도에서 그 성을 바로 선택(🎖️ 장수 소탭)합니다.`,
   'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 채택 시 금 24.',
   'act-siege': `인접 적 지역 성곽 방어 -20% · 수비 병력 -10% (최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40).\n조건: 방어 보너스 있는 적 성 · 인접 아군 병력 ${fmtTroops(20)}명 초과.\n📜 공성 전술 채택 시 금 30 · 성곽 15% 이상 상대에 공격력 +5%.`,
-  'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 -8%p + 수비 8%↓(최소 ${fmtTroops(20)}명).\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
+  'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 -8%p + 수비 8%↓(최소 ${fmtTroops(20)}명).\n산성은 성곽 상쇄 60%만(충차 50%→30% · 투석기 최대 -5%p) · 수비 8%↓는 그대로.\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
   'act-naval': () => `⚓ 수군 양성 — 수군 기지에서 수군 레벨 +1 (AP 1 · 💰 ${NAVAL_TRAIN_COST} · 최대 ${NAVAL_TRAIN_MAX}회).\n레벨이 오르면 해로 상륙 페널티가 줄고, 일정 레벨부터 장거리 해로 타격이 열립니다.\n현재 수군 Lv.${factionNavalLevel(state && state.player)} (${navalLevelBreakdown(state && state.player)}) · ${navalRangeTxt(state && state.player)}.`,
 
   'act-guerrilla': () => `🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 병력만 소모하는 유격 (AP ${GUERRILLA_AP_COST}).\n아군·적 모두 병력 손실(유격대 ${fmtTroops(GUERRILLA_SEND_MAX)} 상한) · 적 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 -${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역(소모 공격과 공유).\n항구는 해로 상륙 유격 허용.`,   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
