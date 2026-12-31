@@ -1572,7 +1572,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <!-- v9.8h (63차 패치): ⚓ 수군 양성 — 아군 수군 기지에서 수군 레벨 +1 (AP 1 · 금 45 · 최대 2회) -->
               <button class="btn btn-naval" id="act-naval" type="button">⚓ 수군 양성 (금 45)</button>
               <!-- v9.8p (72차 패치): 🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 AP 0 · 병력만 소모하는 유격 -->
-              <button class="btn btn-guerrilla" id="act-guerrilla" type="button">🌿 게릴라 유격 (AP 0)</button>
+              <button class="btn btn-guerrilla" id="act-guerrilla" type="button">🌿 게릴라 유격 (AP 0 · 금 5~20)</button>
               <button type="button" class="more-btn" id="more-btn-node-mil" aria-expanded="false" aria-controls="node-more-mil" data-label="더보기 · 군사" data-desc="▼ 더보기 — 진형(대형) 프리셋 3종(🛡️ 방진 · 🏹 사격진 · 🐎 돌격진), 병종 편제 전환." onclick="toggleMoreGroup('mil')"><span class="more-caret" id="more-caret-mil">▾</span> 더보기 (4) <span class="more-sub">진형 3종 · 편제 전환</span></button>
               <div class="more-group hidden" id="node-more-mil">
                 <button class="btn" id="act-unittype">병종 편제 전환 (금 10)</button>
@@ -1842,7 +1842,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.8q';
+const TK_GAME_VERSION = 'v9.8r';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -7372,7 +7372,7 @@ function render() {
   // v9.8p: 게릴라 상태 표시 — 세수 감소·방어 보강 봉인·면역(소모 공격과 공유)
   const gTaxL = guerrillaTaxLeft(sel), gSealL = fortifySealLeft(sel), gImmune = raidCooldownLeft(sel);
   const rebelHoldTag = (sel.owner === 'rebel' && sel.rebelHold) ? ` · 🔥반란군 거점 (방어 +${REBEL_HOLD_DEF_PCT}%p · 턴당 증원)` : '';
-  const guerTag = (gTaxL > 0 ? ` · 🌿게릴라 세수 -${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% (${gTaxL}턴)` : '') + (gSealL > 0 ? ` · 🌿보강 봉인 (${gSealL}턴)` : '') + (gImmune > 0 ? ` · 🩸유격·소모 면역 (${gImmune}턴)` : '') + rebelHoldTag;
+  const guerTag = (gTaxL > 0 ? ` · 🌿게릴라 세수 -${Math.round((1 - (typeof guerrillaTaxMultOf === 'function' ? guerrillaTaxMultOf(sel) : GUERRILLA_TAX_MULT)) * 100)}% (${gTaxL}턴)` : '') + (gSealL > 0 ? ` · 🌿보강 봉인 (${gSealL}턴)` : '') + (gImmune > 0 ? ` · 🩸유격·소모 면역 (${gImmune}턴)` : '') + rebelHoldTag;
   document.getElementById('sel-def').textContent = `+${sel.defBonus}%${capTag}${capSeatTag} · ${sel.tag}${secTag}${fortTag}${trSt}${navalTag}${revTag} · ${castleKindTraitText(sel)}${guerTag}`;
 
   // v9.8h (63차 패치): 수군 현황 줄(#sel-naval-info) — ⚓수군 기지 거점에서 누구의 수군인지·Lv·상륙 페널티/상쇄·해상 방어·사거리를 보여 준다
@@ -7407,7 +7407,7 @@ function render() {
   if (gBtn) {
     const gReason = guerrillaBlockReason(sel, state.player);
     gBtn.disabled = !!gReason;
-    gBtn.setAttribute('data-sub', gReason || `가능 · AP 0 · 산성·항구 유격 (병력만 소모 · 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 ${GUERRILLA_TAX_TURNS}턴↓ · 봉인 ${GUERRILLA_SEAL_TURNS}턴)`);
+    gBtn.setAttribute('data-sub', gReason || `가능 · AP 0 · 금 ${GUERRILLA_GOLD_COSTS[10]}~${GUERRILLA_GOLD_COSTS[30]} (규모 선택) · 산성·항구 유격 · 기준 150명 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 ${GUERRILLA_TAX_TURNS}턴↓ · 봉인 ${GUERRILLA_SEAL_TURNS}턴`);
   }
 
   const doneSet = new Set(state.completedProjects || []);
@@ -7899,7 +7899,25 @@ const GUERRILLA_DEF_DOWN = 12;          // 적 성벽 보강(defBonus) 1단계(1
 const GUERRILLA_TAX_TURNS = 2;          // 적 세수 감소 2턴
 const GUERRILLA_TAX_MULT = 0.80;        // 세수 -20%
 const GUERRILLA_SEAL_TURNS = 2;         // 게릴라 봉인 — 2턴간 방어 보강(act-fortify) 불가
-const GUERRILLA_AI_BY_DIFF = { normal: 0.20, hard: 0.35, very_hard: 0.50 };   // AI 세력당 턴당 게릴라 시도 확률
+// v9.8r (74차 패치): AI 게릴라 시도 확률 1/4 하향 — v9.8p의 0.20 / 0.35 / 0.50 → 0.05 / 0.0875 / 0.125
+//  · 이유: 원인 분리 실험(v9.8p 사본 · 6c 120판)에서 v9.8p 밸런스 급락의 주범이 AI 게릴라 유격이었다(게릴라만 끄면 안전 봇 보통·아주 어려움 30/30 회복 · 1/4 프로브에서도 안전 보통 100%·아주 어려움 87%) → 사용자가 "끄지 않고 1/4로 낮추는 안" 확정(2026-12-31 12:16~12:17 통화)
+//  · 플레이어의 게릴라 유격 버튼·효과(성벽 -12%p · 세수 -20% 2턴 · 보강 봉인 2턴 · 쿨다운 3턴)는 그대로, AI 턴당 시도 확률만 변경
+const GUERRILLA_AI_BY_DIFF = { normal: 0.05, hard: 0.0875, very_hard: 0.125 };   // AI 세력당 턴당 게릴라 시도 확률 (v9.8r: 구 0.20 / 0.35 / 0.50의 1/4)
+// v9.8r (74차 패치): AI 게릴라 시도 실패 판정 — 시도(1/4 확률)는 그대로 두고, 시도가 들어오면 이 확률로 실패한다
+//  · 성공: 지금까지와 같은 효과(성벽 -12%p · 세수 -20% 2턴 · 보강 봉인 2턴) · 유격대 손실 GUERRILLA_ATK_LOSS 0.35 그대로
+//  · 실패: 효과 전부 무효(성벽·세수·봉인 없음 · 적 병력 피해 없음) · 유격대는 GUERRILLA_AI_FAIL_LOSS 0.80 만큼 크게 손실 · 대상 면역(3턴)은 성공·실패 모두 부여
+//  · 플레이어의 게릴라 유격 버튼은 실패 판정 없음(100% 성공 유지) — 이 상수는 AI 전용
+const GUERRILLA_AI_FAIL_CHANCE = 0.4;   // AI 게릴라 시도 1회당 실패 확률 (플레이어 유격에는 미적용) — v9.8r 프로브 3단(0.4/0.6/0.75) 중 목표에 가장 가까운 0.4 채택
+const GUERRILLA_AI_FAIL_LOSS = 0.80;    // 실패 시 유격대 손실률 (성공 시 GUERRILLA_ATK_LOSS 0.35 그대로)
+// v9.8r (74차 패치): 게릴라 유격 금 비용 — 플레이어 규모 3단(표시 50/100/150명 = 내부 10/20/30)별 금 5/10/20 (2026-12-31 사용자 확정)
+//  · AI도 자기 유격대 규모에 같은 금액 표 적용(내부 10 이하=금 5 · 20 이하=금 10 · 30 이하=금 20) · 금이 모자라면 플레이어는 버튼 불가·AI는 시도하지 않는다 · AP는 기존대로 0
+const GUERRILLA_GOLD_COSTS = { 10: 5, 20: 10, 30: 20 };
+function guerrillaGoldCost(squad) {
+  const s = Math.max(0, Math.min(GUERRILLA_SEND_MAX, Math.floor(Number(squad) || 0)));
+  if (s <= 10) return GUERRILLA_GOLD_COSTS[10];
+  if (s <= 20) return GUERRILLA_GOLD_COSTS[20];
+  return GUERRILLA_GOLD_COSTS[30];
+}
 // AI 게릴라 시도 판정 — Math.random 난수열을 소비하지 않는 상태 해시(턴·세력·국고) → 다른 AI 난수 흐름 보존
 function aiGuerrillaRoll(ai) {
   const t = Number(state.turn) || 0;
@@ -7908,6 +7926,16 @@ function aiGuerrillaRoll(ai) {
   for (let i = 0; i < code.length; i++) h = Math.imul(h ^ code.charCodeAt(i), 2246822519) >>> 0;
   h = Math.imul(h ^ ((Number(state.gold) || 0) + 7), 3266489917) >>> 0;
   h = (h ^ (h >>> 15)) >>> 0;
+  return (h % 1000) / 1000;
+}
+// v9.8r: AI 게릴라 실패 판정 — 성공 판정(aiGuerrillaRoll)과 다른 솔트를 쓴 별도 상태 해시(턴·세력·금) → Math.random 난수열 미소비 · 같은 상태면 같은 값
+function aiGuerrillaFailRoll(ai) {
+  const t = Number(state.turn) || 0;
+  const code = String(ai || 'x');
+  let h = Math.imul(t + 3, 2246822519) >>> 0;
+  for (let i = 0; i < code.length; i++) h = Math.imul(h ^ code.charCodeAt(i), 3266489917) >>> 0;
+  h = Math.imul(h ^ ((Number(state.gold) || 0) + 11), 2654435761) >>> 0;
+  h = (h ^ (h >>> 13)) >>> 0;
   return (h % 1000) / 1000;
 }
 function guerrillaKindOk(node) { if (!node) return false; const k = castleKindOf(node); return k === 'san' || k === 'hanggu'; }
@@ -7936,66 +7964,153 @@ function guerrillaBlockReason(from, fid) {
   const tg = guerrillaTargetsFrom(from.id, f);
   if (!tg.length) return '인접 적 거점 없음';
   if (!tg.some(c => raidCooldownLeft(c.node) <= 0)) return '적 거점 모두 면역 중';
+  if (f === state.player) {
+    const minGold = guerrillaGoldCost(GUERRILLA_PLAYER_SIZES[0]);   // v9.8r: 가장 작은 규모(50명)의 금 5조차 없으면 불가
+    if ((Number(state.gold) || 0) < minGold) return `금 부족 (최소 금 ${minGold} 필요)`;
+  }
   return '';
 }
 function guerrillaTaxLeft(node) { const until = Number(node && node.guerrillaTaxUntil) || 0; return (state && until > state.turn) ? until - state.turn : 0; }
+// v9.8r: 게릴라 세수 감소 배율 — 규모 비례 값(150명 0.80 · 100명 0.87 · 50명 0.93)을 거점에 저장, 없으면 기존 GUERRILLA_TAX_MULT 0.80
+function guerrillaTaxMultOf(node) { const m = Number(node && node.guerrillaTaxMult); return (m > 0 && m <= 1) ? m : GUERRILLA_TAX_MULT; }
 function fortifySealLeft(node) { const until = Number(node && node.fortifySealUntil) || 0; return (state && until > state.turn) ? until - state.turn : 0; }
-function guerrillaPreview(from, target) {
+// v9.8r (74차 패치): 플레이어 게릴라 유격 — 보낼 병력(규모) 선택 3단계 (표시 50 / 100 / 150명 = 내부 10 / 20 / 30)
+//  · 규모에 비례해 성벽 하향(defDown)·세수 감소(%)·적 수비 손실·아군 손실이 함께 커진다 (기준 150명 = 지금까지의 최대 효과: 성벽 -12%p · 세수 -20% 2턴 · 봉인 2턴)
+//  · 세수·봉인 턴 수는 기준(150명)에서만 2턴, 그 아래 규모는 1턴 · 반올림은 Math.round · AI 유격은 규모 선택 없이 기존 고정 효과(같은 최대치) 그대로
+const GUERRILLA_PLAYER_SIZES = [10, 20, 30];   // 내부 병력 단위 (표시 ×5 = 50 / 100 / 150명)
+function guerrillaEffectForSquad(squad) {
+  const s = Math.max(0, Math.min(GUERRILLA_SEND_MAX, Math.floor(Number(squad) || 0)));
+  const r = s / GUERRILLA_SEND_MAX;
+  return {
+    squad: s,
+    defDown: Math.round(GUERRILLA_DEF_DOWN * r),                        // 10→4 · 20→8 · 30→12 (%p)
+    taxPct: Math.round((1 - GUERRILLA_TAX_MULT) * 100 * r),             // 10→7 · 20→13 · 30→20 (%)
+    taxMult: 1 - Math.round((1 - GUERRILLA_TAX_MULT) * 100 * r) / 100,  // 0.93 · 0.87 · 0.80 (실제 세수에 곱하는 배율)
+    taxTurns: r >= 1 ? GUERRILLA_TAX_TURNS : 1,                         // 30→2턴 · 10·20→1턴
+    sealTurns: r >= 1 ? GUERRILLA_SEAL_TURNS : 1                        // 30→2턴 · 10·20→1턴
+  };
+}
+function guerrillaPreview(from, target, squadOverride) {
   const keep = Math.min(GUERRILLA_MIN_KEEP, Math.floor(Number(from.troops) || 0));
-  let squad = Math.min(GUERRILLA_SEND_MAX, Math.floor((Number(from.troops) || 0) * GUERRILLA_SEND_RATIO));
-  if ((Number(from.troops) || 0) - squad < keep) squad = Math.max(0, (Number(from.troops) || 0) - keep);
+  let squad;
+  if (squadOverride != null) {
+    squad = Math.max(0, Math.min(Math.floor(Number(squadOverride) || 0), GUERRILLA_SEND_MAX, Math.max(0, Math.floor(Number(from.troops) || 0) - keep)));
+  } else {
+    squad = Math.min(GUERRILLA_SEND_MAX, Math.floor((Number(from.troops) || 0) * GUERRILLA_SEND_RATIO));
+    if ((Number(from.troops) || 0) - squad < keep) squad = Math.max(0, (Number(from.troops) || 0) - keep);
+  }
+  const scaled = (squadOverride != null) ? guerrillaEffectForSquad(squad) : null;   // 규모 지정(플레이어 선택)일 때만 비례 효과 · AI·기본값은 기존 고정 효과
+  const effDefDown = scaled ? scaled.defDown : GUERRILLA_DEF_DOWN;
   const atkLoss = Math.max(1, Math.round(squad * GUERRILLA_ATK_LOSS));
   const defLoss = Math.min(Math.max(0, (Number(target.troops) || 0) - 10), Math.max(1, Math.round(squad * GUERRILLA_DEF_LOSS)));
   const defBefore = Number(target.defBonus) || 0;
-  const defAfter = Math.max(0, defBefore - GUERRILLA_DEF_DOWN);
-  return { squad, atkLoss, defLoss, defBefore, defAfter, defDown: defBefore - defAfter };
+  const defAfter = Math.max(0, defBefore - effDefDown);
+  return {
+    squad, atkLoss, defLoss, defBefore, defAfter, defDown: defBefore - defAfter,
+    taxPct: scaled ? scaled.taxPct : Math.round((1 - GUERRILLA_TAX_MULT) * 100),
+    taxMult: scaled ? scaled.taxMult : GUERRILLA_TAX_MULT,
+    taxTurns: scaled ? scaled.taxTurns : GUERRILLA_TAX_TURNS,
+    sealTurns: scaled ? scaled.sealTurns : GUERRILLA_SEAL_TURNS
+  };
 }
-function performGuerrilla(from, target, sea, byAI) {
+function performGuerrilla(from, target, sea, byAI, aiFail, squadOverride) {
   if (!state || !from || !target) return false;
   if (!guerrillaKindOk(from)) return false;
   if (target.owner === from.owner) return false;
   if (raidCooldownLeft(target) > 0) return false;
-  const pv = guerrillaPreview(from, target);
+  const pv = guerrillaPreview(from, target, squadOverride);
   if (pv.squad < 5) return false;
   const fid = from.owner;
+  // v9.8r: 게릴라 유격 금 비용(규모 비례) — 플레이어는 state.gold · AI는 state.aiGold[세력] 에서 차감. 모자라면 실행 불가(false · 로그 없음)
+  const goldCost = guerrillaGoldCost(pv.squad);
+  if (fid === state.player) {
+    if ((Number(state.gold) || 0) < goldCost) return false;
+    state.gold -= goldCost;
+  } else {
+    if (!state.aiGold || (Number(state.aiGold[fid]) || 0) < goldCost) return false;
+    state.aiGold[fid] -= goldCost;
+  }
+  // v9.8r: AI 유격 실패 — 효과(성벽·세수·봉인·적 병력 피해) 전부 무효 · 유격대만 실패 손실률(0.80)로 크게 손실 · 대상 면역(3턴)은 그대로 부여 · 플레이어(aiFail 없음)는 이 길을 타지 않음
+  if (aiFail) {
+    const keepF = Math.min(GUERRILLA_MIN_KEEP, from.troops);
+    const failLoss = Math.min(Math.max(0, from.troops - keepF), Math.max(1, Math.round(pv.squad * GUERRILLA_AI_FAIL_LOSS)));
+    from.troops = Math.max(keepF, from.troops - failLoss);
+    setRaidCooldown(target.id);
+    const fNameF = getFactionDisplay(fid);
+    addLog(`[🌿 게릴라 실패] ${fNameF} ${from.name}→${target.name}${sea ? ' (해로 상륙)' : ''} — 유격대 ${fmtTroops(pv.squad)}명 · 아군 -${fmtTroops(failLoss)}명 · 금 -${goldCost} · 적 피해 없음 (성벽·세수·봉인 효과 없음) · 면역 ${RAID_COOLDOWN_TURNS}턴`, target.owner === state.player ? 'good' : '');
+    return true;
+  }
   from.troops = Math.max(Math.min(GUERRILLA_MIN_KEEP, from.troops), from.troops - pv.atkLoss);
   target.troops = Math.max(10, target.troops - pv.defLoss);
   target.defBonus = pv.defAfter;
-  target.guerrillaTaxUntil = Math.max(Number(target.guerrillaTaxUntil) || 0, state.turn + GUERRILLA_TAX_TURNS);
-  target.fortifySealUntil = Math.max(Number(target.fortifySealUntil) || 0, state.turn + GUERRILLA_SEAL_TURNS);
+  target.guerrillaTaxUntil = Math.max(Number(target.guerrillaTaxUntil) || 0, state.turn + pv.taxTurns);
+  target.guerrillaTaxMult = pv.taxMult;   // v9.8r: 규모 비례 세수 감소 배율(150명 0.80 · 100명 0.87 · 50명 0.93) · AI·기본값 0.80
+  target.fortifySealUntil = Math.max(Number(target.fortifySealUntil) || 0, state.turn + pv.sealTurns);
   setRaidCooldown(target.id);
   const fName = getFactionDisplay(fid);
-  const taxPct = Math.round((1 - GUERRILLA_TAX_MULT) * 100);
-  addLog(`[🌿 게릴라 유격] ${fName} ${from.name}→${target.name}${sea ? ' (해로 상륙)' : ''} — 유격대 ${fmtTroops(pv.squad)} · 아군 -${fmtTroops(pv.atkLoss)} · 적 -${fmtTroops(pv.defLoss)} · 성벽 ${pv.defBefore}%→${pv.defAfter}% · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 봉인 ${GUERRILLA_SEAL_TURNS}턴 · 면역 ${RAID_COOLDOWN_TURNS}턴`, target.owner === state.player ? 'bad' : 'good');
+  const taxPct = pv.taxPct, taxTurns = pv.taxTurns, sealTurns = pv.sealTurns;
+  addLog(`[🌿 게릴라 유격] ${fName} ${from.name}→${target.name}${sea ? ' (해로 상륙)' : ''} — 유격대 ${fmtTroops(pv.squad)}명 · 금 -${goldCost} · 아군 -${fmtTroops(pv.atkLoss)}명 · 적 -${fmtTroops(pv.defLoss)}명 · 성벽 ${pv.defBefore}%→${pv.defAfter}% · 세수 -${taxPct}% ${taxTurns}턴 · 방어 보강 봉인 ${sealTurns}턴 · 면역 ${RAID_COOLDOWN_TURNS}턴`, target.owner === state.player ? 'bad' : 'good');
   if (target.owner === state.player) {
     state.lastTurnAlerts.push(`${target.name}(게릴라 피격 · ${fName})`);
-    addLog(`[🌿 게릴라 피격] ${fName}이 ${josa(target.name, '을/를')} 유격했습니다 — 수비 병력 -${fmtTroops(pv.defLoss)} · 성벽 -${pv.defDown}%p · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가`, 'bad');
+    addLog(`[🌿 게릴라 피격] ${fName}이 ${josa(target.name, '을/를')} 유격했습니다 — 수비 병력 -${fmtTroops(pv.defLoss)}명 · 성벽 -${pv.defDown}%p · 세수 -${taxPct}% ${taxTurns}턴 · 방어 보강 ${sealTurns}턴 불가`, 'bad');
   }
   tkFxEnqueue({ kind: 'raid', fromId: from.id, toId: target.id, color: FACTIONS[fid].color, sea: !!sea, dmg: pv.defLoss, captured: false, troopText: fmtTroops(pv.squad), compact: !!byAI });
   return true;
 }
-// 플레이어용 게릴라 유격 대상 선택 모달
+// 플레이어용 게릴라 유격 — ① 보낼 병력(규모) 선택 → ② 대상 선택 (v9.8r 74차)
 function openGuerrillaModal() {
   if (!state) return;
   const from = state.nodes.find(n => n.id === state.selectedNodeId);
   if (!from) return;
   const reason = guerrillaBlockReason(from, state.player);
   if (reason) { addLog(`[🌿 게릴라 유격 불가] ${from.name} — ${reason}`, 'bad'); render(); return; }
+  openGuerrillaSizeModal(from);
+}
+function openGuerrillaSizeModal(from) {
+  const keep = Math.min(GUERRILLA_MIN_KEEP, Math.floor(Number(from.troops) || 0));
+  const maxSquad = Math.min(GUERRILLA_SEND_MAX, Math.max(0, Math.floor(Number(from.troops) || 0) - keep));
+  const goldNow = Number(state.gold) || 0;
+  const baseTaxPct = Math.round((1 - GUERRILLA_TAX_MULT) * 100);
+  const items = GUERRILLA_PLAYER_SIZES.map(squad => {
+    const fx = guerrillaEffectForSquad(squad);
+    const atkLoss = Math.max(1, Math.round(squad * GUERRILLA_ATK_LOSS));
+    const defLoss = Math.max(1, Math.round(squad * GUERRILLA_DEF_LOSS));
+    const cost = guerrillaGoldCost(squad);
+    const noTroops = squad > maxSquad;
+    const noGold = goldNow < cost;
+    const afford = !noTroops && !noGold;
+    return {
+      label: `🌿 ${fmtTroops(squad)}명 유격 (금 ${cost}) — 성벽 -${fx.defDown}%p · 세수 -${fx.taxPct}% ${fx.taxTurns}턴 · 봉인 ${fx.sealTurns}턴`,
+      desc: afford
+        ? `유격대 ${fmtTroops(squad)}명 · 금 ${cost} · 아군 손실 ${fmtTroops(atkLoss)}명 · 적 수비 손실 최대 ${fmtTroops(defLoss)}명 · 성벽 -${fx.defDown}%p · 세수 -${fx.taxPct}% ${fx.taxTurns}턴 · 방어 보강 ${fx.sealTurns}턴 봉인`
+        : (noTroops ? `출발 성 병력 부족 — 잔류 ${fmtTroops(GUERRILLA_MIN_KEEP)}명 유지 · 보낼 수 있는 최대 ${fmtTroops(maxSquad)}명`
+          : `금 부족 — 금 ${cost} 필요 (지금 금 ${goldNow})`),
+      disabled: !afford,
+      apply: () => { if (afford) openGuerrillaTargetModal(from, squad); }
+    };
+  });
+  showPoliticalEvent(`🌿 ${from.name} 게릴라 유격 — 보낼 병력 선택 (AP 0 · 금 ${GUERRILLA_GOLD_COSTS[10]}~${GUERRILLA_GOLD_COSTS[30]})`,
+    `보낼 병력을 고르면 규모에 비례해 효과가 커지고 아군 손실도 커집니다. 기준 ${fmtTroops(GUERRILLA_SEND_MAX)}명 = 금 ${GUERRILLA_GOLD_COSTS[30]} · 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 -${baseTaxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 봉인 ${GUERRILLA_SEAL_TURNS}턴 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역.`,
+    [...items, { label: '❌ 유격 취소', desc: '유격하지 않고 돌아갑니다.', apply: () => {} }], { modal: true });
+}
+function openGuerrillaTargetModal(from, squad) {
   const targets = guerrillaTargetsFrom(from.id, state.player);
-  const taxPct = Math.round((1 - GUERRILLA_TAX_MULT) * 100);
-  showPoliticalEvent(`🌿 ${from.name} 게릴라 유격 — 대상 선택 (AP 0)`,
-    `병력만 소모하는 소모전 — 아군·적 모두 병력 손실 · 적 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 봉인 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역.`,
+  const fx = guerrillaEffectForSquad(squad);
+  const cost = guerrillaGoldCost(squad);
+  showPoliticalEvent(`🌿 ${from.name} 게릴라 유격 — 대상 선택 (${fmtTroops(squad)}명 · 금 ${cost} · AP 0)`,
+    `유격대 ${fmtTroops(squad)}명 · 금 ${cost} — 적 성벽 -${fx.defDown}%p · 세수 -${fx.taxPct}% ${fx.taxTurns}턴 · 방어 보강 ${fx.sealTurns}턴 봉인 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역.`,
     [...targets.map(({ node: t, sea }) => {
-      const pv = guerrillaPreview(from, t);
+      const pv = guerrillaPreview(from, t, squad);
       const cd = raidCooldownLeft(t);
       return {
-        label: `🌿 ${t.name} 유격${sea ? ' (해로 상륙)' : ''} · 아군 -${fmtTroops(pv.atkLoss)} / 적 -${fmtTroops(pv.defLoss)}${cd > 0 ? ` · 면역 ${cd}턴` : ''}`,
+        label: `🌿 ${t.name} 유격${sea ? ' (해로 상륙)' : ''} · 금 ${cost} · 아군 -${fmtTroops(pv.atkLoss)}명 / 적 -${fmtTroops(pv.defLoss)}명${cd > 0 ? ` · 면역 ${cd}턴` : ''}`,
         desc: cd > 0 ? `🩸 소모 공격·게릴라 면역 중 (남은 ${cd}턴) — 이 거점은 고를 수 없습니다.`
-          : `유격대 ${fmtTroops(pv.squad)} · 아군 손실 ${fmtTroops(pv.atkLoss)} · 적 손실 ${fmtTroops(pv.defLoss)} · 성벽 ${pv.defBefore}% → ${pv.defAfter}% · 세수 -${taxPct}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가`,
+          : `유격대 ${fmtTroops(pv.squad)}명 · 금 ${cost} · 아군 손실 ${fmtTroops(pv.atkLoss)}명 · 적 손실 ${fmtTroops(pv.defLoss)}명 · 성벽 ${pv.defBefore}% → ${pv.defAfter}% · 세수 -${pv.taxPct}% ${pv.taxTurns}턴 · 방어 보강 ${pv.sealTurns}턴 불가`,
         disabled: cd > 0,
-        apply: () => { performGuerrilla(from, t, sea, false); }
+        apply: () => { performGuerrilla(from, t, sea, false, false, squad); }
       };
     }),
+    { label: '↩ 보낼 병력 다시 고르기', desc: '규모 선택으로 돌아갑니다.', apply: () => { openGuerrillaSizeModal(from); } },
     { label: '❌ 유격 취소', desc: '유격하지 않고 돌아갑니다.', apply: () => {} }
     ], { modal: true });
 }
@@ -9543,7 +9658,7 @@ function nodeEffectiveIncome(node) {
   let v = pct > 0 ? Math.round(base * (1 + pct / 100)) : base;
   // v9.8p: 평야성 특성 — 세수 +10% · 게릴라 유격 피해(세수 감소 턴) 반영
   if (node.id && typeof castleKindOf === 'function' && castleKindOf(node) === 'ilban') v = Math.round(v * CASTLE_TRAIT_ILBAN_INCOME_MULT);
-  if (typeof guerrillaTaxLeft === 'function' && guerrillaTaxLeft(node) > 0) v = Math.round(v * GUERRILLA_TAX_MULT);
+  if (typeof guerrillaTaxLeft === 'function' && guerrillaTaxLeft(node) > 0) v = Math.round(v * (typeof guerrillaTaxMultOf === 'function' ? guerrillaTaxMultOf(node) : GUERRILLA_TAX_MULT));   // v9.8r: 규모 비례 세수 배율
   return v;
 }
 // 장수 카드·거점 카드용 "적용 수치" 한 줄 — 특성의 실제 배율·수치를 한눈에
@@ -11587,7 +11702,8 @@ function endTurn() {
           if (!gTgs.length) continue;
           gTgs.sort((a, b) => ((b.node.owner === state.player) - (a.node.owner === state.player)) || ((b.node.defBonus || 0) - (a.node.defBonus || 0)) || (a.node.troops - b.node.troops));
           const gp = gTgs[0];
-          if (performGuerrilla(gs, gp.node, gp.sea, true)) gDone = true;
+          const gFail = aiGuerrillaFailRoll(ai) < GUERRILLA_AI_FAIL_CHANCE;   // v9.8r: AI 게릴라 시도 실패 판정(실패 시 효과 없음 · 유격대 큰 손실)
+          if (performGuerrilla(gs, gp.node, gp.sea, true, gFail)) gDone = true;
         }
       }
     }
@@ -14354,7 +14470,7 @@ const TK_BTN_DESC = {
   'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 보너스 50% 상쇄 · 🪨 투석기 금 55: 성곽 -8%p + 수비 8%↓(최소 ${fmtTroops(20)}명).\n산성은 성곽 상쇄 60%만(충차 50%→30% · 투석기 최대 -5%p) · 수비 8%↓는 그대로.\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
   'act-naval': () => `⚓ 수군 양성 — 수군 기지에서 수군 레벨 +1 (AP 1 · 💰 ${NAVAL_TRAIN_COST} · 최대 ${NAVAL_TRAIN_MAX}회).\n레벨이 오르면 해로 상륙 페널티가 줄고, 일정 레벨부터 장거리 해로 타격이 열립니다.\n현재 수군 Lv.${factionNavalLevel(state && state.player)} (${navalLevelBreakdown(state && state.player)}) · ${navalRangeTxt(state && state.player)}.`,
 
-  'act-guerrilla': () => `🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 병력만 소모하는 유격 (AP ${GUERRILLA_AP_COST}).\n아군·적 모두 병력 손실(유격대 ${fmtTroops(GUERRILLA_SEND_MAX)} 상한) · 적 성벽 -${GUERRILLA_DEF_DOWN}%p · 세수 -${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% ${GUERRILLA_TAX_TURNS}턴 · 방어 보강 ${GUERRILLA_SEAL_TURNS}턴 불가 · 같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역(소모 공격과 공유).\n항구는 해로 상륙 유격 허용.`,   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
+  'act-guerrilla': () => `🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 병력만 소모하는 유격 (AP ${GUERRILLA_AP_COST}).\n보낼 병력 선택: 50명 금 ${GUERRILLA_GOLD_COSTS[10]} · 100명 금 ${GUERRILLA_GOLD_COSTS[20]} · 150명 금 ${GUERRILLA_GOLD_COSTS[30]} — 규모에 비례해 성벽 -${guerrillaEffectForSquad(10).defDown}/-${guerrillaEffectForSquad(20).defDown}/-${GUERRILLA_DEF_DOWN}%p · 세수 -${guerrillaEffectForSquad(10).taxPct}/-${guerrillaEffectForSquad(20).taxPct}/-${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% 1/1/${GUERRILLA_TAX_TURNS}턴 · 봉인 1/1/${GUERRILLA_SEAL_TURNS}턴.\n같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역(소모 공격과 공유) · 항구는 해로 상륙 유격 허용.`,   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-volley': `🏹 사격진 (창3 : 궁6 : 기1) — 창병 상대 강점: 궁병의 창병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-charge': `🐎 돌격진 (창2 : 궁2 : 기6) — 공격·궁병 상대 강점: 공격 +5% · 기병의 궁병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-attack': `선택한 지역에서 인접 적 지역으로 출진 (AP 1 · 2칸 강행군은 AP 2·공격력 -18%).\n아군 지역은 병력 ${fmtTroops(21)}명 이상 필요.\n비율 3단: 50% 절반 / 75% 표준(일반 75%·정예 80%·특수 85%) / 90% 총공격 · 출발 성 최소 수비 일반 ${fmtTroops(MIN_GARRISON_REMAIN)}명 잔류.\n해로: 수군 Lv.(0~5)가 상륙 페널티 -15%를 레벨당 +5%p 상쇄 · ⛵ 장거리 해로는 수군 Lv.3↑ 2해로(AP 2·-25%·해상 방어 +3%/Lv) · 정식 수도 ×1.20↑만 · AI 수도 기습 불가.`,
