@@ -1524,6 +1524,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
       <div class="legend-item"><span class="dot" style="background:var(--china)"></span><span id="legend-china">중국</span></div>
       <div class="legend-item" id="legend-bukju-item" style="display:none"><span class="dot" style="background:#5b4b9a"></span>북주(6세기 서쪽 북조)</div>
       <div class="legend-item" id="legend-dolgyeol-item" style="display:none"><span class="dot" style="background:#b06a2c"></span>돌궐(중립 · 6세기 북방)</div>
+      <div class="legend-item" id="legend-yuyeon-item" style="display:none"><span class="dot" style="background:#25a5d0"></span>유연(중립 · 5세기 초원)</div>
       <div class="legend-item"><span class="dot" style="background:#3c6e9c"></span><span id="legend-yusong">유송(남조)</span></div>
       <div class="legend-item"><span class="dot" style="background:#b07d62"></span>왜(독자 세력)</div>
       <div class="legend-item">★ 한강 요충지</div>
@@ -1892,7 +1893,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9h';
+const TK_GAME_VERSION = 'v9.9i';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2049,7 +2050,7 @@ const AI_NEUTRAL_LEVY_ELITE = 2;
 const AI_LEVY_ELITE_MAIN = 4, AI_LEVY_ELITE_SEC = 2;                  // 기존 정예 4 → 주력 4 · 보조 2
 const AI_FOCUS_LEVY_ELITE_MAIN = 6, AI_FOCUS_LEVY_ELITE_SEC = 4;      // 기존 정예 6 → 주력 6 · 보조 4
 const AI_NEUTRAL_LEVY_ELITE_MAIN = 2, AI_NEUTRAL_LEVY_ELITE_SEC = 1;  // 기존 정예 2 → 주력 2 · 보조 1
-const AI_NEUTRAL_AGGRO_LEVY = ['wa', 'khitan', 'mohe', 'dolgyeol'];   // v9.9d: 돌궐(북방 중립) 합류
+const AI_NEUTRAL_AGGRO_LEVY = ['wa', 'khitan', 'mohe', 'dolgyeol', 'yuyeon'];   // v9.9d: 돌궐(북방 중립) 합류 · v9.9i: 유연(5세기 초원 중립) 합류
 const CAPTURE_PROTECT_BONUS = 20;       // 점령 직후 1턴 방어 전투 보너스 +20%
 const NOBLE_UNREST_COOLDOWN = 3;        // 고구려 귀족 내분 이벤트 쿨타임(발생 후 3턴)
 
@@ -2777,6 +2778,12 @@ const FACTIONS = {
     attackBonus: 1.0, navalBonus: 1.0, navalUpkeep: 15, defBonus: 1.1, incomeMult: 1.0,
     surnames: ['아사나'], names: ['토문', '실점밀', '목한']
   },
+  yuyeon: {   // v9.9i (91차): 5세기(396년·427년) 한정 초원 유목 제국 유연(柔然) — 중립 세력(5c_early·5c 북서 초원 거점 3곳: 어울산·금산·켈렌)
+    name: '유연', color: '#25a5d0', eliteName: '유연 철기병', vassalLabel: '-',
+    trait: '5세기 몽골 초원 유목 제국 (402년 사륜 건국) · 정벌 시 철기병 해금 (방치 시 북방 견제)',
+    attackBonus: 1.0, navalBonus: 1.0, navalUpkeep: 15, defBonus: 1.1, incomeMult: 1.0,
+    surnames: ['욱구려'], names: ['사륜', '곡률', '보록진', '수라부진', '여성', '축루', '아나괴']
+  },
   tamna: {
     name: '탐라', color: '#5d7f6c', eliteName: '탐라 수군', vassalLabel: '-',
     trait: '남해 중립 해상 소국 · 우호(무역/유지비↓) vs 영토화(거점/정예충원)',
@@ -2868,6 +2875,7 @@ const FACTION_ELITE_TRAITS = {
   gaya:   { name: '가야 철기군', tag: 'spear', role: '철갑', defElite: 1.55, effect: '방어 시 정예 +55% (타국 +50%)' },
   dongye: { name: '동예 읍락병', tag: 'spear', role: '읍락 수비', defElite: 1.55, effect: '방어 시 정예 +55% (타국 +50%)' },
   dolgyeol: { name: '돌궐 철기병', tag: 'cavalry', role: '철기 돌격', atkElite: 0.06, chargeExtra: 0.05, effect: '공격 시 정예 전력 +6% · 돌격진이면 +5% 추가' },
+  yuyeon:   { name: '유연 철기병', tag: 'cavalry', role: '철기 돌격', atkElite: 0.06, chargeExtra: 0.05, effect: '공격 시 정예 전력 +6% · 돌격진이면 +5% 추가' },   // v9.9i (91차): 유연 중립 세력
   tamna:  { name: '탐라 수군', tag: 'archer', role: '해전', seaAtkPct: 10, effect: '해로 출진 시 공격력 +10%' },
   wa:     { name: '왜 상륙보병', tag: 'spear', role: '상륙', seaAtkPct: 8, atkElite: 0.04, effect: '해로 출진 시 공격력 +8% · 육로 공격 시 정예 전력 +4%' },
   khitan: { name: '거란 기마궁수', tag: 'cavalry', role: '기마궁수', atkElite: 0.06, chargeExtra: 0.06, effect: '공격 시 정예 전력 +6% · 돌격진이면 +6% 추가' },
@@ -2882,7 +2890,8 @@ const SPECIAL_UNIT_EFFECTS = {
   '말갈 산악돌격대': { name: '말갈 산악돌격대', tag: 'spear', role: '산악 돌격', atkSpecPct: 8, siegeCutPct: 5, effect: '공격 시 특수병 전력 +8% · 공성 시 적 성곽 방어 5%p 상쇄' },
   '가야 철갑기병': { name: '가야 철갑기병', tag: 'cavalry', role: '철갑 기병', atkSpecPct: 8, defSpecMult: 1.8, effect: '공격 시 특수병 전력 +8% · 방어 시 특수병 +80% (타국 +60%)' },
   '탐라 해전대': { name: '탐라 해전대', tag: 'archer', role: '해전', seaAtkPct: 15, defSpecMult: 1.7, effect: '해로 출진 시 공격력 +15% · 방어 시 특수병 +70% (타국 +60%)' },
-  '돌궐 철기병': { name: '돌궐 철기병', tag: 'cavalry', role: '철기 기병', atkSpecPct: 10, chargeExtra: 6, effect: '공격 시 특수병 전력 +10% · 돌격진이면 +6% 추가' }   // v9.9d (86차): 돌궐 정벌 해금
+  '돌궐 철기병': { name: '돌궐 철기병', tag: 'cavalry', role: '철기 기병', atkSpecPct: 10, chargeExtra: 6, effect: '공격 시 특수병 전력 +10% · 돌격진이면 +6% 추가' },   // v9.9d (86차): 돌궐 정벌 해금
+  '유연 철기병': { name: '유연 철기병', tag: 'cavalry', role: '철기 기병', atkSpecPct: 10, chargeExtra: 6, effect: '공격 시 특수병 전력 +10% · 돌격진이면 +6% 추가' }   // v9.9i (91차): 유연 정벌 해금
 };
 SPECIAL_UNIT_EFFECTS['말갈 돌격대'] = SPECIAL_UNIT_EFFECTS['말갈 산악돌격대'];   // 구 이름 별칭
 function specialUnitEffectOf(name) { return (name && SPECIAL_UNIT_EFFECTS[name]) || null; }
@@ -3178,6 +3187,7 @@ const ELITE_UNIT_TAGS = {
   gaya:     [['가야 철기군', 'spear']],
   dongye:   [['동예 읍락병', 'spear']],
   dolgyeol: [['돌궐 철기병', 'cavalry']],   // v9.9d (86차): 돌궐 중립 세력
+  yuyeon:   [['유연 철기병', 'cavalry']],   // v9.9i (91차): 유연 중립 세력
   tamna:    [['탐라 수군', 'archer']],
   wa:       [['왜 상륙보병', 'spear']],
   khitan:   [['거란 기마궁수', 'cavalry']],
@@ -3187,7 +3197,7 @@ const ELITE_UNIT_TAGS = {
 };
 const SPECIAL_UNIT_TAGS = {
   '왜 상륙보병': 'spear', '거란 기마궁수': 'cavalry', '말갈 산악돌격대': 'spear', '말갈 돌격대': 'spear',
-  '가야 철갑기병': 'cavalry', '탐라 해전대': 'archer', '돌궐 철기병': 'cavalry'
+  '가야 철갑기병': 'cavalry', '탐라 해전대': 'archer', '돌궐 철기병': 'cavalry', '유연 철기병': 'cavalry'
 };
 // 대형(진형) 프리셋 3종 — 병종 비율과 대형을 한 버튼으로 합쳤다(모바일 최적화)
 const FORMATIONS = {
@@ -3231,7 +3241,7 @@ function specialTagFor(owner) {
     if (nm && SPECIAL_UNIT_TAGS[nm]) return SPECIAL_UNIT_TAGS[nm];
   }
   if (owner === 'wa' || owner === 'mohe' || owner === 'gaya' || owner === 'dongye') return 'spear';
-  if (owner === 'khitan' || owner === 'dolgyeol') return 'cavalry';   // v9.9d: 돌궐 철기병 = 기병
+  if (owner === 'khitan' || owner === 'dolgyeol' || owner === 'yuyeon') return 'cavalry';   // v9.9d: 돌궐 철기병 = 기병 · v9.9i: 유연 철기병 = 기병
   if (owner === 'tamna') return 'archer';
   return 'spear';
 }
@@ -3355,7 +3365,8 @@ const SCENARIOS = [
       buyeo:'buyeo', gungnae:'goguryeo', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', pyongyang:'goguryeo', paesu:'goguryeo', cheollyeong:'goguryeo',
       hangang:'baekje', gukwon:'baekje', dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', gwanmi:'baekje',
       sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', haseulla:'dongye', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
-      kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
+      kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe',
+      yuyeon_otukan:'yuyeon', yuyeon_west:'yuyeon', yuyeon_east:'yuyeon'   // v9.9i (91차): 396년 초원 유목 제국 유연 3거점(중립) — 5c_early·5c 에서만 존재
     }
   },
   {
@@ -3370,7 +3381,8 @@ const SCENARIOS = [
       hangang:'baekje', gukwon:'baekje',
       dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje',
       sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', daegaya:'gaya', geumgwan:'gaya', tamna:'tamna',
-      kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe'
+      kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe',
+      yuyeon_otukan:'yuyeon', yuyeon_west:'yuyeon', yuyeon_east:'yuyeon'   // v9.9i (91차): 427년 초원 유목 제국 유연 3거점(중립) — 5c_early·5c 에서만 존재
     }
   },
   {
@@ -3455,6 +3467,10 @@ const BASE_NODES = [
   { id:'otukan',     name:'어울산(돌궐 본거)', x:190, y:80, baseTroops:150, baseIncome:32, def:30, tag:'북방 초원 유목지', region:'north', onlyScenario:'6c' },
   { id:'tolgo_west', name:'금산(알타이)',    x:120, y:95, baseTroops:95,  baseIncome:20, def:20, tag:'북방 초원 유목지', region:'north', onlyScenario:'6c' },
   { id:'tolgo_east', name:'켈렌(동쪽 초원)',  x:265, y:65, baseTroops:105, baseIncome:22, def:20, tag:'북방 초원 유목지', region:'north', onlyScenario:'6c' },
+  // v9.9i (91차): 5세기(396년·427년) 한정 초원 유목 제국 유연(柔然) 중립 3거점 — 6세기 돌궐 3거점과 같은 북서 초원 자리·같은 수치. id 는 yuyeon_* 로 분리, onlyScenario 배열 → 5c_early·5c 에서만 등장
+  { id:'yuyeon_otukan', name:'어울산(유연 본거)', x:190, y:80, baseTroops:150, baseIncome:32, def:30, tag:'북방 초원 유목지', region:'north', onlyScenario:['5c_early','5c'] },
+  { id:'yuyeon_west',   name:'금산(알타이)',      x:120, y:95, baseTroops:95,  baseIncome:20, def:20, tag:'북방 초원 유목지', region:'north', onlyScenario:['5c_early','5c'] },
+  { id:'yuyeon_east',   name:'켈렌(동쪽 초원)',    x:265, y:65, baseTroops:105, baseIncome:22, def:20, tag:'북방 초원 유목지', region:'north', onlyScenario:['5c_early','5c'] },
   // 2차 패치: 수군 기지 2곳 추가 (apps/three-kingdoms/map_mask.png 육지 알파 255 확인 좌표)
   { id:'gwanmi', name:'관미성', x:658, y:360, baseTroops:85, baseIncome:26, def:15, tag:'한강·임진강 하구 수군 기지', region:'korea', navalBase:true },
   { id:'siljik', name:'실직(삼척)', x:751, y:345, baseTroops:85, baseIncome:24, def:15, tag:'동해안 수군 기지', region:'korea', navalBase:true },   // v9.7h: 소문(의성) 자리 확보를 위해 위로(353→345)
@@ -3467,8 +3483,9 @@ const BASE_NODES = [
   { id:'somun', name:'소문(의성)', x:765, y:381, baseTroops:70, baseIncome:17, def:12, tag:'신라 동북 소국', region:'korea' }
 ];
 // v9.9d (86차): 시나리오별로 존재하는 거점 목록 — onlyScenario 가 붙은 거점(돌궐 3거점 · 6c 한정)은 해당 시나리오에서만 쓴다
+// v9.9i (91차): onlyScenario 가 배열이면(유연 3거점 · 5c_early·5c 한정) 그 목록에 들어 있을 때만 포함한다
 function baseNodesForScenario(scenarioId) {
-  return BASE_NODES.filter(n => !n.onlyScenario || n.onlyScenario === scenarioId);
+  return BASE_NODES.filter(n => !n.onlyScenario || (Array.isArray(n.onlyScenario) ? n.onlyScenario.indexOf(scenarioId) >= 0 : n.onlyScenario === scenarioId));
 }
 
 const EDGES = [
@@ -3542,7 +3559,10 @@ const SCENARIO_EDGE_DISABLES = {
 // v9.9d (86차): 6c 한정 추가 간선 — 돌궐 3거점(어울산·금산·켈렌) 육로. 6c 에서만 존재하는 거점이라 EDGES 본배열은 그대로 두고 6c 에서만 붙인다
 // (4c·5c_early·5c 에서 getAdjacent 가 없는 거점을 가리켜 터지지 않게 · 모두 육로 · map_mask 육지 확인)
 const SCENARIO_EDGE_ADDS = {
-  '6c': [['otukan','tolgo_west',false], ['otukan','tolgo_east',false], ['otukan','pingcheng',false], ['tolgo_west','pingcheng',false], ['tolgo_east','youzhou',false], ['tolgo_east','khitan',false]]
+  '6c': [['otukan','tolgo_west',false], ['otukan','tolgo_east',false], ['otukan','pingcheng',false], ['tolgo_west','pingcheng',false], ['tolgo_east','youzhou',false], ['tolgo_east','khitan',false]],
+  // v9.9i (91차): 5세기 유연 3거점 육로 — 6c 돌궐과 같은 자리(평성·유주·거란 연결). 5c_early·5c 에서만 붙인다
+  '5c_early': [['yuyeon_otukan','yuyeon_west',false], ['yuyeon_otukan','yuyeon_east',false], ['yuyeon_otukan','pingcheng',false], ['yuyeon_west','pingcheng',false], ['yuyeon_east','youzhou',false], ['yuyeon_east','khitan',false]],
+  '5c': [['yuyeon_otukan','yuyeon_west',false], ['yuyeon_otukan','yuyeon_east',false], ['yuyeon_otukan','pingcheng',false], ['yuyeon_west','pingcheng',false], ['yuyeon_east','youzhou',false], ['yuyeon_east','khitan',false]]
 };
 const _TK_EDGES_BY_SCENARIO = {};
 function _tkEdgeKey(a, b, sea) { const x = a < b ? a : b, y = a < b ? b : a; return x + '|' + y + '|' + (sea ? 'sea' : 'land'); }
@@ -3577,7 +3597,8 @@ const SCENARIO_AI = {
     wa:       { label:'해상약탈형', atk:0.45, def:0.70, eco:0.62, dip:0.45 },
     khitan:   { label:'북방약탈형', atk:0.35, def:0.60, eco:0.50, dip:0.30 },
     mohe:     { label:'북방견제형', atk:0.30, def:0.65, eco:0.50, dip:0.30 },
-    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9d: 6c 한정 등장
+    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 },   // v9.9d: 6c 한정 등장
+    yuyeon:   { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9i: 5c_early·5c 한정 등장
   },
   '5c_early': {
     goguryeo: { label:'영락·정벌형', atk:0.86, def:0.45, eco:0.65, dip:0.45 },
@@ -3592,7 +3613,8 @@ const SCENARIO_AI = {
     khitan:   { label:'북방약탈형', atk:0.48, def:0.60, eco:0.55, dip:0.30 },
     buyeo:    { label:'만주수성형', atk:0.25, def:0.85, eco:0.70, dip:0.50 },
     mohe:     { label:'북방견제형', atk:0.35, def:0.65, eco:0.50, dip:0.30 },
-    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9d: 6c 한정 등장
+    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 },   // v9.9d: 6c 한정 등장
+    yuyeon:   { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9i: 5c_early·5c 한정 등장
   },
   '5c': {
     goguryeo: { label:'팽창·패권형', atk:0.88, def:0.45, eco:0.65, dip:0.40 },
@@ -3605,7 +3627,8 @@ const SCENARIO_AI = {
     tamna:    { label:'해상중립형', atk:0.15, def:0.85, eco:0.85, dip:0.80 },
     khitan:   { label:'북방약탈형', atk:0.38, def:0.60, eco:0.50, dip:0.30 },
     mohe:     { label:'북방견제형', atk:0.35, def:0.65, eco:0.50, dip:0.30 },
-    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9d: 6c 한정 등장
+    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 },   // v9.9d: 6c 한정 등장
+    yuyeon:   { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9i: 5c_early·5c 한정 등장
   },
   '6c': {
     silla:    { label:'기회·팽창형', atk:0.75, def:0.55, eco:0.72, dip:0.75 },
@@ -3618,7 +3641,8 @@ const SCENARIO_AI = {
     wa:       { label:'해상약탈형', atk:0.45, def:0.70, eco:0.62, dip:0.45 },
     khitan:   { label:'북방약탈형', atk:0.30, def:0.60, eco:0.50, dip:0.30 },
     mohe:     { label:'북방견제형', atk:0.30, def:0.65, eco:0.50, dip:0.30 },
-    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9d: 551년 북서 초원 돌궐 중립
+    dolgyeol: { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 },   // v9.9d: 551년 북서 초원 돌궐 중립
+    yuyeon:   { label:'북방 유목 수비', atk:0.32, def:0.70, eco:0.55, dip:0.30 }   // v9.9i: 5c_early·5c 한정 등장
   }
 };
 
@@ -4728,7 +4752,7 @@ function startNewGame(scenId, facId) {
       general = { ...histList[histIdx++] };
       if (general && general.basePower === undefined) general.basePower = general.power;   // v9.7g: 초기 무력 기록(승전 누적 성장 표시용)
     }
-    const defaultUnit = (owner === 'goguryeo' || owner === 'dolgyeol') ? 'cavalry' : (owner === 'silla' ? 'spear' : 'archer');   // v9.9d: 돌궐 = 기병 세력
+    const defaultUnit = (owner === 'goguryeo' || owner === 'dolgyeol' || owner === 'yuyeon') ? 'cavalry' : (owner === 'silla' ? 'spear' : 'archer');   // v9.9d: 돌궐 = 기병 세력 · v9.9i: 유연 = 기병 세력
     if (scenId === '6c' && owner === 'silla' && n.id === 'seorabeol') {
       troops = Math.max(85, troops - 15);
     }
@@ -4758,7 +4782,7 @@ function startNewGame(scenId, facId) {
     gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
     nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, navalTrain: {}, largeRevivalDone: {},
     vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id,
-    aiModes: { goguryeo: null, baekje: null, silla: null, china: null, bukju: null, yusong: null, gaya: null, dongye: null, dolgyeol: null },
+    aiModes: { goguryeo: null, baekje: null, silla: null, china: null, bukju: null, yusong: null, gaya: null, dongye: null, dolgyeol: null, yuyeon: null },
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
     pact: null, pactCooldown: {}, pactBan: {}, diploPenaltyTurns: 0, gayaTradeCooldown: 0, aiPactOfferCooldown: 0,
     najeAllianceActive: false, najeAllianceStartTurn: 7, najeAllianceCount: 0,
@@ -4999,9 +5023,10 @@ const FACTION_RGB = {
   china: [118, 72, 165], bukju: [91, 75, 154], yusong: [60, 110, 156], gaya: [138, 120, 100], tamna: [88, 122, 104],
   wa: [88, 106, 132], khitan: [120, 96, 82], mohe: [88, 106, 86], rebel: [82, 53, 31], buyeo: [140, 122, 72],
   dongye: [128, 110, 132],   // v9.8t: 4c·5c_early·5c 한정 — 신라에서 잘라낸 위쪽 땅(옛 동예) 별도 색
-  dolgyeol: [176, 106, 44]   // v9.9d (86차): 돌궐 황토 주황 #b06a2c — 6c 북서 초원 3거점
+  dolgyeol: [176, 106, 44],   // v9.9d (86차): 돌궐 황토 주황 #b06a2c — 6c 북서 초원 3거점
+  yuyeon: [37, 165, 208]   // v9.9i (91차): 유연 청회색 #25a5d0 — 5c_early·5c 북서 초원 3거점
 };
-const NEUTRAL_FACTIONS = new Set(['gaya', 'dongye', 'tamna', 'wa', 'khitan', 'mohe', 'buyeo', 'dolgyeol']);   // v9.8t: 동예 정식 중립 세력 · v9.9d: 돌궐 중립 세력
+const NEUTRAL_FACTIONS = new Set(['gaya', 'dongye', 'tamna', 'wa', 'khitan', 'mohe', 'buyeo', 'dolgyeol', 'yuyeon']);   // v9.8t: 동예 정식 중립 세력 · v9.9d: 돌궐 중립 세력 · v9.9i: 유연 중립 세력
 
 const offCanvas = document.createElement('canvas');
 offCanvas.width = 1000; offCanvas.height = 562;
@@ -5444,6 +5469,18 @@ function drawGeography(svg) {
   if (state.nodes.some(n => n.owner === 'dolgyeol')) {
     geoLabels.push({
       fid: 'dolgyeol', text: '돌궐', hidden: false, dataCount: 0,
+      x: 192, y: 46, cx: 192, cy: 46, offset: 0, shiftX: 0, count: 0,
+      fontSize: 15 * _geoCap, fontWeight: 700, fontFamily: 'Hahmlet, serif', letterSpacingEm: 0.14,
+      fill: '#1c1209', fillOpacity: isZoomedOut ? 0.45 : 0.34,
+      stroke: 'none', haloFill: 'none',
+      haloStroke: isZoomedOut ? 'rgba(246, 237, 218, 0.42)' : 'rgba(246, 237, 218, 0.28)',
+      haloWidth: (isZoomedOut ? 2.2 : 1.6) * _geoCap, pact: 0
+    });
+  }
+  // v9.9i (91차): 유연 중립 세력(5c_early·5c 북서 초원 3거점) 국명 라벨 — 5세기 판에서만 존재 · 돌궐과 같은 고정 좌표(어울산 바로 위 초원)
+  if (state.nodes.some(n => n.owner === 'yuyeon')) {
+    geoLabels.push({
+      fid: 'yuyeon', text: '유연', hidden: false, dataCount: 0,
       x: 192, y: 46, cx: 192, cy: 46, offset: 0, shiftX: 0, count: 0,
       fontSize: 15 * _geoCap, fontWeight: 700, fontFamily: 'Hahmlet, serif', letterSpacingEm: 0.14,
       fill: '#1c1209', fillOpacity: isZoomedOut ? 0.45 : 0.34,
@@ -7882,6 +7919,8 @@ function render() {
   if (legendBukju) legendBukju.style.display = state.nodes.some(n => n.owner === 'bukju') ? '' : 'none';
   const legendDolgyeol = document.getElementById('legend-dolgyeol-item');   // v9.9d (86차): 돌궐 중립 범례 — 6c 에서만 표시
   if (legendDolgyeol) legendDolgyeol.style.display = state.nodes.some(n => n.owner === 'dolgyeol') ? '' : 'none';
+  const legendYuyeon = document.getElementById('legend-yuyeon-item');   // v9.9i (91차): 유연 중립 범례 — 5c_early·5c 에서만 표시
+  if (legendYuyeon) legendYuyeon.style.display = state.nodes.some(n => n.owner === 'yuyeon') ? '' : 'none';
   document.getElementById('ui-turn').textContent = `${state.turn} (${getSeason(state.turn).name})`;
   document.getElementById('ui-ap').textContent = `${state.ap}/${state.maxAp}`;
   document.getElementById('ui-gold').textContent = state.gold;
@@ -10407,6 +10446,7 @@ function getUnlockedSpecialName() {
   if (state.vassals.includes('거란') || state.nodes.some(n => n.id === 'khitan' && n.owner === state.player)) return '거란 기마궁수';
   if (state.vassals.includes('말갈') || state.nodes.some(n => n.id === 'mohe' && n.owner === state.player)) return '말갈 산악돌격대';
   if (state.nodes.some(n => n.id === 'otukan' && n.owner === state.player)) return '돌궐 철기병';   // v9.9d (86차): 돌궐 정벌 시 해금
+  if (state.nodes.some(n => n.id === 'yuyeon_otukan' && n.owner === state.player)) return '유연 철기병';   // v9.9i (91차): 유연 정벌 시 해금
   if (state.vassals.includes('가야')) return '가야 철갑기병';
   const tamna = state.nodes.find(n => n.id === 'tamna');
   if (tamna && tamna.owner === state.player) return '탐라 해전대';
@@ -11148,7 +11188,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
       target.revivalFaction = prevOwnerId;
       addLog(`[부흥운동 발발!] ${prevOwner}의 수도 ${target.name}에서 10턴간 부흥운동이 시작되었습니다!`, 'bad');
     }
-    if (target.id === 'khitan' || target.id === 'mohe' || target.id === 'otukan' || target.id === 'tolgo_west' || target.id === 'tolgo_east') {   // v9.9d: 돌궐 3거점 합류
+    if (target.id === 'khitan' || target.id === 'mohe' || target.id === 'otukan' || target.id === 'tolgo_west' || target.id === 'tolgo_east' || target.id === 'yuyeon_otukan' || target.id === 'yuyeon_west' || target.id === 'yuyeon_east') {   // v9.9d: 돌궐 3거점 합류 · v9.9i: 유연 3거점 합류
       target.nomadResistTurns = projNomadResistTurns();   // v8.2 고구려 북방 기마 패권: 5→2턴
       addLog(`[북방 유목민 저항] ${target.name} 점령 후 ${target.nomadResistTurns}턴간 세수 0 · 매복 손실이 발생합니다!`, 'bad');
     }
@@ -11994,7 +12034,7 @@ function endTurn() {
   // v8.14 (24차 패치): 턴당 목표 성 기준 연타 상한 — 여러 AI가 번갈아 같은 성을 때려도 제한 · 점령 직후 보호 성은 연속 공격 금지
   const aiStrikesByTarget = {};
   const aiStrikeCap = AI_TARGET_STRIKE_CAP_BY_DIFF[diff.id] || 2;
-  ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong', 'gaya', 'dongye', 'khitan', 'mohe', 'dolgyeol', 'wa'].forEach(ai => {
+  ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong', 'gaya', 'dongye', 'khitan', 'mohe', 'dolgyeol', 'yuyeon', 'wa'].forEach(ai => {
     if (ai === state.player) return;
     const aiNodes = state.nodes.filter(n => n.owner === ai);
     if (!aiNodes.length) return;
