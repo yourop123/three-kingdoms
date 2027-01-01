@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- v9.9f: 깃허브 페이지 CDN 캐시(10분) 밖에서도 새 버전 index.html 을 빨리 받도록 캐시 힌트 -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="color-scheme" content="dark">
 <title>삼국 패권전 (프로토타입)</title>
 <style>
@@ -951,9 +955,16 @@ svg.tk-fx-layer text {
 }
 html, body { height: 100%; overscroll-behavior: none; }
 body { padding-bottom: 0; overflow: hidden; }
-#stage-root { position: fixed; inset: 0; overflow: hidden; background: #14110d; -webkit-user-select: none; user-select: none; }
+/* v9.9f: 브라우저 툴바·주소창이 바뀌는 모바일 가로 화면에서도 하단 버튼이 잘리지 않도록 가변 뷰포트(100dvh)에 맞춘다.
+   --tk-vw/--tk-vh 는 JS(syncTkVisibleViewport)가 '레이아웃 뷰포트보다 보이는 영역이 좁을 때'만 px 로 덮어쓴다 */
+#stage-root { position: fixed; left: 0; top: 0; width: var(--tk-vw, 100%);
+  height: 100%; height: 100dvh; height: var(--tk-vh, 100dvh); overflow: hidden; background: #14110d; -webkit-user-select: none; user-select: none; }
 #stage-root button { touch-action: manipulation; }
 .overlay { z-index: 200; }
+/* v9.9f: 시작·이벤트 모달도 보이는 영역 기준으로 가운데 정렬(툴바·확대 상태에서 잘리지 않게) */
+body > .overlay { left: 0; top: 0; right: auto; bottom: auto; width: var(--tk-vw, 100%);
+  height: 100%; height: 100dvh; height: var(--tk-vh, 100dvh); }
+.tk-tut { left: 0; top: 0; width: var(--tk-vw, 100%); height: 100%; height: 100dvh; height: var(--tk-vh, 100dvh); }
 
 /* ── 지도: 뷰포트 전체(100dvh) cover ── */
 #stage-root .map-box.map-layer {
@@ -1879,7 +1890,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9e';
+const TK_GAME_VERSION = 'v9.9f';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -5897,6 +5908,8 @@ const TK_BGM_SRC = 'bgm.mp3';
 const TK_BGM_VOLUME = 0.35;
 const TK_SFX_CLICK_MIN_GAP_MS = 40;
 const TK_SFX_HIT_MIN_GAP_MS = 180;
+// v9.9f: 지도 거점 탭 전용 피드백음 — 문서 클릭 스로틀(40ms)·버튼 한정 조건과 무관하게 지연 0으로 바로 울린다(연타만 60ms 간격으로 막음)
+const TK_SFX_MAP_TAP_MIN_GAP_MS = 60;
 let tkSoundEnabled = true;
 let tkSoundUnlocked = false;
 let tkSoundInited = false;
@@ -5904,7 +5917,8 @@ let tkAudioCtx = null;
 let tkBgmEl = null;
 let tkSfxLastClickAt = 0;
 let tkSfxLastHitAt = 0;
-const tkSoundStats = { sfx: 0, blocked: 0, bgm: 0, click: 0, march: 0, hit: 0, capture: 0, victory: 0, defeat: 0 };
+let tkSfxLastMapTapAt = 0;
+const tkSoundStats = { sfx: 0, blocked: 0, bgm: 0, click: 0, tap: 0, march: 0, hit: 0, capture: 0, victory: 0, defeat: 0 };
 
 function tkSoundPrefLoad() {
   try { if (typeof localStorage !== 'undefined' && localStorage.getItem(TK_SOUND_STORAGE_KEY) === '0') tkSoundEnabled = false; } catch (e) {}
@@ -5964,35 +5978,41 @@ function tkSfxNoise(ctx, dur, gain, freq, q, at) {
   src.start(t0); src.stop(t0 + dur + 0.03);
 }
 function tkSfxPlay(ctx, name) {
+  // v9.9f (88차): BGM(0.35)에 묻히던 효과음 음량을 올림 — 클릭 0.16 · 지도 탭 0.16 · 출진 북 0.62/0.52 · 타격 0.42+0.32 · 점령·승리·패배 0.30대.
+  //   겹치는 소리의 순간 합이 1.0을 넘지 않게(클리핑 없음) 값을 잡았다.
   switch (name) {
     case 'click':   // 버튼 클릭 — 짧은 삑
-      tkSfxTone(ctx, 'sine', 660, 520, 0.055, 0.07, 0);
+      tkSfxTone(ctx, 'sine', 660, 520, 0.055, 0.16, 0);
+      return true;
+    case 'tap':     // v9.9f: 지도 거점 탭 — 누르는 즉시 들리는 짧은 탭음
+      tkSfxTone(ctx, 'triangle', 900, 660, 0.05, 0.16, 0);
+      tkSfxTone(ctx, 'sine', 450, 380, 0.055, 0.10, 0);
       return true;
     case 'march':   // 출진 북 — 낮은 북 두 번
-      tkSfxTone(ctx, 'sine', 120, 46, 0.22, 0.34, 0);
-      tkSfxNoise(ctx, 0.16, 0.18, 220, 0.7, 0);
-      tkSfxTone(ctx, 'sine', 105, 42, 0.26, 0.28, 0.17);
-      tkSfxNoise(ctx, 0.16, 0.14, 180, 0.7, 0.17);
+      tkSfxTone(ctx, 'sine', 120, 46, 0.22, 0.62, 0);
+      tkSfxNoise(ctx, 0.16, 0.30, 220, 0.7, 0);
+      tkSfxTone(ctx, 'sine', 105, 42, 0.26, 0.52, 0.17);
+      tkSfxNoise(ctx, 0.16, 0.24, 180, 0.7, 0.17);
       return true;
     case 'hit':     // 타격 — 노이즈 + 낮은 사각파 펀치
-      tkSfxNoise(ctx, 0.14, 0.26, 1400, 0.9, 0);
-      tkSfxTone(ctx, 'square', 170, 60, 0.12, 0.16, 0);
+      tkSfxNoise(ctx, 0.14, 0.42, 1400, 0.9, 0);
+      tkSfxTone(ctx, 'square', 170, 60, 0.12, 0.32, 0);
       return true;
     case 'capture': // 점령 — 상승 2음
-      tkSfxTone(ctx, 'triangle', 523.25, 523.25, 0.14, 0.15, 0);
-      tkSfxTone(ctx, 'triangle', 783.99, 783.99, 0.22, 0.16, 0.12);
+      tkSfxTone(ctx, 'triangle', 523.25, 523.25, 0.14, 0.30, 0);
+      tkSfxTone(ctx, 'triangle', 783.99, 783.99, 0.22, 0.32, 0.12);
       return true;
     case 'victory': // 승리 — 상승 아르페지오 4음
-      tkSfxTone(ctx, 'triangle', 523.25, 523.25, 0.18, 0.16, 0);
-      tkSfxTone(ctx, 'triangle', 659.25, 659.25, 0.18, 0.16, 0.16);
-      tkSfxTone(ctx, 'triangle', 783.99, 783.99, 0.18, 0.16, 0.32);
-      tkSfxTone(ctx, 'triangle', 1046.5, 1046.5, 0.42, 0.18, 0.48);
+      tkSfxTone(ctx, 'triangle', 523.25, 523.25, 0.18, 0.30, 0);
+      tkSfxTone(ctx, 'triangle', 659.25, 659.25, 0.18, 0.30, 0.16);
+      tkSfxTone(ctx, 'triangle', 783.99, 783.99, 0.18, 0.30, 0.32);
+      tkSfxTone(ctx, 'triangle', 1046.5, 1046.5, 0.42, 0.34, 0.48);
       return true;
     case 'defeat':  // 패배 — 하강 4음
-      tkSfxTone(ctx, 'sine', 392, 392, 0.22, 0.16, 0);
-      tkSfxTone(ctx, 'sine', 329.63, 329.63, 0.22, 0.16, 0.2);
-      tkSfxTone(ctx, 'sine', 261.63, 261.63, 0.22, 0.16, 0.4);
-      tkSfxTone(ctx, 'sine', 196, 174.6, 0.5, 0.18, 0.6);
+      tkSfxTone(ctx, 'sine', 392, 392, 0.22, 0.30, 0);
+      tkSfxTone(ctx, 'sine', 329.63, 329.63, 0.22, 0.30, 0.2);
+      tkSfxTone(ctx, 'sine', 261.63, 261.63, 0.22, 0.30, 0.4);
+      tkSfxTone(ctx, 'sine', 196, 174.6, 0.5, 0.32, 0.6);
       return true;
     default:
       return false;
@@ -6012,6 +6032,12 @@ function tkSfx(name) {
       if (nowH - tkSfxLastHitAt < TK_SFX_HIT_MIN_GAP_MS) return false;
       tkSfxLastHitAt = nowH;
     }
+    if (name === 'tap') {
+      const nowT = Date.now();
+      if (nowT - tkSfxLastMapTapAt < TK_SFX_MAP_TAP_MIN_GAP_MS) return false;
+      tkSfxLastMapTapAt = nowT;
+      tkSfxLastClickAt = nowT;   // 같은 탭에서 뒤따르는 문서 클릭음(40ms 스로틀)과 겹쳐 두 번 울리지 않게
+    }
     const ctx = tkSoundCtx();
     if (!ctx) { tkSoundStats.blocked += 1; return false; }
     if (!tkSfxPlay(ctx, name)) return false;
@@ -6020,6 +6046,8 @@ function tkSfx(name) {
     return true;
   } catch (e) { return false; }
 }
+// v9.9f: 지도에서 성·영토를 누르는 순간의 피드백음 — 지연 0 · 문서 클릭 스로틀과 별개(전용 60ms 간격)
+function tkSfxMapTap() { return tkSfx('tap'); }
 // 연출 타이밍(이동 460ms · 타격 350ms)에 맞춰 효과음을 조금 늦게 재생
 function tkSoundAfter(ms, name) {
   try {
@@ -6101,6 +6129,13 @@ function tkSoundInit() {
       const el = t && typeof t.closest === 'function' ? t.closest('button, a.btn, .choice-card, .tab-btn, .tk-rail-btn, .map-ctrl-btn, .hud-ic, summary') : null;
       if (el) tkSfx('click');
     }, true);
+    // v9.9f: 지도 성·영토는 누르는 순간(pointerdown) 바로 탭음 — 클릭(손 뗄 때)까지 기다리지 않아 '누르는 느낌'이 즉시 온다
+    document.addEventListener('pointerdown', function (e) {
+      if (!tkSoundEnabled) return;
+      const t = e && e.target;
+      const el = t && typeof t.closest === 'function' ? t.closest('.node-group, .territory-hit') : null;
+      if (el) tkSfx('tap');
+    }, { capture: true, passive: true });
   } catch (e) {}
 }
 tkSoundPrefLoad();
@@ -6265,7 +6300,8 @@ const TROOP_BADGE_MIN_CONTRAST = 4.5;                  // v9.8i: 글자 대비 �
 const TROOP_BADGE_OFFSETS = {
   ansi:   { dx: 13, dy: 0 },
   geonan: { dx: 3, dy: 0 },
-  gwanmi: { dx: -13, dy: 0 }   // v9.8t (76차): 관미성 병력 숫자 배지를 왼쪽(서해 쪽)으로 — 오른쪽 한강 쪽 겹침 해소
+  gwanmi: { dx: -13, dy: 0 },  // v9.8t (76차): 관미성 병력 숫자 배지를 왼쪽(서해 쪽)으로 — 오른쪽 한강 쪽 겹침 해소
+  gukwon: { dx: 0, dy: -1.5, narrowOnly: true }   // v9.9f: 좁은 지도(narrow)에서만 국원성 배지를 1.5단위 위로 — 사벌주 이름표가 성 옆(left-up)으로 비켜설 자리를 만든다
 };
 function castleTierOf(n) { return CASTLE_TIER3.has(n.id) ? 3 : (CASTLE_TIER2.has(n.id) ? 2 : 1); }
 // v9.8l: 성곽 종류(수도 · 일반 성 · 산성 · 항구) — 노드 데이터·기존 castleTierOf/def/tag/navalBase 기준
@@ -6445,9 +6481,11 @@ const LABEL_BIND_OTHER_CASTLE_PENALTY = 5.0;
 const LABEL_BIND_OTHER_CASTLE_SAFE = 4.0;   // 다른 성곽에도 이만큼은 여유를 둔다(남의 성 영역을 가리지 않게)
 const LABEL_BIND_OTHER_CASTLE_W = 1.5;      // 다른 성곽에 바짝 붙을수록 커지는 비용 가중치
 const LABEL_BIND_SLOT_STEP = 0.04;          // 동점일 때 1차 후보 순서(위→오른쪽→왼쪽…) 우선
+const LABEL_LBL_SAFE = 2.2;                 // v9.9f: 다른 이름표와 이만큼(단위) 안쪽으로 바짝 붙는 자리는 감점
+const LABEL_LBL_W = 11.0;                   // v9.9f: 이름표끼리 여백 감점 가중치
 const LABEL_LEADER_MIN_GAP = 4.0;           // v9.8k: 이름표가 자기 성곽·자기 배지에서 이보다 떨어졌을 때만 아주 얇은 연결선(지시선) — 일반 뷰는 항상 1.4라 미사용, 좁은 화면 보정(narrow)때만 걸린다
 // v9.8t (2026-12-31 통화): 이름표가 옆 성에 붙지 않고 자기 거점 밑에 붙게 — 대가야·금관가야·당항성·무진주·탐라국
-const LABEL_PREFER_SLOT = { daegaya: 'below', geumgwan: 'below', dangjin: 'below', mujin: 'below', tamna: 'below', sabi: 'below', ungjin: 'below', sabeol: 'below', seorabeol: 'below', somun: 'below', siljik: 'below', gungnae: 'below', jolbon: 'below', pyongyang: 'below', paesu: 'below', cheollyeong: 'below', gwanmi: 'below', ogol: 'below', hyeondo: 'below', liaodong: 'below', gukwon: 'below' };
+const LABEL_PREFER_SLOT = { daegaya: 'below', geumgwan: 'below', dangjin: 'below', mujin: 'below', tamna: 'below', sabi: 'below', ungjin: 'below', sabeol: 'below', seorabeol: 'below', somun: 'below', siljik: 'below', gungnae: 'below', jolbon: 'below', pyongyang: 'below', paesu: 'below', cheollyeong: 'below', haseulla: 'right', gwanmi: 'below', ogol: 'below', hyeondo: 'below', liaodong: 'below', gukwon: 'below' };
 // v9.8m (69차 패치): 국명(세력) 라벨 텍스트 상자는 위쪽에 빈 여백(fs×0.2)을 포함한다 — 병력 배지는 그 빈 여백만큼(-1.5단위)은 겹쳐도
 // 국명 글자 잉크를 가리지 않는다. 6c 대가야 백제 이관으로 백제 국명 상자가 남부 밀집(사비·웅진·대가야) 쪽으로 오면서
 // 국원성 배지 기본 자리와 1.2단위 스쳤고, 배지가 오른쪽으로 밀려 사벌주 이름표를 17.4단위 위로 점프시켰다 → 허용치로 기본 자리 유지.
@@ -6487,10 +6525,11 @@ function computeMapMarkerLayout(opts) {
   const badges = {}, badgeBoxes = [];
   order.forEach(n => {
     const cm = cmMap[n.id];
-    const tbo = TROOP_BADGE_OFFSETS[n.id] || null;
-    const dx0 = tbo ? tbo.dx * hiCap : 0, dy0 = tbo ? tbo.dy * hiCap : 0;
+    const tboRaw = TROOP_BADGE_OFFSETS[n.id] || null;
+    const tbo = (tboRaw && (!tboRaw.narrowOnly || opts.narrowMap)) ? tboRaw : null;
+    const dx0 = tbo ? tbo.dx * hiCap : 0, dy0 = tbo ? tbo.dy * hiCap : 0, dySide = tbo ? (tbo.dy || 0) * hiCap : 0;
     const defCy = opts.TRP_DY1 + bh / 2 + dy0;         // 기본 세로 중심(성 아래)
-    const midCy = (cm.drop - cm.topH) / 2;              // 성 세로 중심
+    const midCy = (cm.drop - cm.topH) / 2 + dySide;     // 성 세로 중심 (+v9.9f 노드별 dy 보정)
     const sideDx = cm.halfW + bw / 2 + 1.6;
     const cands = [
       { dx: dx0, cy: defCy, slot: 'below' },
@@ -6678,7 +6717,11 @@ function computeMapMarkerLayout(opts) {
       if (!staticFits(n, lc, c)) return;
       const box = { id: n.id, x1: c.x - lc.w / 2, y1: c.y - lc.topY, x2: c.x + lc.w / 2, y2: c.y + lc.botY };
       if (_tkRectHitsAny(box, labelBoxes, 0.8)) return;
-      const cost = labelBindCost(n, lc, c, box, isGrid, idx);
+      let cost = labelBindCost(n, lc, c, box, isGrid, idx);
+      // v9.9f: 이미 놓인 다른 이름표와 바짝 붙는 후보는 감점 — 사벌주/웅진성처럼 두 줄로 붙어 읽히던 자리 회피
+      let dLbl = 99;
+      for (let i = 0; i < labelBoxes.length; i++) { const gL = _tkRectGap(box, labelBoxes[i]); if (gL < dLbl) dLbl = gL; }
+      if (dLbl < LABEL_LBL_SAFE) cost += (LABEL_LBL_SAFE - dLbl) * LABEL_LBL_W;
       if (!best || cost < best.cost) best = { c, box, cost };
     };
     // v9.8k: 1차 후보(위→오른쪽→왼쪽→위 2줄…) + 격자 후보 모두 비용을 매겨 가장 낮은 자리 하나만 고른다
@@ -14947,7 +14990,26 @@ function fitAttackTargets(from) {
   if (typeof scheduleMapEdgeClampCheck === 'function') scheduleMapEdgeClampCheck();   // v9.8j: 출진 대상 맞춤 뒤 배지 클램프/겹침 재검사
   return true;
 }
+// v9.9f: 레이아웃 뷰포트보다 실제로 보이는 영역(visualViewport)이 좁을 때(브라우저가 페이지를 넓게 잡거나 툴바가 겹칠 때)
+//   그 보이는 영역을 --tk-vw/--tk-vh 로 알려 HUD 오른쪽 아이콘(🔊·↻)과 하단 버튼(공격 대상·턴 종료)이 화면 밖으로 밀리지 않게 한다.
+//   손가락 확대(핀치, scale != 1) 중에는 건드리지 않고, 차이가 3px 이상일 때만 적용한다.
+function syncTkVisibleViewport() {
+  try {
+    const root = document.documentElement && document.documentElement.style;
+    if (!root || typeof root.setProperty !== 'function') return;
+    const vv = (typeof window !== 'undefined') ? window.visualViewport : null;
+    let w = 0, h = 0;
+    if (vv && Math.abs((vv.scale || 1) - 1) < 0.02) {
+      const iw = window.innerWidth || 0, ih = window.innerHeight || 0;
+      if (vv.width && iw && vv.width <= iw && (iw - vv.width) >= 3) w = vv.width;
+      if (vv.height && ih && vv.height <= ih && (ih - vv.height) >= 3) h = vv.height;
+    }
+    if (w > 0) root.setProperty('--tk-vw', Math.round(w) + 'px'); else root.removeProperty('--tk-vw');
+    if (h > 0) root.setProperty('--tk-vh', Math.round(h) + 'px'); else root.removeProperty('--tk-vh');
+  } catch (e) {}
+}
 function syncTkLayout() {
+  if (typeof syncTkVisibleViewport === 'function') syncTkVisibleViewport();
   try {
     const root = document.documentElement && document.documentElement.style;
     if (!root || typeof root.setProperty !== 'function') return;
@@ -15013,6 +15075,7 @@ function selectNodeFromMap(id) {
   if (!state || mapMoved) return;
   const n = state.nodes.find(x => x.id === id);
   if (!n) return;
+  if (typeof tkSfxMapTap === 'function') tkSfxMapTap();   // v9.9f: 지도 거점 선택(공격 대상·거점) 즉시 피드백음
   state.selectedNodeId = id;
   setTkTab('node', { noScroll: true });
   tkDrawerOpen = true;
@@ -15093,6 +15156,7 @@ function toggleTkDescHelp() {
 }
 // ---- 뷰포트 변경(모바일 주소창 · 회전 · 폴드 접기/펼치기) ----
 function onTkViewportResize() {
+  if (typeof syncTkVisibleViewport === 'function') syncTkVisibleViewport();
   const box = document.getElementById('map-box');
   if (!box || !box.clientWidth || !box.clientHeight) return;
   syncTkLayout();
@@ -15731,6 +15795,7 @@ function initV90Ui() {
     if (tkDrawerOpen) closeTkDrawer();
   });
   window.addEventListener('resize', onTkViewportResize);
+  window.addEventListener('orientationchange', onTkViewportResize);
   if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', onTkViewportResize);
   syncTkLayout();
   syncRailState();
