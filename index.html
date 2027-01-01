@@ -5590,7 +5590,7 @@ function projCaptureProtectCap(base, fid) { const P = id => hasProj(id, fid); re
 //  · 스위치: TK_POLICY_FLAGS.aiProjects (기본 true · URL ?pol_aiproj=0 · globalThis.__TK_POLICY_FLAGS__ { aiProjects: false }).
 const AI_PROJECT_FACTIONS = ['goguryeo', 'baekje', 'silla'];   // 대업 표가 있는 삼국 AI 만 (중국·남조·중립 소국은 대업 없음)
 const AI_PROJECT_RESERVE = 60;   // 대업 비용 외에 국고에 남겨 둘 최소 예비금
-const AI_BUILD_PROJECT_MAX = 1;  // v9.9l (95차): AI 건설 대업 한도 — 플레이어(BUILD_PROJECT_MAX 2)와 달리 AI 는 1개까지. AI 대업 + 난이도별 AI AP 상향이 겹쳐 4c 백제 very_hard 승률이 70%→20%로 떨어진 것을 가볍게 보정(시뮬: 한도 1 → 80%)
+const AI_BUILD_PROJECT_MAX = 2;  // v9.9l (95차): AI 건설 대업 한도 — 플레이어(BUILD_PROJECT_MAX 2)와 동일(사용자 지시로 1 → 2 원복 · "AI랑 사람이랑 기본 전제는 똑같았으면" 원칙)
 function aiProjectsEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiProjects); }
 function ensureAiProjects(st) {
   const s = st || state;
