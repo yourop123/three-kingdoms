@@ -5379,7 +5379,7 @@ function drawGeography(svg) {
     hit.setAttribute('fill', 'transparent');
     hit.style.cursor = 'pointer';
     // v9.0: 서랍·로그·범례가 열려 있으면 '지도 빈 곳 탭' = 닫기, 닫혀 있으면 기존처럼 그 영토의 거점 선택
-    hit.onclick = () => handleTerritoryTap(n.id);
+    hit.onclick = (e) => handleTerritoryTap(n.id, e);   // v9.9g: 바다 위 터치면 무음 판정에 클릭 좌표(e)를 넘긴다
     svg.appendChild(hit);
   });
 
@@ -6115,6 +6115,53 @@ function tkSoundSetEnabled(on) {
   return tkSoundEnabled;
 }
 function tkSoundToggle() { return tkSoundSetEnabled(!tkSoundEnabled); }
+// ==== v9.9g (89차 패치): 지도 바다·빈 땅 터치 무음 — map_mask.png 육지 알파로 '실제 육지 위 터치'만 지도 탭음을 낸다 ====
+// 보로노이 territory-hit 폴리곤은 바다까지 덮으므로, 누른 지점이 육지 마스크 안인지 확인한다.
+// 반환: true 육지 · false 바다/지도 밖 · null 판단 불가(마스크 미로드 또는 file:// 캔버스 차단 → 기존 동작 유지)
+let __tkLandGrid = null;
+let __tkLandGridTried = false;
+function tkLandMaskGrid() {
+  if (__tkLandGrid) return __tkLandGrid;
+  if (__tkLandGridTried) return null;
+  if (!landMaskReady || !maskLoader) return null;
+  __tkLandGridTried = true;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 1000; c.height = 562;
+    const cx = (c && typeof c.getContext === 'function') ? c.getContext('2d') : null;
+    if (!cx || typeof cx.drawImage !== 'function' || typeof cx.getImageData !== 'function') return null;
+    cx.drawImage(maskLoader, 0, 0, 1000, 562);
+    const px = cx.getImageData(0, 0, 1000, 562).data;
+    const grid = new Uint8Array(1000 * 562);
+    for (let i = 0, j = 3; i < grid.length; i++, j += 4) grid[i] = px[j] > 0 ? 1 : 0;
+    __tkLandGrid = grid;
+    return grid;
+  } catch (e) { return null; }
+}
+function tkMapClientToUnit(clientX, clientY) {
+  const svg = document.getElementById('map-svg');
+  if (!svg || typeof svg.getBoundingClientRect !== 'function') return null;
+  const r = svg.getBoundingClientRect();
+  const w = r.width || ((r.right || 0) - (r.left || 0));
+  const h = r.height || ((r.bottom || 0) - (r.top || 0));
+  if (!(w > 0) || !(h > 0)) return null;
+  const x = ((Number(clientX) - r.left) / w) * 1000;
+  const y = ((Number(clientY) - r.top) / h) * 562;
+  if (!(x >= 0 && x <= 1000 && y >= 0 && y <= 562)) return null;
+  return { x, y };
+}
+function tkMapPointIsLand(mx, my) {
+  const g = __tkLandGrid || tkLandMaskGrid();
+  if (!g) return null;
+  const x = Math.round(mx), y = Math.round(my);
+  if (!(x >= 0 && x < 1000 && y >= 0 && y < 562)) return false;
+  return g[y * 1000 + x] > 0;
+}
+function tkIsLandClientPoint(clientX, clientY) {
+  const pt = tkMapClientToUnit(clientX, clientY);
+  if (!pt) return null;
+  return tkMapPointIsLand(pt.x, pt.y);
+}
 // 전역 리스너 — 첫 터치에 잠금 해제 · 버튼 클릭 효과음
 function tkSoundInit() {
   if (tkSoundInited) return;
@@ -6128,15 +6175,20 @@ function tkSoundInit() {
     document.addEventListener('click', function (e) {
       if (!tkSoundEnabled) return;
       const t = e && e.target;
-      const el = t && typeof t.closest === 'function' ? t.closest('button, a.btn, .choice-card, .tab-btn, .tk-rail-btn, .map-ctrl-btn, .hud-ic, summary') : null;
+      if (!t || typeof t.closest !== 'function') return;
+      // v9.9g: 지도 배경·바다·영토 hit·성 마커 클릭은 여기서 클릭음을 내지 않는다(지도 탭음은 별도 규칙)
+      if (t.closest('.territory-hit, .node-group, .map-svg, #map-box')) return;
+      const el = t.closest('button, a.btn, .choice-card, .tab-btn, .tk-rail-btn, .map-ctrl-btn, .hud-ic, summary');
       if (el) tkSfx('click');
     }, true);
     // v9.9f: 지도 성·영토는 누르는 순간(pointerdown) 바로 탭음 — 클릭(손 뗄 때)까지 기다리지 않아 '누르는 느낌'이 즉시 온다
+    // v9.9g: 즉시 탭음은 실제 성 마커(.node-group)만 — 영토 hit 은 바다·빈 땅·드래그를 구분할 수 없어 여기서 울리지 않고,
+    //        육지 영토 클릭은 handleTerritoryTap → selectNodeFromMap 에서만(바다면 silent 로 무음) 낸다.
     document.addEventListener('pointerdown', function (e) {
       if (!tkSoundEnabled) return;
       const t = e && e.target;
-      const el = t && typeof t.closest === 'function' ? t.closest('.node-group, .territory-hit') : null;
-      if (el) tkSfx('tap');
+      if (!t || typeof t.closest !== 'function') return;
+      if (t.closest('.node-group')) tkSfx('tap');
     }, { capture: true, passive: true });
   } catch (e) {}
 }
@@ -15098,17 +15150,23 @@ function toggleTkDrawer(tab) {
   ensureNodeVisible(state && state.selectedNodeId, {});
 }
 // 지도 영토(보이지 않는 Voronoi 탭 영역) 클릭 — 열린 패널이 있으면 닫고, 없으면 그 거점을 고른다
-function handleTerritoryTap(id) {
+function handleTerritoryTap(id, ev) {
   if (mapMoved) return;
   if (tkDrawerOpen || tkLogPanelOpen || tkLegendOpen) { handleEmptyMapTap(); return; }
-  selectNodeFromMap(id);
+  // v9.9g: 바다·빈 땅 위 터치(육지 마스크 false)면 거점 선택은 그대로 두고 탭음만 무음으로
+  let silent = false;
+  if (ev && typeof ev.clientX === 'number' && typeof ev.clientY === 'number' && typeof tkIsLandClientPoint === 'function') {
+    if (tkIsLandClientPoint(ev.clientX, ev.clientY) === false) silent = true;
+  }
+  selectNodeFromMap(id, silent ? { silent: true } : undefined);
 }
 // 성 클릭 — 거점 탭으로 렌더 → 서랍 열기 → 가시 영역 자동 팬
-function selectNodeFromMap(id) {
+function selectNodeFromMap(id, opts) {
   if (!state || mapMoved) return;
   const n = state.nodes.find(x => x.id === id);
   if (!n) return;
-  if (typeof tkSfxMapTap === 'function') tkSfxMapTap();   // v9.9f: 지도 거점 선택(공격 대상·거점) 즉시 피드백음
+  // v9.9f: 지도 거점 선택(공격 대상·거점) 즉시 피드백음 · v9.9g: 바다/빈 땅에서 온 선택(opts.silent)은 조용히
+  if (!(opts && opts.silent) && typeof tkSfxMapTap === 'function') tkSfxMapTap();
   state.selectedNodeId = id;
   setTkTab('node', { noScroll: true });
   tkDrawerOpen = true;
