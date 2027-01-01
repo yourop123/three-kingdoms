@@ -1893,7 +1893,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9i';
+const TK_GAME_VERSION = 'v9.9j';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2389,46 +2389,523 @@ const POLICY_DEFS = {
   eco_1: {
     id: 'eco_1', tree: 'eco', stage: 1, stageLabel: '내정 1단계', cost: POLICY_COSTS.eco_1,
     options: {
-      A: { key: 'A', name: '조세 정비', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 거점 세수 기반 수입이 5% 는다.' },
-      B: { key: 'B', name: '축성 절감', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.' }
+      A: { key: 'A', name: '조세 정비', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 거점 세수 기반 수입이 5% 는다.', tag: 'eco', fx: { taxMult: 1.05 } },
+      B: { key: 'B', name: '축성 절감', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', tag: 'def', fx: { fortifyMult: 0.8 } }
     }
   },
   eco_2: {
     id: 'eco_2', tree: 'eco', stage: 2, stageLabel: '내정 2단계', cost: POLICY_COSTS.eco_2,
     options: {
-      A: { key: 'A', name: '둔전 진흥', effect: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명)`, desc: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명 표시) — 매 턴 모든 아군 거점 병력이 1명 더 는다.` },
-      B: { key: 'B', name: '역참 정비', effect: '수송 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p', desc: '수송 금 비용 -5(최소 5금) · 중거리·원거리 병력 수송률 +5%p.' }
+      A: { key: 'A', name: '둔전 진흥', effect: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명)`, desc: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명 표시) — 매 턴 모든 아군 거점 병력이 1명 더 는다.`, tag: 'eco', fx: { autoReinforce: 1 } },
+      B: { key: 'B', name: '역참 정비', effect: '수송 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p', desc: '수송 금 비용 -5(최소 5금) · 중거리·원거리 병력 수송률 +5%p.', tag: 'dip', fx: { transferDisc: 5, transferRateAdd: 0.05 } }
     }
   },
   eco_3: {
     id: 'eco_3', tree: 'eco', stage: 3, stageLabel: '내정 3단계', cost: POLICY_COSTS.eco_3,
     options: {
-      A: { key: 'A', name: '중앙 집권', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 고구려 귀족 내분·반란 확률 -30% · 내분 회유(40→30)·진압 비용 완화.' },
-      B: { key: 'B', name: '교역·조공 진흥', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.' }
+      A: { key: 'A', name: '중앙 집권', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 고구려 귀족 내분·반란 확률 -30% · 내분 회유(40→30)·진압 비용 완화.', tag: 'eco', fx: { taxMult: 1.04, centralMul: 0.7 } },
+      B: { key: 'B', name: '교역·조공 진흥', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', tag: 'dip', fx: { dipGoldMult: 1.15 } }
     }
   },
   mil_1: {
     id: 'mil_1', tree: 'mil', stage: 1, stageLabel: '군사 1단계', cost: POLICY_COSTS.mil_1,
     options: {
-      A: { key: 'A', name: '공격 교리', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.' },
-      B: { key: 'B', name: '수성 교리', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%. (v8.0에서 +4%/-12% → +3%/-8% 미세 조정)' }
+      A: { key: 'A', name: '공격 교리', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', tag: 'atk', fx: { atkMult: 1.04 } },
+      B: { key: 'B', name: '수성 교리', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%. (v8.0에서 +4%/-12% → +3%/-8% 미세 조정)', tag: 'def', fx: { defMult: 1.03, defLossMult: 0.92 } }
     }
   },
   mil_2: {
     id: 'mil_2', tree: 'mil', stage: 2, stageLabel: '군사 2단계', cost: POLICY_COSTS.mil_2,
     options: {
-      A: { key: 'A', name: '모병 개혁', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.' },
-      B: { key: 'B', name: '정예 편제', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.' }
+      A: { key: 'A', name: '모병 개혁', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.', tag: 'atk', fx: { recruitDisc: 5 } },
+      B: { key: 'B', name: '정예 편제', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.', tag: 'def', fx: { eliteDisc: 10, specialDisc: 10 } }
     }
   },
   mil_3: {
     id: 'mil_3', tree: 'mil', stage: 3, stageLabel: '군사 3단계', cost: POLICY_COSTS.mil_3,
     options: {
-      A: { key: 'A', name: '해로 기동', effect: '해로 출진 유지비 -30% · 해로 공격력 +5%', desc: '해로 출진 유지비 -30%, 해로(바다 건너) 출진 공격력 +5%.' },
-      B: { key: 'B', name: '공성 전술', effect: '공성 약화 금 -10 (40→30) · 성곽 방어 15%↑ 상대 공격력 +5%', desc: '공성 약화 금 -10(금 40→30), 성곽 방어 보너스 +15% 이상인 거점 공격력 +5%.' }
+      A: { key: 'A', name: '해로 기동', effect: '해로 출진 유지비 -30% · 해로 공격력 +5%', desc: '해로 출진 유지비 -30%, 해로(바다 건너) 출진 공격력 +5%.', tag: 'dip', fx: { navalCostMult: 0.7, navalAtkMult: 1.05 } },
+      B: { key: 'B', name: '공성 전술', effect: '공성 약화 금 -10 (40→30) · 성곽 방어 15%↑ 상대 공격력 +5%', desc: '공성 약화 금 -10(금 40→30), 성곽 방어 보너스 +15% 이상인 거점 공격력 +5%.', tag: 'atk', fx: { siegeDisc: 10, fortressAtkMult: 1.05 } }
     }
   }
 };
+
+// ==== v9.9j (92차): 국가·시대별 정책 개편 — 오버레이(POLICY_OVERRIDES) + polDef() 병합 ====
+// · 슬롯 6칸·비용(35/55/80)·해금 조건·세이브 키(state.policies[fid]의 eco_1~mil_3, 'A'/'B')는 그대로.
+// · kind 'name'   = 이름·사료형: 공용 옵션 수치(fx)를 100% 그대로 두고 이름·설명·사료만 그 국가·시대 것으로 바꾼다.
+// · kind 'effect' = 전열 효과형: fx를 바꿔 기존 훅(polEcoTaxMult·polAtkMult·polDefMult·polNavalCostMult…)을 다르게 쓴다.
+//   세력·시대당 1~2개 원칙(5c_early 고구려는 사용자 최종 결정으로 4개).
+// · 시뮬 스위치: TK_POLICY_FLAGS = { overrides: 전용 정책, aiSelector: 새 AI 선택기, neutral: 중립 정책 }
+//   → URL 쿼리 ?pol_override=0 / ?pol_ai=0 / ?pol_neutral=0 또는 globalThis.__TK_POLICY_FLAGS__ 로 켜고 끈다.
+const TK_POLICY_FLAGS = (function () {
+  const d = { overrides: true, aiSelector: true, neutral: true };
+  const isOff = v => (v === false || v === 0 || v === '0' || v === 'false' || v === 'off');
+  const isOn = v => (v === true || v === 1 || v === '1' || v === 'true' || v === 'on');
+  try {
+    const g = (typeof globalThis !== 'undefined') ? globalThis.__TK_POLICY_FLAGS__ : null;
+    if (g && typeof g === 'object') {
+      if (isOff(g.overrides)) d.overrides = false; else if (isOn(g.overrides)) d.overrides = true;
+      if (isOff(g.aiSelector)) d.aiSelector = false; else if (isOn(g.aiSelector)) d.aiSelector = true;
+      if (isOff(g.neutral)) d.neutral = false; else if (isOn(g.neutral)) d.neutral = true;
+    }
+  } catch (e) {}
+  try {
+    const q = (typeof window !== 'undefined' && window && window.location && window.location.search) ? String(window.location.search) : '';
+    if (q) {
+      const get = k => { const m = q.match(new RegExp('[?&]' + k + '=([^&]+)')); return m ? decodeURIComponent(m[1]) : null; };
+      const a = get('pol_override'); if (a !== null) d.overrides = !isOff(a);
+      const b = get('pol_ai'); if (b !== null) d.aiSelector = !isOff(b);
+      const c = get('pol_neutral'); if (c !== null) d.neutral = !isOff(c);
+    }
+  } catch (e) {}
+  return d;
+})();
+// AI 계산에 실제로 반영되는 fx 키 (코드 확인: aiIncome·AI 자동충원·AI 공방 추정·AI 보강비·AI 징병비·AI 수송률·AI 해로 공격)
+const AI_APPLIED_FX = ['taxMult', 'autoReinforce', 'atkMult', 'defMult', 'defLossMult', 'navalAtkMult', 'fortressAtkMult', 'fortifyMult', 'recruitDisc', 'transferRateAdd'];
+function tkFxAiUse(fx) {
+  if (!fx) return false;
+  for (const k in fx) {
+    if (AI_APPLIED_FX.indexOf(k) < 0) continue;
+    const v = fx[k];
+    if (k === 'taxMult' || k === 'atkMult' || k === 'defMult' || k === 'defLossMult' || k === 'fortifyMult' || k === 'navalAtkMult' || k === 'fortressAtkMult') { if (v !== 1) return true; }
+    else if (v) return true;
+  }
+  return false;
+}
+
+const POLICY_OVERRIDES = {
+  '4c': {
+    goguryeo: {
+      eco_1: {
+        A: { kind: 'effect', name: '율령 반포', effect: '실질 세수 +5% · 귀족 내분·반란 위험 -20%', desc: '실질 세수 +5%, 고구려 귀족 내분·치안 반란 위험 -20%.', src: '삼국사기 소수림왕 3년 始頒律令', tag: 'eco', fx: { taxMult: 1.05, centralMul: 0.8 } },
+        B: { kind: 'name', name: '평양성 증축', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '고국원왕 4년 增築平壤城 · 371년 평양성 함락', tag: 'def' }
+      },
+      eco_3: {
+        B: { kind: 'name', name: '전진 교류', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '소수림왕 2년 秦王符堅 사신·순도', tag: 'dip' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '북변 성채', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% (북변 거란·말갈 대비).', src: '소수림왕 8년 契丹犯北邊 陷八部落', tag: 'def' }
+      }
+    },
+    baekje: {
+      eco_1: {
+        A: { kind: 'name', name: '고흥의 기록', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 기록·문물 정비로 거점 세수 기반 수입이 5% 는다.', src: '근초고왕 30년 得博士高興 始有書記', tag: 'eco' },
+        B: { kind: 'name', name: '한성 축성', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '근초고왕 28년 築城於靑木嶺', tag: 'def' }
+      },
+      eco_3: {
+        B: { kind: 'name', name: '入晉 조공', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '근초고왕 27·28년 遣使入晉朝貢', tag: 'dip' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '정예수군', effect: '해로 출진 공격력 +8%', desc: '해상 공격력 — 해로(바다 건너) 출진 공격력 +8%. (해로 유지비·수성 대신 해상 공격에 집중)', src: '梁書 其國近倭 · 요서 진출(견해차 ⚠️)', tag: 'atk', fx: { navalAtkMult: 1.08 } }
+      }
+    },
+    silla: {
+      eco_3: {
+        B: { kind: 'name', name: '衛頭 사신', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '내물왕 26년(381) 衛頭 前秦 사신', tag: 'dip' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '수성 태세', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% (소국 수세).', src: '광개토대왕릉비 9년 倭人滿其國境 ⚠️(5c_early)', tag: 'def' }
+      }
+    },
+    china: {
+      eco_2: {
+        B: { kind: 'name', name: '수륙 병진', effect: '수송 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p', desc: '수송 금 비용 -5(최소 5금) · 중거리·원거리 병력 수송률 +5%p.', src: '자치통감 383년 東西萬里 水陸齊進 運漕萬艘', tag: 'dip' }
+      },
+      mil_2: {
+        A: { kind: 'name', name: '十丁一兵', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.', src: '자치통감 105권 383년 民每十丁遣一兵', tag: 'atk' },
+        B: { kind: 'name', name: '이민족 군단', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.', src: '부융 鮮卑·羌虜 我之仇讎 (383)', tag: 'def' }
+      }
+    },
+    yusong: {
+      eco_3: {
+        B: { kind: 'name', name: '泛海東使', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '梁書 自晉過江 泛海東使 有高句驪·百濟', tag: 'dip' }
+      },
+      mil_2: {
+        B: { kind: 'name', name: '北府 정예', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.', src: '진서 謝玄傳 精銳八千', tag: 'def' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '長江 수군', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '長江·강 방어 — 방어 전투력 +3% · 방어 시 아군 병력 손실 -8%. (해로 유지비·해로 공격 대신 강 방어·수성)', src: '자치통감 383년 水軍五千援壽陽', tag: 'def', fx: { defMult: 1.03, defLossMult: 0.92 } }
+      }
+    },
+    dongye: {
+      eco_1: {
+        A: { kind: 'name', name: '읍락 분할', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 산천 경계로 나뉜 읍락을 통제해 세수 기반이 5% 는다.', src: '삼국지 魏書 東夷傳 山川各有部分 不得妄相涉入', tag: 'eco' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '삼장 장창', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '삼국지 東夷傳 作矛長三丈 能步戰', tag: 'def' }
+      }
+    },
+    buyeo: {
+      eco_1: {
+        A: { kind: 'name', name: '은부(殷富)', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 동이의 땅에서 가장 평탄하고 오곡이 잘 되는 나라.', src: '삼국지 魏略 其國殷富 自先世以來 未嘗破壞', tag: 'eco' },
+        B: { kind: 'name', name: '가가개의장', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '삼국지 東夷傳 家家自有鎧仗', tag: 'def' }
+      }
+    },
+    gaya: {
+      eco_1: {
+        A: { kind: 'name', name: '철 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 철을 사고파는 값으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 韓傳 國出鐵 韓·濊·倭皆從取之', tag: 'eco' }
+      }
+    },
+    tamna: {
+      eco_1: {
+        A: { kind: 'name', name: '남해 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 남해 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국사기 문주왕 2년(476) 耽羅國獻方物', tag: 'eco' }
+      }
+    },
+    wa: {
+      eco_1: {
+        A: { kind: 'name', name: '식해물', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 바다 물산과 남북 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 倭人傳 食海物自活 乘船南北市糴', tag: 'eco' }
+      }
+    },
+    khitan: {
+      eco_1: {
+        A: { kind: 'name', name: '명마·문피 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 명마·문피 교역으로 거점 세수 기반 수입이 5% 는다.', src: '魏書 契丹傳 名馬文皮入獻天府 交市於和龍·密雲', tag: 'eco' }
+      }
+    },
+    mohe: {
+      mil_1: {
+        A: { kind: 'name', name: '삼척 장궁', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '魏書 勿吉傳 弓長三尺 箭長尺二寸 以石為鏃', tag: 'atk' },
+        B: { kind: 'name', name: '의산수 수렵', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '隋書 靺鞨傳 所居多依山水', tag: 'def' }
+      }
+    }
+  },
+  '5c_early': {
+    goguryeo: {
+      eco_2: {
+        B: { kind: 'effect', name: '넓은 전선 관리', effect: '전선 보급 금 280→250 · 수송 금 -5 · 중·원거리 수송률 +5%p', desc: '전선 보급 금 280→250(2턴 쿨 유지) · 수송 금 -5(최저 5) · 중·원거리 수송률 +5%p.', src: '광개토대왕릉비 7방향 원정(395~410)', tag: 'eco', fx: { frontSupplyDisc: 30, transferDisc: 5, transferRateAdd: 0.05 } }
+      },
+      eco_3: {
+        B: { kind: 'effect', name: '이민족 편제', effect: '외교·조공 금 +15% · 복속 수입 +5(턴당 25→30) · 특수병 모집 금 -8(40→32)', desc: '외교·조공 금 +15% · 복속 수입 +5(턴당 25→30) · 복속 이민족 특수병 모집 금 -8(40→32).', src: '광개토대왕릉비 398 息愼 朝貢 · 410 東夫餘', tag: 'dip', aiUse: false, fx: { dipGoldMult: 1.15, vassalIncomeFlat: 5, specialDisc: 8 } }
+      },
+      mil_2: {
+        A: { kind: 'effect', name: '점령 정예', effect: '징병 금 -5(35→30) · 거점 점령 시 주력 정예 +4(표시 +200명)', desc: '징병 금 -5(35→30, 공용 모병 개혁과 동일) · 거점을 점령할 때마다 그 거점에 주력 정예 +4(내부 · 표시 +200명). 무주지 점령은 제외.', src: '광개토대왕릉비 396 得五十八城 村七百', tag: 'atk', fx: { captureElite: 4, recruitDisc: 5 } }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '수군 토백잔', effect: '해로 출진 유지비 -40%', desc: '해상 원정 비용 절감 — 해로 출진 유지비 -40%(×0.6).', src: '광개토대왕릉비 396 王躬率水軍 討伐殘國', tag: 'logi', aiUse: false, fx: { navalCostMult: 0.6 } }
+      }
+    },
+    baekje: {
+      eco_1: {
+        B: { kind: 'name', name: '한성 방비', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '한성(위례) 수비 — 4c와 동일', tag: 'def' }
+      },
+      eco_3: {
+        B: { kind: 'effect', name: '왜국 결호', effect: '외교·조공 금 +15% · 왜 교섭 정예 +5(20→25) · 해로 유지비 -15%', desc: '외교·조공 금 +15% · 백제-왜 교섭 항구 정예 20→25 · 해로 출진 유지비 -15%(10→9).', src: '삼국사기 아신왕 6년(397) 王與倭國結好 以太子腆支爲質', tag: 'dip', fx: { dipGoldMult: 1.15, waEliteFlat: 5, navalCostMult: 0.85 } }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '정예수군', effect: '해로 출진 공격력 +8%', desc: '해상 공격력 — 해로(바다 건너) 출진 공격력 +8%. (해로 유지비·수성 대신 해상 공격에 집중)', src: '梁書 其國近倭 · 요서 진출(견해차 ⚠️)', tag: 'atk', fx: { navalAtkMult: 1.08 } }
+      }
+    },
+    silla: {
+      eco_3: {
+        B: { kind: 'name', name: '구원 외교', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '광개토대왕릉비 399 新羅遣使 歸王請命', tag: 'dip' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '수성 태세', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% (400년 倭 침입).', src: '광개토대왕릉비 400 敎遣步騎五萬 往救新羅', tag: 'def' }
+      }
+    },
+    china: {
+      eco_1: {
+        A: { kind: 'name', name: '업도 경영', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 업도 경영으로 거점 세수 기반 수입이 5% 는다.', src: '진서 慕容垂載記 關東六州郡縣 多送任請降', tag: 'eco' }
+      },
+      mil_1: {
+        A: { kind: 'name', name: '선비 복국', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '진서 慕容垂載記 眾至二十餘萬 長驅攻鄴', tag: 'atk' }
+      },
+      mil_2: {
+        A: { kind: 'name', name: '정령·오환 병단', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.', src: '진서 慕容垂載記 垂引丁零·烏丸之衆二十餘萬', tag: 'atk' }
+      }
+    },
+    yusong: {
+      eco_3: {
+        B: { kind: 'name', name: '泛海東使', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '梁書 自晉過江 泛海東使 有高句驪·百濟', tag: 'dip' }
+      },
+      mil_2: {
+        B: { kind: 'name', name: '北府 정예', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.', src: '진서 謝玄傳 精銳八千', tag: 'def' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '長江 수군', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '長江·강 방어 — 방어 전투력 +3% · 방어 시 아군 병력 손실 -8%. (해로 유지비·해로 공격 대신 강 방어·수성)', src: '자치통감 383년 水軍五千援壽陽', tag: 'def', fx: { defMult: 1.03, defLossMult: 0.92 } }
+      }
+    },
+    dongye: {
+      eco_1: {
+        A: { kind: 'name', name: '읍락 분할', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 산천 경계로 나뉜 읍락을 통제해 세수 기반이 5% 는다.', src: '삼국지 魏書 東夷傳 山川各有部分 不得妄相涉入', tag: 'eco' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '삼장 장창', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '삼국지 東夷傳 作矛長三丈 能步戰', tag: 'def' }
+      }
+    },
+    buyeo: {
+      eco_1: {
+        A: { kind: 'name', name: '은부(殷富)', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 동이의 땅에서 가장 평탄하고 오곡이 잘 되는 나라.', src: '삼국지 魏略 其國殷富 自先世以來 未嘗破壞', tag: 'eco' },
+        B: { kind: 'name', name: '가가개의장', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '삼국지 東夷傳 家家自有鎧仗', tag: 'def' }
+      }
+    },
+    gaya: {
+      eco_1: {
+        A: { kind: 'name', name: '철 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 철을 사고파는 값으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 韓傳 國出鐵 韓·濊·倭皆從取之', tag: 'eco' }
+      }
+    },
+    tamna: {
+      eco_1: {
+        A: { kind: 'name', name: '남해 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 남해 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국사기 문주왕 2년(476) 耽羅國獻方物', tag: 'eco' }
+      }
+    },
+    wa: {
+      eco_1: {
+        A: { kind: 'name', name: '식해물', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 바다 물산과 남북 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 倭人傳 食海物自活 乘船南北市糴', tag: 'eco' }
+      }
+    },
+    khitan: {
+      eco_1: {
+        A: { kind: 'name', name: '명마·문피 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 명마·문피 교역으로 거점 세수 기반 수입이 5% 는다.', src: '魏書 契丹傳 名馬文皮入獻天府 交市於和龍·密雲', tag: 'eco' }
+      }
+    },
+    mohe: {
+      mil_1: {
+        A: { kind: 'name', name: '삼척 장궁', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '魏書 勿吉傳 弓長三尺 箭長尺二寸 以石為鏃', tag: 'atk' },
+        B: { kind: 'name', name: '의산수 수렵', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '隋書 靺鞨傳 所居多依山水', tag: 'def' }
+      }
+    },
+    yuyeon: {
+      mil_1: {
+        B: { kind: 'name', name: '초원 유목 수비', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% (초원 유목 수비).', src: '北史 蠕蠕傳 隨水草畜牧', tag: 'def' }
+      }
+    }
+  },
+  '5c': {
+    goguryeo: {
+      eco_1: {
+        A: { kind: 'effect', name: '평양 천도', effect: '실질 세수 +5% · 귀족 내분·반란 위험 -35% · 진압·회유 비용 완화', desc: '실질 세수 +5% · 고구려 귀족 내분·반란 위험 -35% · 내분 회유(40→30)·진압 비용 완화. 해금이 이른 칸(턴 4~)이라 6턴 내전에 쓸 수 있다.', src: '삼국사기 장수왕 15년 移都平壤', tag: 'eco', fx: { taxMult: 1.05, centralMul: 0.65 } },
+        B: { kind: 'name', name: '평양성 축성', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '移都平壤 뒤 도성 방비', tag: 'def' }
+      },
+      mil_1: {
+        A: { kind: 'name', name: '남진 교리', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '移都平壤 · 남진', tag: 'atk' }
+      },
+      mil_2: {
+        A: { kind: 'name', name: '북연 유민 흡수', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.', src: '삼국사기 장수왕 24년 燕王率龍城見戶東徙 (436)', tag: 'atk' }
+      }
+    },
+    baekje: {
+      eco_1: {
+        B: { kind: 'name', name: '한성 축성', effect: '방어 보강 비용 -20%', desc: '방어 보강(금 30→24) 비용 -20%.', src: '한성(위례) 축성 — 4c와 동일', tag: 'def' }
+      },
+      eco_3: {
+        B: { kind: 'name', name: '나제동맹', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '삼국사기 비유왕 7년(433) 百濟遣使請和', tag: 'dip' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '정예수군', effect: '해로 출진 공격력 +8%', desc: '해상 공격력 — 해로(바다 건너) 출진 공격력 +8%. (해로 유지비·수성 대신 해상 공격에 집중)', src: '梁書 其國近倭 · 요서 진출(견해차 ⚠️)', tag: 'atk', fx: { navalAtkMult: 1.08 } }
+      }
+    },
+    silla: {
+      eco_1: {
+        A: { kind: 'name', name: '농본', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 농본으로 거점 세수 기반 수입이 5% 는다.', src: '梁書 新羅 土地肥美 宜植五穀 多桑麻', tag: 'eco' }
+      },
+      eco_3: {
+        B: { kind: 'name', name: '나제동맹', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '삼국사기 눌지왕 17년 百濟遣使請和 從之', tag: 'dip' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '수성 태세', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '소국 수세', tag: 'def' }
+      }
+    },
+    china: {
+      eco_1: {
+        A: { kind: 'name', name: '북량 병합', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 북량 병합으로 거점 세수 기반 수입이 5% 는다.', src: '魏書 世祖紀 太延五年(439) 牧犍面縛軍門 · 收其城內戶口二十餘萬', tag: 'eco' }
+      },
+      eco_2: {
+        A: { kind: 'name', name: '폐불 환속', effect: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명)`, desc: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명 표시) — 폐불로 환속한 승려·사원 호구가 거점 병력이 된다.`, src: '魏書 世祖紀 太平眞君七年(446) 詔諸州坑沙門 毀諸佛像', tag: 'eco' }
+      },
+      eco_3: {
+        A: { kind: 'name', name: '이민족 통제', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 잡호·항호 통제로 반란 위험 -30% · 내분 회유(40→30)·진압 비용 완화.', src: '魏書 世祖紀 445 蓋吳의 난(盧水胡) 진압 · 徙諸種雜人五千餘家於北邊', tag: 'eco' }
+      },
+      mil_1: {
+        A: { kind: 'name', name: '북방 정복', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '魏書 世祖紀 太延四年(438) 車駕北伐 蠕蠕 · 439 北涼 정벌', tag: 'atk' }
+      },
+      mil_2: {
+        A: { kind: 'name', name: '대군 동원', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.', src: '魏書 世祖紀 태무제 시기 南伐 동원', tag: 'atk' }
+      }
+    },
+    yusong: {
+      eco_3: {
+        B: { kind: 'name', name: '책봉·조공 외교', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '宋書 倭國傳 元嘉 조공 · 梁書 宋齊間常通職貢', tag: 'dip' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '長江 수군', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '長江·강 방어 — 방어 전투력 +3% · 방어 시 아군 병력 손실 -8%. (해로 유지비·해로 공격 대신 강 방어·수성)', src: '자치통감 383년 水軍五千援壽陽', tag: 'def', fx: { defMult: 1.03, defLossMult: 0.92 } }
+      }
+    },
+    gaya: {
+      eco_1: {
+        A: { kind: 'name', name: '철 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 철을 사고파는 값으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 韓傳 國出鐵 韓·濊·倭皆從取之', tag: 'eco' }
+      }
+    },
+    tamna: {
+      eco_1: {
+        A: { kind: 'name', name: '남해 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 남해 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국사기 문주왕 2년(476) 耽羅國獻方物', tag: 'eco' }
+      }
+    },
+    wa: {
+      eco_1: {
+        A: { kind: 'name', name: '식해물', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 바다 물산과 남북 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 倭人傳 食海物自活 乘船南北市糴', tag: 'eco' }
+      }
+    },
+    khitan: {
+      eco_1: {
+        A: { kind: 'name', name: '명마·문피 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 명마·문피 교역으로 거점 세수 기반 수입이 5% 는다.', src: '魏書 契丹傳 名馬文皮入獻天府 交市於和龍·密雲', tag: 'eco' }
+      }
+    },
+    mohe: {
+      mil_1: {
+        A: { kind: 'name', name: '삼척 장궁', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '魏書 勿吉傳 弓長三尺 箭長尺二寸 以石為鏃', tag: 'atk' },
+        B: { kind: 'name', name: '의산수 수렵', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '隋書 靺鞨傳 所居多依山水', tag: 'def' }
+      }
+    },
+    yuyeon: {
+      mil_1: {
+        B: { kind: 'name', name: '초원 유목 수비', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% (초원 유목 수비).', src: '北史 蠕蠕傳 隨水草畜牧', tag: 'def' }
+      }
+    }
+  },
+  '6c': {
+    goguryeo: {
+      eco_3: {
+        A: { kind: 'name', name: '오부 욕살', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 지방(5부 욕살·내외평) 통제로 반란 위험 -30% · 내분 회유(40→30)·진압 비용 완화.', src: '隋書 高麗傳 復有內評·外評·五部褥薩', tag: 'eco' },
+        B: { kind: 'effect', name: '말갈·거란 회유', effect: '외교·조공 금 +15% · 복속 수입 +5(턴당 25→30) · 특수병 모집 금 -8(40→32)', desc: '외교·조공 금 +15% · 복속 수입 +5(턴당 25→30) · 복속 이민족 특수병 모집 금 -8(40→32).', src: '隋書 靺鞨傳 粟末部 每寇高麗 · 北史 以萬家寄於高麗', tag: 'dip', aiUse: false, fx: { dipGoldMult: 1.15, vassalIncomeFlat: 5, specialDisc: 8 } }
+      },
+      mil_1: {
+        B: { kind: 'effect', name: '삼경 방어', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8% · 방어 보강 금 -10%(30→27)', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% · 방어 보강 비용 -10%(30→27).', src: '隋書 高麗傳 復有國內城·漢城 其國中呼爲三京', tag: 'def', fx: { defMult: 1.03, defLossMult: 0.92, fortifyMult: 0.9 } }
+      }
+    },
+    baekje: {
+      eco_1: {
+        A: { kind: 'name', name: '사비 천도·16관등', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 사비 체제로 거점 세수 기반 수입이 5% 는다.', src: '삼국사기 성왕 16년(538) 移都泗沘 國號南扶餘', tag: 'eco' }
+      },
+      eco_2: {
+        A: { kind: 'name', name: '22담로', effect: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명)`, desc: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명 표시) — 22담로 지방 통제로 매 턴 병력이 1명 더 는다.`, src: '梁書 百濟 其國有二十二檐魯 皆以子弟宗族分據之', tag: 'eco' }
+      },
+      eco_3: {
+        B: { kind: 'name', name: '양 문물 교류', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '梁書 請涅槃等經義·毛詩博士 并工匠·畫師', tag: 'dip' }
+      },
+      mil_1: {
+        A: { kind: 'name', name: '관산성 원정', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '삼국사기 성왕 32년(554) 王欲襲新羅', tag: 'atk' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '정예수군', effect: '해로 출진 공격력 +8%', desc: '해상 공격력 — 해로(바다 건너) 출진 공격력 +8%. (해로 유지비·수성 대신 해상 공격에 집중)', src: '梁書 其國近倭 · 요서 진출(견해차 ⚠️)', tag: 'atk', fx: { navalAtkMult: 1.08 } }
+      }
+    },
+    silla: {
+      eco_3: {
+        A: { kind: 'name', name: '화백회의', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 화백·화랑의 결속으로 반란 위험 -30% · 내분 회유(40→30)·진압 비용 완화.', src: '新唐書 事必與衆議 號和白 一人異則罷', tag: 'eco' }
+      },
+      mil_1: {
+        A: { kind: 'name', name: '한강·대가야 개척', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '진흥왕 12·23년(551·562) · 순수비', tag: 'atk' }
+      },
+      mil_2: {
+        B: { kind: 'name', name: '화랑도', effect: '정예·특수 모집 금 비용 -10 (정예 55→45 · 특수 40→30)', desc: '정예 모집(금 55→45)·특수병종(금 40→30) 비용 -10.', src: '삼국사기 진흥왕 37년(576) 名花郞以奉之 ⚠️(6c 창 551~571 밖)', tag: 'def' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '우산국 정벌', effect: '수군 양성 금 -10(45→35) · 해로 출진 유지비 -30%', desc: '수군 양성(act-naval) 금 45→35 · 해로 출진 유지비 -30%(×0.7).', src: '삼국사기 지증왕 13년(512) 于山國歸服 多造木偶師子 分載戰船 ⚠️(6c 창 밖)', tag: 'logi', aiUse: false, fx: { navalTrainDisc: 10, navalCostMult: 0.7 } }
+      }
+    },
+    china: {
+      eco_1: {
+        A: { kind: 'name', name: '하청 균전', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 균전으로 거점 세수 기반 수입이 5% 는다.', src: '隋書 食貨志 河淸三年(564)定令 一夫受露田八十畝', tag: 'eco' }
+      },
+      eco_2: {
+        A: { kind: 'name', name: '연변 둔전', effect: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명)`, desc: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명 표시) — 연변 둔전으로 매 턴 병력이 1명 더 는다.`, src: '隋書 食貨志 緣邊城守之地 皆營屯田', tag: 'eco' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '국경 방어', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8% (국경 수비).', src: '隋書 食貨志 緣邊城守之地 皆營屯田', tag: 'def' }
+      }
+    },
+    bukju: {
+      eco_1: {
+        A: { kind: 'name', name: '폐불 환속', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 폐불로 환속한 사원 호구가 세수 기반을 5% 는다.', src: '周書 武帝紀 建德 3년(574) 經像悉毀 罷沙門道士 並令還民 ⚠️(6c 창 551~571 밖)', tag: 'eco' }
+      },
+      eco_2: {
+        A: { kind: 'name', name: '둔전', effect: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명)`, desc: `성당 턴 자동 충원 +1 (+${fmtTroops(1)}명 표시) — 둔전으로 매 턴 병력이 1명 더 는다.`, src: '周書 蘇綽傳 並置屯田以資軍國', tag: 'eco' }
+      },
+      eco_3: {
+        A: { kind: 'name', name: '육조조서', effect: '실질 세수 +4% · 귀족 내분·반란 위험 -30% · 진압·회유 비용 완화', desc: '실질 세수 +4% · 육조조서(均賦役)로 반란 위험 -30% · 내분 회유(40→30)·진압 비용 완화.', src: '周書 蘇綽傳 六條詔書 均賦役', tag: 'eco' }
+      },
+      mil_2: {
+        A: { kind: 'name', name: '교전진지법', effect: '징병 금 비용 -5 (징병 35→30)', desc: '징병 금 비용 -5 (징병 35→30). AI는 최소 20금 유지.', src: '周書 武帝紀 建德 3년(574) 集諸軍將 教以戰陣之法 ⚠️(6c 창 밖)', tag: 'atk' }
+      }
+    },
+    yusong: {
+      eco_3: {
+        B: { kind: 'name', name: '수번 책봉', effect: '외교·조공·복속 금 수입 +15%', desc: '외교·남조 교역·왜·탐라·복속·조공으로 들어오는 금 수입 +15%.', src: '梁書 守藩海外 遠修貢職', tag: 'dip' }
+      },
+      mil_3: {
+        A: { kind: 'effect', name: '長江 수군', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '長江·강 방어 — 방어 전투력 +3% · 방어 시 아군 병력 손실 -8%. (해로 유지비·해로 공격 대신 강 방어·수성)', src: '자치통감 383년 水軍五千援壽陽', tag: 'def', fx: { defMult: 1.03, defLossMult: 0.92 } }
+      }
+    },
+    dolgyeol: {
+      eco_1: {
+        A: { kind: 'name', name: '철공 야금', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 금산 철공·교역으로 거점 세수 기반 수입이 5% 는다.', src: '周書 突厥傳 居金山之陽 為茹茹鐵工', tag: 'eco' }
+      },
+      mil_1: {
+        B: { kind: 'name', name: '초원 기마 수비', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '周書 突厥傳 性剛暴 務於征伐 (초원 기마 수비)', tag: 'def' }
+      }
+    },
+    khitan: {
+      eco_1: {
+        A: { kind: 'name', name: '명마·문피 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 명마·문피 교역으로 거점 세수 기반 수입이 5% 는다.', src: '魏書 契丹傳 名馬文皮入獻天府 交市於和龍·密雲', tag: 'eco' }
+      },
+      mil_1: {
+        A: { kind: 'name', name: '범새(犯塞)', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%. (공용 공격 교리와 같은 수치 — 중립 공세는 올리지 않는다)', src: '北史 天保四年(553) 契丹犯塞 文帝親戎北討', tag: 'atk' }
+      }
+    },
+    mohe: {
+      mil_1: {
+        A: { kind: 'name', name: '삼척 장궁', effect: '전투 공격력 +4%', desc: '모든 출진(공격) 전투력 +4%.', src: '魏書 勿吉傳 弓長三尺 箭長尺二寸 以石為鏃', tag: 'atk' },
+        B: { kind: 'name', name: '의산수 수렵', effect: '방어 전투력 +3% · 방어 시 아군 손실 -8%', desc: '방어 전투력 +3% · 방어 시 아군 병력 손실 -8%.', src: '隋書 靺鞨傳 所居多依山水', tag: 'def' }
+      }
+    },
+    tamna: {
+      eco_1: {
+        A: { kind: 'name', name: '남해 교역', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 남해 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국사기 문주왕 2년(476) 耽羅國獻方物', tag: 'eco' }
+      }
+    },
+    wa: {
+      eco_1: {
+        A: { kind: 'name', name: '식해물', effect: '실질 세수 +5%', desc: '실질 세수 +5% — 바다 물산과 남북 교역으로 거점 세수 기반 수입이 5% 는다.', src: '삼국지 倭人傳 食海物自活 乘船南北市糴', tag: 'eco' }
+      }
+    }
+  }
+};
+// 공용 옵션에도 aiUse 를 붙여 둔다(오버라이드가 없을 때 그대로 사용)
+POLICY_KEYS.forEach(k => { ['A', 'B'].forEach(o => { const d = POLICY_DEFS[k].options[o]; d.aiUse = tkFxAiUse(d.fx); d.kind = 'base'; }); });
+// 오버라이드 옵션의 aiUse: 명시(aiUse:false 등)가 없으면 병합된 fx 로 판정 — polDef() 안에서 계산한다.
+function polScenarioOf(scenarioId) { return scenarioId || (state && state.scenarioId) || '6c'; }
+function polOverridesActive(fid) {
+  if (!TK_POLICY_FLAGS.overrides) return false;
+  if (fid && typeof NEUTRAL_FACTIONS !== 'undefined' && NEUTRAL_FACTIONS.has(fid) && !TK_POLICY_FLAGS.neutral) return false;
+  return true;
+}
+// 세력·시대·슬롯·옵션의 최종 정의(공용 + 오버레이 병합). fid 생략 시 공용 정의만.
+function polDef(fid, key, opt, scenarioId) {
+  const slot = POLICY_DEFS[key];
+  if (!slot || (opt !== 'A' && opt !== 'B')) return null;
+  const base = slot.options[opt];
+  let ov = null;
+  if (fid && polOverridesActive(fid)) {
+    const s = polScenarioOf(scenarioId);
+    const byF = POLICY_OVERRIDES[s] && POLICY_OVERRIDES[s][fid];
+    if (byF && byF[key] && byF[key][opt]) ov = byF[key][opt];
+  }
+  if (!ov) return base;
+  const m = Object.assign({}, base, ov);
+  m.isOverride = true;
+  m.kind = ov.kind || 'name';
+  m.aiUse = (typeof ov.aiUse === 'boolean') ? ov.aiUse : tkFxAiUse(m.fx);
+  return m;
+}
+function polSlotDef(fid, key, scenarioId) {
+  const slot = POLICY_DEFS[key];
+  if (!slot) return null;
+  return { id: slot.id, tree: slot.tree, stage: slot.stage, stageLabel: slot.stageLabel, cost: slot.cost, options: { A: polDef(fid, key, 'A', scenarioId), B: polDef(fid, key, 'B', scenarioId) } };
+}
+// fid 세력이 지금 시대에 실제로 쓰는 옵션 이름 (fid 생략 시 플레이어)
+function polOptName(fid, key, opt) { const d = polDef(fid || polOf(null), key, opt); return d ? d.name : ''; }
+function polChosenName(fid, key) { fid = fid || polOf(null); const c = getPolicyChoice(fid, key); return c ? polOptName(fid, key, c) : ''; }
+
 const POLICY_TREE_LABELS = { eco: '🏛️ 내정 정책 (3단계)', mil: '⚔️ 군사 정책 (3단계)' };
 
 // 구 세이브 호환: state.policies · state.policyStats를 빠진 항목 없이 안전 초기화한다.
@@ -2503,7 +2980,7 @@ function getPolicyUnlock(key, fid) {
   const preCond = (prevKey) => {
     const pk = getPolicyChoice(fid, prevKey);
     const pl = POLICY_DEFS[prevKey].stageLabel;
-    const opt = pk ? ` (✓${POLICY_DEFS[prevKey].options[pk].name})` : ' (미선택)';
+    const opt = pk ? ` (✓${polOptName(fid, prevKey, pk)})` : ' (미선택)';
     return { label: `선행: ${pl} 선택`, ok: !!pk, detail: pk ? `완료${opt}` : '미선택', text: `선행: ${pl} 선택${opt}` };
   };
   if (key === 'eco_1') {
@@ -2580,31 +3057,44 @@ function choosePolicy(key, opt) {
   state.gold -= def.cost;
   state.policies[state.player][key] = opt;
   resetPolicyAcc(def.tree);   // v8.3 ⑧: 채택하면 다음 단계가 자동으로 펼쳐진다
-  const o = def.options[opt];
+  const o = polDef(state.player, key, opt);   // v9.9j: 국가·시대별 이름·효과
   addLog(`[📜 국가 정책 채택] ${def.stageLabel} ${opt}. 「${o.name}」 — ${o.effect} (금 -${def.cost} · AP 0 · 변경 불가)`, 'hangang');
   saveState();
   render();
   return true;
 }
 
-// ---- 정책 효과 조회 (fid 생략 시 현재 플레이어) ----
+// ---- 정책 효과 조회 (fid 생략 시 현재 플레이어) ----------------
+// v9.9j: 옵션의 fx(효과 정의)에서 값을 읽는다 — polDef(fid,key,opt) 로 국가·시대 오버라이드까지 병합.
 function polOf(fid) { return fid || (state && state.player) || null; }
-// eco_1 A 조세 정비(+5%) · eco_3 A 중앙 집권(+4%) → 실질 세수 배율
-function polEcoTaxMult(fid) {
-  fid = polOf(fid); if (!fid) return 1;
-  let m = 1;
-  if (hasPolicy(fid, 'eco_1', 'A')) m *= 1.05;
-  if (hasPolicy(fid, 'eco_3', 'A')) m *= 1.04;
-  return m;
+function polFx(fid, key) {
+  fid = polOf(fid); if (!fid) return null;
+  const c = getPolicyChoice(fid, key);
+  if (c !== 'A' && c !== 'B') return null;
+  const d = polDef(fid, key, c);
+  return (d && d.fx) ? d.fx : null;
 }
-function polFortifyCost(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_1', 'B') ? Math.round(FORTIFY_COST * 0.8) : FORTIFY_COST; }
-function polAutoReinforce(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_2', 'A') ? 1 : 0; }
-function polTransferGold(tier, fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_2', 'B') ? Math.max(5, tier.gold - 5) : tier.gold; }
-function polCentralized(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_3', 'A'); }
-function polDipGoldMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'eco_3', 'B') ? 1.15 : 1; }
-function polAtkMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'A') ? 1.04 : 1; }
-function polDefMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 1.03 : 1; }   // v8.0: 수성 교리 +4% → +3% 미세 조정
-function polDefLossMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 'B') ? 0.92 : 1; } // v8.0: 손실 -12% → -8% 미세 조정
+function polFxSum(fid, field) { let s = 0; POLICY_KEYS.forEach(k => { const fx = polFx(fid, k); if (fx && typeof fx[field] === 'number') s += fx[field]; }); return s; }
+function polFxMul(fid, field) { let m = 1; POLICY_KEYS.forEach(k => { const fx = polFx(fid, k); if (fx && typeof fx[field] === 'number') m *= fx[field]; }); return m; }
+function polFxMin(fid, field) { let m = 1; POLICY_KEYS.forEach(k => { const fx = polFx(fid, k); if (fx && typeof fx[field] === 'number') m = Math.min(m, fx[field]); }); return m; }
+// 실질 세수 배율 — 조세 정비(+5%) · 중앙 집권(+4%) 등 taxMult 를 가진 옵션의 곱
+function polEcoTaxMult(fid) { fid = polOf(fid); if (!fid) return 1; return polFxMul(fid, 'taxMult'); }
+function polFortifyMult(fid) { fid = polOf(fid); return polFxMul(fid, 'fortifyMult'); }
+function polFortifyCost(fid) { fid = polOf(fid); return Math.round(FORTIFY_COST * polFortifyMult(fid)); }
+function polAutoReinforce(fid) { fid = polOf(fid); return polFxSum(fid, 'autoReinforce'); }
+function polTransferGold(tier, fid) { fid = polOf(fid); const d = polFxSum(fid, 'transferDisc'); return d ? Math.max(5, tier.gold - d) : tier.gold; }
+function polCentralMul(fid) { fid = polOf(fid); return polFxMin(fid, 'centralMul'); }
+function polCentralized(fid) { fid = polOf(fid); return polCentralMul(fid) <= 0.7; }
+function polDipGoldMult(fid) { fid = polOf(fid); return polFxMul(fid, 'dipGoldMult'); }
+function polAtkMult(fid) { fid = polOf(fid); return polFxMul(fid, 'atkMult'); }
+function polDefMult(fid) { fid = polOf(fid); return polFxMul(fid, 'defMult'); }
+function polDefLossMult(fid) { fid = polOf(fid); return polFxMul(fid, 'defLossMult'); }
+// v9.9j 추가 훅 — 전열 효과형 옵션 전용 (기존 계산식에 값만 실어 쓴다)
+function polVassalIncomeBase(fid) { fid = polOf(fid); return 25 + polFxSum(fid, 'vassalIncomeFlat'); }   // 복속 1곳당 턴 수입(기본 25)
+function polFrontSupplyCost(fid) { fid = polOf(fid); return Math.max(100, 280 - polFxSum(fid, 'frontSupplyDisc')); }   // 전선 보급 금(기본 280)
+function polCaptureElite(fid) { fid = polOf(fid); return polFxSum(fid, 'captureElite'); }   // 거점 점령 시 주력 정예 보너스(내부 수치)
+function polNavalTrainCost(fid) { fid = polOf(fid); const d = polFxSum(fid, 'navalTrainDisc'); return Math.max(20, NAVAL_TRAIN_COST - d); }   // 수군 양성 금(기본 45)
+function polWaEliteGain(fid) { fid = polOf(fid); return 20 + polFxSum(fid, 'waEliteFlat'); }   // 백제-왜 교섭 항구 정예(기본 20)
 // ==== v9.8p (72차 패치): 태학 설립 전면 재설계 — 정예 강화 단일 효과 ====
 //  · 구 효과(징병·정예 모집 -15%·최저가 · 세수 +15 · 매 턴 정예 승격 2곳 · 태학 강학) 전부 제거
 //  · TAEHAK_ELITE_MULT_BONUS 0.1 (v9.8q 73차: 0.2 → 0.1 하향 — 태학 +0.2 반사실에서 승률 +11.7%p(공격형)·+23.3%p(안전)로 과해 사용자 확정):
@@ -2612,41 +3102,67 @@ function polDefLossMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_1', 
 const TAEHAK_ELITE_MULT_BONUS = 0.1;
 function taehakEliteMultBonus(owner) { return (state && owner === state.player && hasProj('taehak')) ? TAEHAK_ELITE_MULT_BONUS : 0; }
 function taehakActive(fid) { return !!(state && (!fid || fid === state.player) && hasProj('taehak')); }   // 플레이어 본인 대업만 (표시용)
-function polRecruitCost(fid) {
-  fid = polOf(fid);
-  const polDisc = hasPolicy(fid, 'mil_2', 'A') ? 5 : 0;
-  return Math.max(20, 35 - polDisc);
-}
-function polEliteCost(fid) {
-  fid = polOf(fid);
-  const polDisc = hasPolicy(fid, 'mil_2', 'B') ? 10 : 0;
-  return Math.max(35, 55 - polDisc);
-}
-// v9.8n: 보조 정예 모집 비용 — 기본 금 40 · mil_2 B 정예 편제 -10 · 최저 25
-function polEliteSecCost(fid) {
-  fid = polOf(fid);
-  const polDisc = hasPolicy(fid, 'mil_2', 'B') ? 10 : 0;
-  return Math.max(ELITE_SEC_FLOOR, ELITE_SEC_COST - polDisc);
-}
-function polSpecialCost(fid) { fid = polOf(fid); return 40 - (hasPolicy(fid, 'mil_2', 'B') ? 10 : 0); }
-function polSiegeCost(fid) { fid = polOf(fid); return 40 - (hasPolicy(fid, 'mil_3', 'B') ? 10 : 0); }
-function polNavalCostMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_3', 'A') ? 0.7 : 1; }
-function polNavalAtkMult(fid) { fid = polOf(fid); return hasPolicy(fid, 'mil_3', 'A') ? 1.05 : 1; }
-function polFortressAtkMult(fid, target) { fid = polOf(fid); return (hasPolicy(fid, 'mil_3', 'B') && target && (Number(target.defBonus) || 0) >= 15) ? 1.05 : 1; }
+function polRecruitCost(fid) { fid = polOf(fid); return Math.max(20, 35 - polFxSum(fid, 'recruitDisc')); }
+function polEliteCost(fid) { fid = polOf(fid); return Math.max(35, 55 - polFxSum(fid, 'eliteDisc')); }
+// v9.8n: 보조 정예 모집 비용 — 기본 금 40 · 정예 편제 -10 · 최저 25
+function polEliteSecCost(fid) { fid = polOf(fid); return Math.max(ELITE_SEC_FLOOR, ELITE_SEC_COST - polFxSum(fid, 'eliteDisc')); }
+function polSpecialCost(fid) { fid = polOf(fid); return 40 - polFxSum(fid, 'specialDisc'); }
+function polSiegeCost(fid) { fid = polOf(fid); return 40 - polFxSum(fid, 'siegeDisc'); }
+function polNavalCostMult(fid) { fid = polOf(fid); return polFxMul(fid, 'navalCostMult'); }
+function polNavalAtkMult(fid) { fid = polOf(fid); return polFxMul(fid, 'navalAtkMult'); }
+function polFortressAtkMult(fid, target) { fid = polOf(fid); return (target && (Number(target.defBonus) || 0) >= 15) ? polFxMul(fid, 'fortressAtkMult') : 1; }
 
-// ---- AI 정책 자동 선택 (주요 AI: goguryeo·baekje·silla·china·yusong) ----
+// ---- AI 정책 자동 선택 (v9.9j 개편: aiUse 필터 + 태그 가중치 순서 + 중립 제한) ----
+//  · 주요 AI 6세력: 해금·국고(비용+40)·aiUse 통과 옵션 중 '성향 태그 가중치 × 단계 계수' 최고점 칸 하나를 산다.
+//  · 중립(거란·말갈·돌궐·유연·동예·동부여·왜·가야·탐라): TK_POLICY_FLAGS.neutral 이 켜져 있을 때만,
+//    자기 전용(오버라이드) 옵션 중 aiUse 이고 공세(atk)가 아닌 것만, eco_1·mil_1 두 칸에서, 예비금 25로 산다.
+//    → 중립의 공세 수치는 올리지 않는다(6c 고구려 방어 체감 보전).
 const AI_POLICY_MAJORS = ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong'];
-const AI_POLICY_RESERVE = 40;   // AI는 정책 비용 + 예비금 40 이상일 때만 채택
-// AI 성향(SCENARIO_AI의 atk/def/eco/dip)에 맞춰 A/B 양자택일
-function aiPolicyPick(key, trait) {
+const AI_POLICY_NEUTRALS = ['khitan', 'mohe', 'dolgyeol', 'yuyeon', 'dongye', 'buyeo', 'wa', 'gaya', 'tamna'];
+const AI_POLICY_RESERVE = 40;   // 주요 AI는 정책 비용 + 예비금 40 이상일 때만 채택
+const AI_POLICY_NEUTRAL_RESERVE = 25;   // 중립은 비용 + 예비금 25
+const AI_POLICY_NEUTRAL_KEYS = ['eco_1', 'mil_1'];
+function aiPolicyTagWeight(trait, tag) {
   const t = trait || { atk: 0.5, def: 0.7, eco: 0.65, dip: 0.5 };
-  if (key === 'eco_1') return (t.eco >= t.def) ? 'A' : 'B';   // A 조세 정비(eco) vs B 축성 절감(def)
-  if (key === 'eco_2') return (t.eco >= t.dip) ? 'A' : 'B';   // A 둔전 진흥(eco) vs B 역참 정비(수송/dip)
-  if (key === 'eco_3') return (t.eco >= t.dip) ? 'A' : 'B';   // A 중앙 집권(eco) vs B 교역·조공 진흥(dip)
-  if (key === 'mil_1') return (t.atk >= t.def) ? 'A' : 'B';   // A 공격 교리(atk) vs B 수성 교리(def)
-  if (key === 'mil_2') return (t.atk >= t.def) ? 'A' : 'B';   // A 모병 개혁(공세) vs B 정예 편제(수성)
-  if (key === 'mil_3') return (t.dip >= t.atk) ? 'A' : 'B';   // A 해로 기동(해양/dip) vs B 공성 전술(atk)
-  return 'A';
+  if (tag === 'atk') return t.atk;
+  if (tag === 'def') return t.def;
+  if (tag === 'eco') return t.eco;
+  if (tag === 'dip') return t.dip;
+  if (tag === 'logi') return (t.eco + t.dip) / 2;
+  return 0;
+}
+function aiPolicyStageCoef(stage) { return stage === 1 ? 1.0 : (stage === 2 ? 0.85 : 0.7); }
+function aiPolicyIsNeutralAdopter(fid) {
+  return !!(TK_POLICY_FLAGS.neutral && fid && typeof NEUTRAL_FACTIONS !== 'undefined' && NEUTRAL_FACTIONS.has(fid) && AI_POLICY_MAJORS.indexOf(fid) < 0 && AI_POLICY_NEUTRALS.indexOf(fid) >= 0);
+}
+// AI가 이 옵션을 돈을 내고 살 가치가 있는지 (새 선택기일 때만 적용)
+function aiPolicyOptAllowed(fid, key, opt, scenarioId) {
+  const d = polDef(fid, key, opt, scenarioId);
+  if (!d) return false;
+  if (aiPolicyIsNeutralAdopter(fid)) {
+    if (AI_POLICY_NEUTRAL_KEYS.indexOf(key) < 0) return false;
+    if (!d.isOverride) return false;       // 중립은 자기 전용 정책만 산다
+    if (d.tag === 'atk') return false;     // 중립 공세 정책은 사지 않는다
+  }
+  return d.aiUse !== false;
+}
+// A/B 양자택일 — 성향 태그 가중치가 높은 쪽(동점이면 A). fid 생략 시 공용 정의 기준(구 호출 호환)
+function aiPolicyPick(key, trait, fid, scenarioId) {
+  const sid = polScenarioOf(scenarioId);
+  if (!fid) {
+    const def = POLICY_DEFS[key]; if (!def) return 'A';
+    const a = aiPolicyTagWeight(trait, def.options.A.tag), b = aiPolicyTagWeight(trait, def.options.B.tag);
+    return (a >= b) ? 'A' : 'B';
+  }
+  const cands = ['A', 'B'].filter(o => (!TK_POLICY_FLAGS.aiSelector) || aiPolicyOptAllowed(fid, key, o, sid));
+  if (!cands.length) return null;
+  let bk = cands[0], bw = -1;
+  cands.forEach(o => {
+    const d = polDef(fid, key, o, sid);
+    const w = aiPolicyTagWeight(trait, d && d.tag);
+    if (w > bw) { bw = w; bk = o; }
+  });
+  return bk;
 }
 // 받침 여부에 따라 조사를 고른다 (예: 후연이 · 백제가 · 신라가)
 // v9.9b (84차): 괄호 주석을 벗긴 마지막 글자로 받침을 판정하는 tkJosaBatchim(josa() 와 같은 규칙)을 쓴다 — '양(梁)' → '양(梁)이'
@@ -2654,9 +3170,12 @@ function koParticle(name, withBatchim, withoutBatchim) {
   const s = String(name || '');
   return s + (tkJosaBatchim(s) ? withBatchim : withoutBatchim);
 }
-// endTurn()의 AI 턴 말미에 호출 — 해금된 다음 단계 정책 하나를 국고(비용+40) 충분 시 자동 선택
+// endTurn()의 AI 턴 말미에 호출 — 해금된 다음 단계 정책 하나를 국고 충분 시 자동 선택
 function maybeAiAdoptPolicy(ai, trait) {
-  if (!state || AI_POLICY_MAJORS.indexOf(ai) < 0) return null;
+  if (!state) return null;
+  const isMajor = AI_POLICY_MAJORS.indexOf(ai) >= 0;
+  const isNeutral = aiPolicyIsNeutralAdopter(ai);
+  if (!isMajor && !isNeutral) return null;
   if (ai === state.player) return null;
   if (!state.nodes.some(n => n.owner === ai)) return null;
   const pols = state.policies;
@@ -2664,20 +3183,46 @@ function maybeAiAdoptPolicy(ai, trait) {
   if (!state.policyStats || typeof state.policyStats !== 'object' || Array.isArray(state.policyStats)) ensurePolicies();
   if (!state.policies[ai] || typeof state.policies[ai] !== 'object' || Array.isArray(state.policies[ai])) state.policies[ai] = {};
   if (typeof state.aiGold[ai] !== 'number' || isNaN(state.aiGold[ai])) state.aiGold[ai] = 0;
-  for (const key of POLICY_KEYS) {
+  const sid = polScenarioOf();
+  const neutralOnly = isNeutral && !isMajor;
+  const keys = neutralOnly ? AI_POLICY_NEUTRAL_KEYS : POLICY_KEYS;
+  const reserve = neutralOnly ? AI_POLICY_NEUTRAL_RESERVE : AI_POLICY_RESERVE;
+  const adopt = (key, opt, slot, d) => {
+    state.aiGold[ai] -= slot.cost;
+    state.policies[ai][key] = opt;
+    addLog(`[📜 AI 정책] ${koParticle(getFactionDisplay(ai), '이', '가')} ${slot.stageLabel} ${opt}. 「${d.name}」 채택 — ${d.effect} (금 -${slot.cost})`, '');
+    return { key, opt };
+  };
+  if (!TK_POLICY_FLAGS.aiSelector) {
+    // 구 선택기(스위치 끔): POLICE_KEYS 고정 순서 · aiUse 무시 · 성향 숫자만 — v9.9i 동작 그대로
+    for (const key of keys) {
+      if (getPolicyChoice(ai, key)) continue;
+      const def = POLICY_DEFS[key];
+      const ul = getPolicyUnlock(key, ai);
+      if (!ul.unlocked) continue;
+      if (state.aiGold[ai] < def.cost + reserve) continue;
+      const opt = aiPolicyPick(key, trait);
+      if (!opt) continue;
+      return adopt(key, opt, def, polDef(ai, key, opt, sid));
+    }
+    return null;
+  }
+  // 새 선택기: 조건을 통과한 칸 중 (태그 가중치 × 단계 계수) 최고점 — 동점이면 POLICY_KEYS 순서(앞 칸)
+  let best = null;
+  for (const key of keys) {
     if (getPolicyChoice(ai, key)) continue;
-    const def = POLICY_DEFS[key];
+    const slot = POLICY_DEFS[key];
     const ul = getPolicyUnlock(key, ai);
     if (!ul.unlocked) continue;
-    if (state.aiGold[ai] < def.cost + AI_POLICY_RESERVE) continue;
-    const opt = aiPolicyPick(key, trait);
-    state.aiGold[ai] -= def.cost;
-    state.policies[ai][key] = opt;
-    const o = def.options[opt];
-    addLog(`[📜 AI 정책] ${koParticle(getFactionDisplay(ai), '이', '가')} ${def.stageLabel} ${opt}. 「${o.name}」 채택 — ${o.effect} (금 -${def.cost})`, '');
-    return { key, opt };
+    if (state.aiGold[ai] < slot.cost + reserve) continue;
+    const opt = aiPolicyPick(key, trait, ai, sid);
+    if (!opt) continue;
+    const d = polDef(ai, key, opt, sid);
+    const score = aiPolicyTagWeight(trait, d && d.tag) * aiPolicyStageCoef(slot.stage);
+    if (!best || score > best.score + 1e-9) best = { key, opt, score, def: d, slot };
   }
-  return null;
+  if (!best) return null;
+  return adopt(best.key, best.opt, best.slot, best.def);
 }
 
 const FACTIONS = {
@@ -4661,7 +5206,7 @@ function navalTrainBlockReason(node, fid) {
   if (p.train >= NAVAL_TRAIN_MAX) return `수군 양성 최대 (${p.train}/${NAVAL_TRAIN_MAX})`;
   if (p.total >= NAVAL_LEVEL_MAX) return `수군 레벨 최대 (Lv.${NAVAL_LEVEL_MAX})`;
   if (!state || state.ap < 1) return '행동력(AP) 부족';
-  if (state.gold < NAVAL_TRAIN_COST) return `금 부족 (필요 ${NAVAL_TRAIN_COST})`;
+  if (state.gold < polNavalTrainCost(fid)) return `금 부족 (필요 ${polNavalTrainCost(fid)})`;
   return '';
 }
 function performNavalTrain(node) {
@@ -4671,12 +5216,13 @@ function performNavalTrain(node) {
   ensureNavalState();
   const before = factionNavalLevel(state.player);
   state.navalTrain[state.player] = navalTrainOf(state.player) + 1;
-  state.gold -= NAVAL_TRAIN_COST;
+  const navalCostNow = polNavalTrainCost(state.player);   // v9.9j: fx.navalTrainDisc (우산국 정벌 45→35)
+  state.gold -= navalCostNow;
   state.ap -= 1;
   const after = factionNavalLevel(state.player);
   const lvTxt = after > before ? `수군 Lv.${before}→${after}` : `수군 양성 ${state.navalTrain[state.player]}/${NAVAL_TRAIN_MAX} (Lv.${after} 유지)`;
   const rangeTxt = after >= NAVAL_RANGE2_LEVEL ? '해상 사거리 2해로 — 수군 기지에서 장거리 해로 타격 가능' : `해상 사거리 2해로까지 Lv.${NAVAL_RANGE2_LEVEL} 필요`;
-  addLog(`[⚓ 수군 양성] ${node.name} ${lvTxt} · ${rangeTxt} · 금 -${NAVAL_TRAIN_COST} (AP 1)`, 'good');
+  addLog(`[⚓ 수군 양성] ${node.name} ${lvTxt} · ${rangeTxt} · 금 -${navalCostNow} (AP 1)`, 'good');
   saveState(); render();
   return true;
 }
@@ -8255,9 +8801,9 @@ function render() {
     const nLvNext = Math.min(NAVAL_LEVEL_MAX, nLvNow + 1);
     navalBtn.textContent = navalReason === `수군 양성 최대 (${NAVAL_TRAIN_MAX}/${NAVAL_TRAIN_MAX})` || navalReason === `수군 레벨 최대 (Lv.${NAVAL_LEVEL_MAX})`
       ? `⚓ 수군 양성 완료 (Lv.${nLvNow}${nLvNow >= NAVAL_RANGE2_LEVEL ? ' · 2해로' : ''})`
-      : `⚓ 수군 양성 Lv.${nLvNow}→${nLvNext} (금 ${NAVAL_TRAIN_COST})`;
+      : `⚓ 수군 양성 Lv.${nLvNow}→${nLvNext} (금 ${polNavalTrainCost(state.player)})`;
     navalBtn.disabled = !!navalReason;
-    navalBtn.setAttribute('data-sub', navalReason || `가능 · 수군 레벨 +1 (AP 1 · 금 ${NAVAL_TRAIN_COST} · 양성 ${navalTrainOf(state.player)}/${NAVAL_TRAIN_MAX}) · ${navalRangeTxt(state.player)}`);
+    navalBtn.setAttribute('data-sub', navalReason || `가능 · 수군 레벨 +1 (AP 1 · 금 ${polNavalTrainCost(state.player)} · 양성 ${navalTrainOf(state.player)}/${NAVAL_TRAIN_MAX}) · ${navalRangeTxt(state.player)}`);
   }
 
   // v9.8p: 🌿 게릴라 유격 버튼 — 불가 사유 부제 + 활성
@@ -8282,7 +8828,7 @@ function render() {
   const pSpecCost = polSpecialCost(state.player);
   const pFortCost = polFortifyCost(state.player);
   const pSiegeCost = polSiegeCost(state.player);
-  const pTransferMin = hasPolicy(state.player, 'eco_2', 'B') ? 5 : 10;
+  const pTransferMin = polFxSum(state.player, 'transferDisc') ? 5 : 10;
   const atPopCap = isMine && selRoom <= 0;
   // v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율(플레이어 국가 기준 · 표시 전용, data-sub → CSS ::after)
   const unitSub = unitMultParts(state.player);
@@ -8442,8 +8988,8 @@ function render() {
     const wcPlan = warchestPlanFor(state.selectedNodeId);
     wcBtn.textContent = wcCd > 0 ? `🔥 전선 보급 대기 (${wcCd}턴)`
       : (!wcPlan.frontline ? '🔥 전선 보급 (적과 맞닿은 내 성 선택)'
-        : (!wcPlan.targets.length ? '🔥 전선 보급 (인구 상한)' : `🔥 전선 보급 (${wcPlan.targets.length}곳 · AP0·금 280)`));
-    wcBtn.disabled = wcCd > 0 || state.gold < 280 || !wcPlan.frontline || wcPlan.targets.length === 0;
+        : (!wcPlan.targets.length ? '🔥 전선 보급 (인구 상한)' : `🔥 전선 보급 (${wcPlan.targets.length}곳 · AP0·금 ${polFrontSupplyCost(state.player)})`));
+    wcBtn.disabled = wcCd > 0 || state.gold < polFrontSupplyCost(state.player) || !wcPlan.frontline || wcPlan.targets.length === 0;
   }
   const apBtn = document.getElementById('act-extra-ap');
   if (apBtn) {
@@ -11150,6 +11696,12 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
         addEliteMain(target, projEliteGain);
         addLog(`[🏛️ 대업 효과] 점령 보너스로 ${target.name} 정예 +${fmtTroops(projEliteGain)}`, 'hangang');
       }
+      // v9.9j: 정책 fx.captureElite — 5c_early 고구려 「점령 정예」(점령 시 주력 정예 +4)
+      const polCapElite = polCaptureElite(state.player);
+      if (polCapElite > 0) {
+        addEliteMain(target, polCapElite);
+        addLog(`[📜 ${polChosenName(state.player, 'mil_2')}] 점령 정예 — ${target.name} 주력 정예 +${fmtTroops(polCapElite)}`, 'good');
+      }
       // v8.9: 장수 고유 특성 — 점령 시 정예·금 보너스 (담덕·김무력 / 근구수·근초고왕)
       const capTrait = generalTraitOf(from.general);
       if (capTrait && capTrait.captureElite) {
@@ -11581,7 +12133,7 @@ function endTurn() {
   // v8.15: 수도 상실 페널티 — 3턴간 전체 세수 -12% (수복 시 즉시 해제, 무한 중첩 없이 갱신)
   ensureCapitalState(state);
   const capTaxMultNow = capitalTaxMult(state.player, state.turn);
-  const grossIncomeBase = Math.round(income * pf.incomeMult * scenarioIncomeMult(state.player) * seaTradeMult * ssn.ecoMult * ecoPenalty * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * 25 * dipGoldMult) + tamnaTrade + waTrade + projGold;
+  const grossIncomeBase = Math.round(income * pf.incomeMult * scenarioIncomeMult(state.player) * seaTradeMult * ssn.ecoMult * ecoPenalty * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * polVassalIncomeBase(state.player) * dipGoldMult) + tamnaTrade + waTrade + projGold;
   const grossIncome = capTaxMultNow < 1 ? Math.round(grossIncomeBase * capTaxMultNow) : grossIncomeBase;
   const adminCut = baseAdminFee + Math.round(grossIncome * ecoTaxRate);
   // 6차 패치: 광개토 편(5c_early) 고구려 초반 세수 +30금 — 턴 종료 기준 1~5턴 한정(후반 스노우볼 없음)
@@ -11591,7 +12143,7 @@ function endTurn() {
   const netGold = income - upkeep;
   state.gold = Math.max(0, state.gold + netGold);
   // v9.8y (81차): 턴 세수 로그 — 배율(×1.4)·(순수익 …) 빼고, 계절·보너스로 늘면 ▲초록 / 줄면 ▼빨강
-  const neutralGross = Math.round(nodeIncomeSum * pf.incomeMult * scenarioIncomeMult(state.player) * seaTradeMult * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * 25 * dipGoldMult) + tamnaTrade + waTrade + projGold;
+  const neutralGross = Math.round(nodeIncomeSum * pf.incomeMult * scenarioIncomeMult(state.player) * seaTradeMult * polEcoTaxMult(state.player)) + (playerHasHg ? 40 : 0) + Math.round(state.vassals.length * polVassalIncomeBase(state.player) * dipGoldMult) + tamnaTrade + waTrade + projGold;
   const neutralAdminCut = baseAdminFee + Math.round(neutralGross * ecoTaxRate);
   const neutralIncome = Math.max(0, neutralGross - neutralAdminCut) + earlyGoguBonus + earlyBaekjeBonus;
   const incomeDelta = income - neutralIncome;
@@ -12124,7 +12676,7 @@ function endTurn() {
     const focusMode = !isNeutralCap && (!!state.aiModes[ai] || ((state.antiHegemonTurns || 0) > 0 && ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong'].includes(ai)));
     // 징병 단가: 일반 금 35→+40·정예+4 / 전선 집중 금 30→+35·정예+6 / 중립(very_hard 호전 세력) 금 25→+18·정예+2
     // 10차 패치: AI mil_2 A 모병 개혁 → 징병 비용 -5 (최소 20금 유지)
-    const aiLevyDisc = hasPolicy(ai, 'mil_2', 'A') ? 5 : 0;
+    const aiLevyDisc = polFxSum(ai, 'recruitDisc');   // v9.9j: fx(모병 개혁 5 · AI 계산 반영 확인)
     const levyCostWithPol = (c) => Math.max(20, c - aiLevyDisc);
     // v9.8n: AI 징병도 주력·보조 정예를 60:40(상수에 반영)으로 분리 지급 — 새 정예 생산량에 맞춘 분리 상수
     const levyPlan = isNeutralCap
@@ -12150,7 +12702,7 @@ function endTurn() {
     // 후방 → 전선 병력 수송 (AP 미소모, 다거점 주요 세력만) — v8.9 보완: 턴 시작(공격 전) 집결 + 징병 뒤 재집결 2회,
     // 안전한 후방(전선 아님) 성의 여유 병력을 4곳까지 가장 얇은 전선 성으로 모아 출진 효율을 높인다.
     // 10차 패치: AI eco_2 B 역참 정비 → 수송률 28% → 33% · AI 후방 수송도 수송 카운터에 누적
-    const aiTransferRate = 0.28 + (hasPolicy(ai, 'eco_2', 'B') ? 0.05 : 0);
+    const aiTransferRate = 0.28 + polFxSum(ai, 'transferRateAdd');   // v9.9j: fx(역참 정비 +0.05)
     let aiLogisticsRuns = 0;
     const runAiLogistics = () => {
       aiLogisticsDone = true;
@@ -13328,7 +13880,7 @@ function endTurn() {
 
   // Low-troop Security & Rebellion Threat (60+ safe / <60 10% / <35 40%!)
   // 10차 패치: eco_3 A 중앙 집권 → 치안 위험 -30% · 진압·회유 비용 완화 (35→30 · 65→50)
-  const rebelThreatMult = polCentralized(state.player) ? 0.7 : 1;
+  const rebelThreatMult = polCentralMul(state.player);   // v9.9j: fx.centralMul (중앙 집권 0.7 · 율령 반포 0.8 · 평양 천도 0.65)
   const rebelCrushCost = polCentralized(state.player) ? 30 : 35;
   const rebelBribeCost = polCentralized(state.player) ? 50 : 65;
   for (const n of state.nodes) {
@@ -13437,7 +13989,7 @@ function endTurn() {
   const bribeNoble = centralized ? 30 : 40;
   const crackNoble = centralized ? 15 : 20;
   // 4차 패치: 고구려 귀족 내분은 발생 후 3턴간 재발하지 않는다 (광개토 편 초반 매턴 연속 발생 방지)
-  if (state.player === 'goguryeo' && (state.nobleUnrestCooldown || 0) <= 0 && roll < (playerHasHg ? 0.14 : 0.30) * (centralized ? 0.7 : 1) && myNodes.length > 0) {
+  if (state.player === 'goguryeo' && (state.nobleUnrestCooldown || 0) <= 0 && roll < (playerHasHg ? 0.14 : 0.30) * polCentralMul(state.player) && myNodes.length > 0) {
     state.nobleUnrestCooldown = NOBLE_UNREST_COOLDOWN;
     const target = myNodes[Math.floor(Math.random() * myNodes.length)];
     showPoliticalEvent('고구려 귀족 내분 발생!', `왕권과 귀족 세력 간의 갈등이 ${target.name}에서 불거졌습니다. 어떻게 대응할까요?`, [
@@ -13547,7 +14099,7 @@ document.getElementById('act-recruit').onclick = () => {
   if (!n || n.owner !== state.player || state.ap < 1 || state.gold < cost || room <= 0) return;
   const gain = Math.min(40, room);
   state.gold -= cost; state.ap -= 1; n.troops += gain;
-  const recDiscNote = [hasPolicy(state.player, 'mil_2', 'A') ? '모병 개혁' : ''].filter(Boolean).join(' · ');
+  const recDiscNote = [polFxSum(state.player, 'recruitDisc') ? polChosenName(state.player, 'mil_2') : ''].filter(Boolean).join(' · ');
   addLog(`${n.name} 일반 징병 +${fmtTroops(gain)}${gain < 40 ? ' (인구 상한까지 부분 충원)' : ''}${recDiscNote ? ` (금 ${cost} · ${recDiscNote})` : ''}`, 'good');
   saveState(); render();
 };
@@ -13566,7 +14118,7 @@ function recruitEliteAtSelected(kind) {
   state.gold -= cost; state.ap -= 1;
   if (isSec) n.eliteSec = eliteSecOf(n) + gain; else n.eliteMain = eliteMainOf(n) + gain;
   const eName = isSec ? eliteSecNameOf(state.player) : (state.player === 'baekje' ? '싸울아비' : FACTIONS[state.player].eliteName.split('·')[0]);
-  const elDiscNote = [hasPolicy(state.player, 'mil_2', 'B') ? '정예 편제' : ''].filter(Boolean).join(' · ');
+  const elDiscNote = [polFxSum(state.player, 'eliteDisc') ? polChosenName(state.player, 'mil_2') : ''].filter(Boolean).join(' · ');
   addLog(`${n.name}에 ${eName} +${fmtTroops(gain)} 배치!${gain < cap ? ' (인구 상한까지 부분 충원)' : ''}${elDiscNote ? ` (금 ${cost} · ${elDiscNote})` : ''}`, 'good');
   saveState(); render();
 }
@@ -14064,7 +14616,7 @@ function policyStageLineHtml(tree) {
 }
 function policyDoneBoxHtml(tree) {
   const keys = policyTreeKeys(tree);
-  const optOf = k => { const c = getPolicyChoice(state.player, k); return (c && POLICY_DEFS[k].options[c]) ? POLICY_DEFS[k].options[c] : null; };
+  const optOf = k => { const c = getPolicyChoice(state.player, k); return c ? polDef(state.player, k, c) : null; };
   const names = keys.map(k => { const o = optOf(k); return o ? o.name : ''; }).filter(Boolean);
   const effs = keys.map(k => { const o = optOf(k); return o ? o.effect : ''; }).filter(Boolean);
   return `<div class="done-box" id="policy-done-${tree}"><span>✓</span><div><b>${tree === 'eco' ? '🏛️ 내정' : '⚔️ 군사'} 정책 3단계 완료</b> — ${names.join(' → ')} <span style="opacity:.82">(${effs.join(' · ')})</span></div></div>`;
@@ -14080,7 +14632,7 @@ function togglePolicyDetail(force) {
   return tkPolicyDetailOpen;
 }
 function policyCardHtml(key) {
-  const def = POLICY_DEFS[key];
+  const def = polSlotDef(state.player, key);   // v9.9j: 국가·시대별 오버레이 병합
   const chosen = getPolicyChoice(state.player, key);
   const ul = getPolicyUnlock(key, state.player);
   const cost = def.cost;
@@ -14144,7 +14696,7 @@ function renderPolicyPanel() {
     const pending = getPendingPolicyChoices(state.player).length;
     const chosenTxt = chosenKeys.map(k => {
       const c = getPolicyChoice(state.player, k);
-      return `${POLICY_DEFS[k].tree === 'eco' ? '내정' : '군사'}${POLICY_DEFS[k].stage} ${POLICY_DEFS[k].options[c].name}`;
+      return `${POLICY_DEFS[k].tree === 'eco' ? '내정' : '군사'}${POLICY_DEFS[k].stage} ${polDef(state.player, k, c).name}`;
     }).join(' · ');
     // v8.3: 누적 기록·채택 목록은 ▸ 토글 뒤로 접기 (기본 1줄)
     statusBox.innerHTML = `<strong>📜 국가 정책 현황</strong>채택 ${chosenKeys.length}/${POLICY_KEYS.length}${pending ? ` · ✨ 해금되어 고를 수 있는 단계 ${pending}개` : ''} · 보유 금 ${state.gold}`
@@ -14170,11 +14722,11 @@ function renderPolicyPanel() {
 // 10차 패치: eco_2 B 역참 정비 → 금 비용 -5(최소 5금) · 중·원거리 수송률 +5%p
 function getTransferTier(dist, fid) {
   const fif = fid || (state && state.player) || null;
-  const k = hasPolicy(fif, 'eco_2', 'B');
-  const adj = k ? 0.05 : 0;
-  if (dist <= 2) return { key: 'near', name: '근거리', nRate: 0.5, eRate: 0.4, gold: k ? 5 : 10 };
-  if (dist <= 4) return { key: 'mid', name: '중거리', nRate: 0.4 + adj, eRate: 0.3 + adj, gold: k ? 10 : 15 };
-  return { key: 'far', name: '원거리', nRate: 0.3 + adj, eRate: 0.2 + adj, gold: k ? 15 : 20 };
+  const disc = polFxSum(fif, 'transferDisc');        // v9.9j: fx.transferDisc (역참 정비 -5 · 넓은 전선 관리 -5)
+  const adj = polFxSum(fif, 'transferRateAdd');      // v9.9j: fx.transferRateAdd (중·원거리 수송률 +5%p)
+  if (dist <= 2) return { key: 'near', name: '근거리', nRate: 0.5, eRate: 0.4, gold: Math.max(5, 10 - disc) };
+  if (dist <= 4) return { key: 'mid', name: '중거리', nRate: 0.4 + adj, eRate: 0.3 + adj, gold: Math.max(5, 15 - disc) };
+  return { key: 'far', name: '원거리', nRate: 0.3 + adj, eRate: 0.2 + adj, gold: Math.max(5, 20 - disc) };
 }
 
 // BFS로 연결된 아군 영토 전체를 최단 거리(dist, 홉 수)와 함께 수집 — 4곳 제한(slice(0,4)) 제거
@@ -14199,7 +14751,7 @@ function getTransferTargets(fromId) {
 
 document.getElementById('act-transfer').onclick = () => {
   const from = state.nodes.find(x => x.id === state.selectedNodeId);
-  const minTransferGold = hasPolicy(state.player, 'eco_2', 'B') ? 5 : 10;   // 10차 패치: 역참 정비 → 근거리 금 5
+  const minTransferGold = polFxSum(state.player, 'transferDisc') ? 5 : 10;   // v9.9j: fx.transferDisc → 근거리 금 5
   if (!from || from.owner !== state.player || state.ap < 1 || state.gold < minTransferGold) return;
   const targets = getTransferTargets(from.id);
   if (!targets.length) return;
@@ -14209,7 +14761,7 @@ document.getElementById('act-transfer').onclick = () => {
     const bf = getAdjacent(b.node.id).some(e => state.nodes.find(n => n.id === e.id).owner !== state.player) ? 1 : 0;
     return (bf - af) || (a.dist - b.dist) || ((a.node.troops + eliteTotalOf(a.node)) - (b.node.troops + eliteTotalOf(b.node)));
   });
-  const trPolNote = hasPolicy(state.player, 'eco_2', 'B') ? '\n📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p' : '';
+  const trPolNote = polFxSum(state.player, 'transferRateAdd') ? ('\n📜 ' + polChosenName(state.player, 'eco_2') + ': 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p') : '';
   // v9.8p (72차 패치) 수송 문구 다이어트: 거리별 율·칸 표시 제거 · 화살표(많이 실리면 붉은 ↑, 적게 실리면 푸른 ↓)·예상 병력·잔여 병력만
   const showTransferHint = !state.transferHintShown;
   state.transferHintShown = true;
@@ -14363,17 +14915,18 @@ function warchestPlanFor(selId) {
   return out;
 }
 document.getElementById('act-warchest').onclick = () => {
-  if ((state.warchestCooldown || 0) > 0 || state.gold < 280) return;
+  const wcCostNow = polFrontSupplyCost(state.player);   // v9.9j: fx.frontSupplyDisc (넓은 전선 관리 280→250)
+  if ((state.warchestCooldown || 0) > 0 || state.gold < wcCostNow) return;
   const plan = warchestPlanFor(state.selectedNodeId);
   if (!plan.frontline || !plan.targets.length) return;
-  state.gold -= 280;
+  state.gold -= wcCostNow;
   state.warchestCooldown = 2;
   const gains = plan.targets.map(n => Math.min(WARCHEST_ELITE_GAIN, cityPopRoom(n)));
   plan.targets.forEach((n, i) => { addEliteMain(n, gains[i]); raiseDef(n, 8, projDefCapFor(state.player, n)); });
   const wcLabel = gains.every(g => g === WARCHEST_ELITE_GAIN)
     ? `정예 +${fmtTroops(WARCHEST_ELITE_GAIN)}`
     : plan.targets.map((n, i) => `${n.name} 정예 +${fmtTroops(gains[i])}`).join('·');
-  addLog(`[🔥 전선 보급] 금 280 투입! ${plan.sel.name} 기준 ${plan.targets.length}곳 ${wcLabel} · 방어 +8% (상한 ${DEF_CAP_PLAYER}% · 2턴 쿨타임)`, 'hangang');
+  addLog(`[🔥 전선 보급] 금 ${wcCostNow} 투입! ${plan.sel.name} 기준 ${plan.targets.length}곳 ${wcLabel} · 방어 +8% (상한 ${DEF_CAP_PLAYER}% · 2턴 쿨타임)`, 'hangang');
   saveState(); render();
 };
 
@@ -14490,8 +15043,9 @@ document.getElementById('act-wa').onclick = () => {
     state.waCooldown = 3;
     addPolicyStat(state.player, 'diplomacy');
     const port = state.nodes.find(n => n.owner === 'baekje' && (n.id === 'dangjin' || n.id === 'sabi')) || state.nodes.find(n => n.owner === 'baekje');
-    if (port) addEliteMain(port, 20);
-    addLog(`[왜(倭) 외교] 백제-왜 우호 교섭 성공! ${port ? port.name : ''} 정예수군 +${fmtTroops(20)} · 교역 금 +${waGain} (3턴 쿨타임)`, 'hangang');
+    const waEliteGain = polWaEliteGain(state.player);   // v9.9j: fx.waEliteFlat (왜국 결호 20→25)
+    if (port) addEliteMain(port, waEliteGain);
+    addLog(`[왜(倭) 외교] 백제-왜 우호 교섭 성공! ${port ? port.name : ''} 정예수군 +${fmtTroops(waEliteGain)} · 교역 금 +${waGain} (3턴 쿨타임)`, 'hangang');
   } else {
     const waCost = dipGold(40);
     if (state.gold < waCost) return;
@@ -15569,46 +16123,46 @@ const TK_BTN_DESC = {
     const cost = (state && (state.completedProjects || []).includes('yullyeong')) ? Math.max(20, base - 10) : base;
     return `인구(세수·병력 상한) 확대\n세수 +${CITY_DEV_INCOME} · 병력 상한 +${fmtTroops(CITY_DEV_CAP)}명 (AP 1 · 금 ${cost}) · 성당 최대 ${CITY_DEV_MAX}회.` + (noHgSilla ? ' 신라는 한강 점령 전까지 금 50입니다.' : '');
   },
-  'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'A') ? '\n📜 모병 개혁 적용: 금 35→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
-  'act-elite': () => `주력 정예 ${tkEliteName()} +${fmtTroops(ELITE_MAIN_GAIN)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n일반병보다 공격 +60%·방어 +50% · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 55→45.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-recruit': () => `일반 병력 +${josa(fmtTroops(40), '을/를')} 이 지역에 징병합니다 (AP 1 · 금 ${polRecruitCost(state && state.player)}).\n인구 상한까지 부분 충원 · 상한 이상이면 불가.` + (polFxSum(state && state.player, 'recruitDisc') ? `\n📜 ${polChosenName(state && state.player, 'mil_2')} 적용: 금 35→${polRecruitCost(state && state.player)}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
+  'act-elite': () => `주력 정예 ${tkEliteName()} +${fmtTroops(ELITE_MAIN_GAIN)} 배치 (AP 1 · 금 ${polEliteCost(state && state.player)}).\n일반병보다 공격 +60%·방어 +50% · 상한까지 부분 충원.` + (polFxSum(state && state.player, 'eliteDisc') ? `\n📜 ${polChosenName(state && state.player, 'mil_2')} 적용: 금 55→${polEliteCost(state && state.player)}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : ''),
   // v9.8n: 보조 정예 모집 도움말 — 3국만(그 외 세력은 보조 없음)
   'act-elite-sec': () => {
     const secName = (state && eliteSecNameOf(state.player)) || '보조 정예';
-    return `보조 정예 ${secName} +${fmtTroops(ELITE_SEC_GAIN)} 배치 (AP 1 · 금 ${polEliteSecCost(state && state.player)}).\n일반병보다 공격·방어 +20% · 수성·해상·지원 보정 별도 · 상한까지 부분 충원.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '');
+    return `보조 정예 ${secName} +${fmtTroops(ELITE_SEC_GAIN)} 배치 (AP 1 · 금 ${polEliteSecCost(state && state.player)}).\n일반병보다 공격·방어 +20% · 수성·해상·지원 보정 별도 · 상한까지 부분 충원.` + (polFxSum(state && state.player, 'eliteDisc') ? `\n📜 ${polChosenName(state && state.player, 'mil_2')} 적용: 금 40→${polEliteSecCost(state && state.player)}.` : '');
   },
-  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n일반병보다 공격 +80%·방어 +60% · 해금은 복속 · 인구 상한 이상이면 불가.` + (hasPolicy(state && state.player, 'mil_2', 'B') ? '\n📜 정예 편제 적용: 금 40→30.' : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : '') + (state && specialUnitHelpNote() ? '\n' + specialUnitHelpNote().trim() : ''),
-  'act-transfer': () => `아군 연결 영토로 병력 수송 (AP 1)\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.` + (hasPolicy(state && state.player, 'eco_2', 'B') ? '\n📜 역참 정비: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.' : ''),
+  'act-special': () => `복속·점령으로 해금된 특수병종 +${fmtTroops(15)} 편성 (상한 ${fmtTroops(30)} · AP 1 · 금 ${polSpecialCost(state && state.player)}).\n일반병보다 공격 +80%·방어 +60% · 해금은 복속 · 인구 상한 이상이면 불가.` + (polFxSum(state && state.player, 'specialDisc') ? `\n📜 ${polChosenName(state && state.player, 'mil_2')} 적용: 금 40→${polSpecialCost(state && state.player)}.` : '') + (state && state.player && unitMultHelpNote(state.player) ? '\n' + unitMultHelpNote(state.player).trim() : '') + (state && specialUnitHelpNote() ? '\n' + specialUnitHelpNote().trim() : ''),
+  'act-transfer': () => `아군 연결 영토로 병력 수송 (AP 1)\n조건: 인접 아군 · 병력 ${fmtTroops(20)}명 이상 · 금 10 이상 · 수송 후 ${fmtTroops(35)}명 미만이면 반란 위험.` + (polFxSum(state && state.player, 'transferRateAdd') ? `\n📜 ${polChosenName(state && state.player, 'eco_2')}: 금 비용 -5(최소 5) · 중·원거리 수송률 +5%p.` : ''),
   'act-retreat': () => `🏃 거점 철수 — 거점을 포기하고 인접 아군 성으로 퇴각.\n철수한 성은 중립(무주지)이 됩니다.\n장수는 도착 성 빈 슬롯 → 다른 아군 성 → 예비 장수 순으로 보존.\n철수 후 ${RETREAT_COOLDOWN_TURNS}턴간 추가 철수 불가.\n불가: 수도 · 페널티 기간 · 인접 아군 성 없음 · 전선 성 아님 · AP 부족.`,
   'act-general': `랜덤 장수를 등용해 장수 2슬롯에 임명합니다 (AP 1 · 금 30 — 🎖️ 장수 소탭).\n⚔️ 주장(출격 담당)이 비면 주장, 주장이 있고 🛡️ 부장(성 잔류 수비)이 비면 부장 — 둘 다 차면 등용 불가.\n⚔️ 주장: 공·방 +10~17% + 고유 특성 · 승전 시 점령지 이동 · 패배 시 35% 포로(금 55 석방).\n🛡️ 부장: 무력의 절반만 더하고(고유 특성은 제외) · 성에 잔류 · 합산 방어 상한 +35%.\n승전 +2%(최대 35%) · 매턴 일반 병력 ${fmtTroops(3)}명→정예 승격 · 주장 포로 시 부장 승격.`,
   'act-swap-general': `이 지역의 ⚔️ 주장(출격 담당)과 🛡️ 부장(성 잔류 수비) 자리를 맞바꿉니다 (AP·금 소모 0).\n누가 출격하고 누가 성을 지킬지 고를 때 · 둘 다 있으면 자리 교대, 부장만 있으면 주장으로 승격.\n주장만 있는 성은 주장 공석이 되므로 교대할 수 없습니다(버튼 비활성 · 사유 표시).`,
   'act-dispatch-general': () => `🐎 장수 파견 — 선택한 성의 장수 1명을 인접 아군 성 빈 슬롯으로 이동 (AP ${GENERAL_DISPATCH_AP} · 💰 ${GENERAL_DISPATCH_GOLD}).\n도착 슬롯: 주장 → 부장 순, 둘 다 차면 불가.`,
   'act-roster-general': () => `📋 우리 세력이 보유한 모든 장수(각 아군 거점의 ⚔️ 주장·🛡️ 부장 + 🎒 예비 장수)를 한눈에 봅니다.\n성 이름 · 직위 · 이름 · 무력/성장% · 고유 특성을 보여 주고, 검색(장수·성·특성 이름)과 정렬(성순·무력순·이름순)을 지원합니다.\n항목을 누르면 모달이 닫히고 지도에서 그 성을 바로 선택(🎖️ 장수 소탭)합니다.`,
-  'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 채택 시 금 24.',
+  'act-fortify': '이 지역 성곽 방어 +12% 보강 (AP 1 · 금 30 · 상한 플레이어 35% / AI 30%).\n격퇴 시 아군 피해 30%↓ · 📜 축성 절감 계열 정책(축성 절감·평양성 증축·한성 축성·삼경 방어 등) 채택 시 비용 할인.',
   'act-siege': `인접 적 지역 성곽 방어 -20% · 수비 병력 -10% (최소 ${fmtTroops(20)}명 유지) (AP 1 · 금 40).\n조건: 방어 보너스 있는 적 성 · 인접 아군 병력 ${fmtTroops(20)}명 초과.\n📜 공성 전술 채택 시 금 30 · 성곽 15% 이상 상대에 공격력 +5%.`,
   'act-siegegear': `공성 병기 제작 — 출진 부대에 장착 (AP 1)\n🛡️ 충차 금 45: 적 성곽 방어 절반 상쇄 · 🪨 투석기 금 55: 적 성곽 약화 + 수비 8%↓(최소 ${fmtTroops(20)}명).\n산성은 성곽 상쇄 효과가 60%만 (수비 8%↓는 그대로).\n장비(병종 아님) · 장착 성은 강행군(2칸) 불가 · 공격 패배 시 소실.`,
-  'act-naval': () => `⚓ 수군 양성 — 수군 기지에서 수군 레벨 +1 (AP 1 · 💰 ${NAVAL_TRAIN_COST} · 최대 ${NAVAL_TRAIN_MAX}회).\n레벨이 오르면 해로 상륙 페널티가 줄고, 일정 레벨부터 장거리 해로 타격이 열립니다.\n현재 수군 Lv.${factionNavalLevel(state && state.player)} (${navalLevelBreakdown(state && state.player)}) · ${navalRangeTxt(state && state.player)}.`,
+  'act-naval': () => `⚓ 수군 양성 — 수군 기지에서 수군 레벨 +1 (AP 1 · 💰 ${polNavalTrainCost(state && state.player)} · 최대 ${NAVAL_TRAIN_MAX}회).\n레벨이 오르면 해로 상륙 페널티가 줄고, 일정 레벨부터 장거리 해로 타격이 열립니다.\n현재 수군 Lv.${factionNavalLevel(state && state.player)} (${navalLevelBreakdown(state && state.player)}) · ${navalRangeTxt(state && state.player)}.`,
 
   'act-guerrilla': () => `🌿 게릴라 유격 — 산성·항구에서 인접 적 거점에 병력만 소모하는 유격 (AP ${GUERRILLA_AP_COST}).\n보낼 병력 선택: ${fmtTroops(GUERRILLA_PLAYER_SIZES[0])}명 금 ${GUERRILLA_GOLD_COSTS[10]} · ${fmtTroops(GUERRILLA_PLAYER_SIZES[1])}명 금 ${GUERRILLA_GOLD_COSTS[20]} · ${fmtTroops(GUERRILLA_PLAYER_SIZES[2])}명 금 ${GUERRILLA_GOLD_COSTS[30]} — 규모에 비례해 성벽 -${guerrillaEffectForSquad(10).defDown}/-${guerrillaEffectForSquad(20).defDown}/-${GUERRILLA_DEF_DOWN}%p · 세수 -${guerrillaEffectForSquad(10).taxPct}/-${guerrillaEffectForSquad(20).taxPct}/-${Math.round((1 - GUERRILLA_TAX_MULT) * 100)}% 1/1/${GUERRILLA_TAX_TURNS}턴 · 봉인 1/1/${GUERRILLA_SEAL_TURNS}턴.\n같은 거점 ${RAID_COOLDOWN_TURNS}턴 면역(소모 공격과 공유) · 항구는 해로 상륙 유격 허용.`,   'act-form-shield': `🛡️ 방진 (창6 : 궁3 : 기1) — 수비·기병 저지 강점: 방어 +5% · 창병의 기병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-volley': `🏹 사격진 (창3 : 궁6 : 기1) — 창병 상대 강점: 궁병의 창병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-form-charge': `🐎 돌격진 (창2 : 궁2 : 기6) — 공격·궁병 상대 강점: 공격 +5% · 기병의 궁병 상성 +4%p. 전열 창 · 중열 궁 · 후열 기. 전환 금 10 (AP 0).`,
   'act-attack': `선택한 지역에서 인접 적 지역으로 출진 (AP 1 · 2칸 강행군은 AP 2·공격력 -18%).\n아군 지역은 병력 ${fmtTroops(21)}명 이상 필요.\n비율 3단: 50% 절반 / 75% 표준(일반 75%·정예 80%·특수 85%) / 90% 총공격 · 출발 성 최소 수비 일반 ${fmtTroops(MIN_GARRISON_REMAIN)}명 잔류.\n해로: 수군 레벨이 높을수록 상륙 페널티가 줄고, 수군 Lv.3↑ 수군 기지에서 ⛵ 장거리 해로(AP 2) 타격 가능 · 정식 수도 장거리 기습은 승산이 충분할 때만 · AI 수도 기습 불가.`,
   // v9.4: AI 강행군 안내 문구 추가
-  'act-warchest': () => `🔥 전선 보급 — 적과 맞닿은 내 성을 골라 사용 (AP 0 · 금 280 · 2턴 쿨타임).\n사용한 성 + 직접 연결된 내 성 최대 4곳(전선 우선)에 정예 +${fmtTroops(WARCHEST_ELITE_GAIN)} · 방어 +8%. 인구 상한에 닿은 성은 제외.`,
+  'act-warchest': () => `🔥 전선 보급 — 적과 맞닿은 내 성을 골라 사용 (AP 0 · 금 ${polFrontSupplyCost(state && state.player)} · 2턴 쿨타임).\n사용한 성 + 직접 연결된 내 성 최대 4곳(전선 우선)에 정예 +${fmtTroops(WARCHEST_ELITE_GAIN)} · 방어 +8%. 인구 상한에 닿은 성은 제외.`,
   'act-extra-ap': '금 65로 이번 턴 행동력(AP) +1을 추가 확보 (턴당 1회).',
   'act-diplomacy': () => {
     const cn = (state && state.chinaName) || '중국';
     return `화북 정권(${cn})과 교역해 금 +30(신라 +20, 한강 보유 시 +20 더)을 얻습니다 (AP 1 · 3턴 쿨타임). 요구 성수(신라 12~13성, 그 외 13~14성) 이상이고 중국이 2성 이하이면 항복을 받아내 남은 중국 거점을 넘겨받습니다. 단, 동북아 제패는 평양성 또는 한강 중 1곳과 대륙 핵심 4거점 중 3곳(낙양 또는 장안 중 1곳 포함)을 확보해야 달성됩니다. 📜 교역·조공 진흥 채택 시 외교 금 수입 +15%.`;
   },
-  'act-south-china': () => `남조 ${josa((state && state.southChinaName) || '유송', '와/과')} 해상 교역·북조 협공 (AP 1 · 금 30 · 3턴 쿨타임): 수도 정예 +${fmtTroops(15)} · 금 +45 · 중국 전선 병력 -${fmtTroops(25)}.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 금 +15%.' : ''),
+  'act-south-china': () => `남조 ${josa((state && state.southChinaName) || '유송', '와/과')} 해상 교역·북조 협공 (AP 1 · 금 30 · 3턴 쿨타임): 수도 정예 +${fmtTroops(15)} · 금 +45 · 중국 전선 병력 -${fmtTroops(25)}.` + (polFxSum(state && state.player, 'dipGoldMult') > 1 ? ` 📜 ${polChosenName(state && state.player, 'eco_3')} 적용: 금 +15%.` : ''),
   'act-vassal': () => {
     const lbl = (state && FACTIONS[state.player] && FACTIONS[state.player].vassalLabel || '').replace(/\s*\(금 35\)/, '');
-    return `다음 주변 세력을 복속합니다${lbl ? ' (' + lbl + ')' : ''} (AP 1 · 금 35): 수도 정예 +${fmtTroops(10)} · 매 턴 금 +25.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 매 턴 금 +15%.' : '');
+    return `다음 주변 세력을 복속합니다${lbl ? ' (' + lbl + ')' : ''} (AP 1 · 금 35): 수도 정예 +${fmtTroops(10)} · 매 턴 금 +${polVassalIncomeBase(state && state.player)}.` + (polFxSum(state && state.player, 'dipGoldMult') > 1 ? ` 📜 ${polChosenName(state && state.player, 'eco_3')} 적용: 매 턴 금 +15%.` : '') + (polFxSum(state && state.player, 'vassalIncomeFlat') ? ` 📜 ${polChosenName(state && state.player, 'eco_3')} 적용: 복속 수입 +${polFxSum(state && state.player, 'vassalIncomeFlat')}.` : '');
   },
   'btn-hegemon-invest': () => `패권국 황금 패널 — 선택한 세력을 책봉국으로 삼거나 다시 책봉해 회유합니다 (AP 1 · 금 ${HEGEMON_INVEST_COST}). 새 책봉 우호도 ${HEGEMON_INVEST_FAVOR} · 재책봉 우호도 +${HEGEMON_REINVEST_FAVOR}(최대 ${HEGEMON_FAVOR_MAX}). 우호도 ${HEGEMON_LOYAL_MIN} 이상이면 반패권 연합에 가담하지 않고 연합 유지에서도 빠집니다.`,
   'btn-hegemon-tribute': () => `패권국 황금 패널 — 선택한 책봉국에게 조공을 징수합니다 (AP 1). 거점 수에 비례한 금(기본 ${HEGEMON_TRIBUTE_GOLD_BASE} + ${HEGEMON_TRIBUTE_GOLD_PER_NODE}×거점, 최대 ${HEGEMON_TRIBUTE_GOLD_CAP})과 수도 정예(기본 ${HEGEMON_TRIBUTE_ELITE_BASE} + ${HEGEMON_TRIBUTE_ELITE_PER_NODE}×거점, 최대 ${HEGEMON_TRIBUTE_ELITE_CAP})를 받고, 우호도가 ${HEGEMON_TRIBUTE_FAVOR_COST} 떨어집니다. 우호도 ${HEGEMON_TRIBUTE_MIN_FAVOR} 미만이면 조공을 거부하므로 재책봉이 필요하고, 우호도가 ${HEGEMON_BREAK_FAVOR} 이하로 떨어지면 관계가 끊깁니다.`,
   'hegemon-tribute-panel': '패권국 전용 황금 패널.\n패권 조건을 갖추면 열리며\n세력을 골라 📜 책봉과 💰 조공을 고릅니다.\n(패권을 잃으면 책봉은 끊깁니다)',
-  'act-wa': () => `왜(倭) 외교: 백제는 원군·교역(금 30 → 항구 정예 +${fmtTroops(20)} · 금 +15 · 3턴 쿨타임), 다른 국가는 교역 협정(금 40 → 금 +20, 1회성).` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 교역 금 +15%.' : ''),
-  'act-tamna': () => `탐라국과 선택: ① 우호 (금 30 · AP 1) 매 턴 금 +25 & 해로 수군 유지비 50%↓ · ② 영토화 (금 65 · AP 1) 거점 +1 & 매 턴 정예 +${fmtTroops(5)}·금 +12.` + (hasPolicy(state && state.player, 'eco_3', 'B') ? ' 📜 교역·조공 진흥 적용: 매 턴 금 +15%.' : ''),
+  'act-wa': () => `왜(倭) 외교: 백제는 원군·교역(금 30 → 항구 정예 +${fmtTroops(polWaEliteGain(state && state.player))} · 금 +15 · 3턴 쿨타임), 다른 국가는 교역 협정(금 40 → 금 +20, 1회성).` + (polFxSum(state && state.player, 'dipGoldMult') > 1 ? ` 📜 ${polChosenName(state && state.player, 'eco_3')} 적용: 교역 금 +15%.` : ''),
+  'act-tamna': () => `탐라국과 선택: ① 우호 (금 30 · AP 1) 매 턴 금 +25 & 해로 수군 유지비 50%↓ · ② 영토화 (금 65 · AP 1) 거점 +1 & 매 턴 정예 +${fmtTroops(5)}·금 +12.` + (polFxSum(state && state.player, 'dipGoldMult') > 1 ? ` 📜 ${polChosenName(state && state.player, 'eco_3')} 적용: 매 턴 금 +15%.` : ''),
   'act-split-coalition': '반패권 연합이 결성된 동안에만 사용 가능: 금 220·AP 1로 참여국 1곳을 3턴간 이탈(휴전)시켜 공격과 병력 집결을 멈춥니다.',
   'project-sub-grand': '🏛️ 국가 대업 (분기형 대체역사) — 나라마다 2갈래 중 한 판에 1개(택1)만 골라 금 360~420을 투입, 4~5턴 뒤 규칙을 바꾸는 효과를 얻습니다 (한 번에 1개 · 완료되면 다른 분기는 잠김).',
   'project-sub-policy': '📜 국가 정책 — 내정·군사 테크트리 각 3단계. 안에서 [🏛️ 내정 정책 | ⚔️ 군사 정책] 소탭으로 나눠 봅니다. 조건을 채우면 소액 금만 내고 AP 0으로 채택하며, 한 번 선택하면 변경 불가. 해금된 미선택 단계가 있으면 ● 표시가 뜹니다.',
@@ -16349,7 +16903,7 @@ function tkReplayBuildSummary() {
     const c = getPolicyChoice(state.player, key);
     if (!c) return;
     const def = POLICY_DEFS[key];
-    const o = (def && def.options) ? def.options[c] : null;
+    const o = polDef(state.player, key, c);   // v9.9j: 국가·시대별 정책 이름
     policies.push((def ? def.stageLabel : key) + ' ' + (o ? o.name : c));
   });
   return {
