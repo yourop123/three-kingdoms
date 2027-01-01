@@ -1892,7 +1892,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9g';
+const TK_GAME_VERSION = 'v9.9h';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -5379,7 +5379,7 @@ function drawGeography(svg) {
     hit.setAttribute('fill', 'transparent');
     hit.style.cursor = 'pointer';
     // v9.0: 서랍·로그·범례가 열려 있으면 '지도 빈 곳 탭' = 닫기, 닫혀 있으면 기존처럼 그 영토의 거점 선택
-    hit.onclick = (e) => handleTerritoryTap(n.id, e);   // v9.9g: 바다 위 터치면 무음 판정에 클릭 좌표(e)를 넘긴다
+    hit.onclick = (e) => handleTerritoryTap(n.id, e);   // v9.9h: 클릭 좌표(e)로 육지/바다를 판정 — 바다면 선택도 소리도 없이 빈 지도 탭 처리
     svg.appendChild(hit);
   });
 
@@ -6116,6 +6116,7 @@ function tkSoundSetEnabled(on) {
 }
 function tkSoundToggle() { return tkSoundSetEnabled(!tkSoundEnabled); }
 // ==== v9.9g (89차 패치): 지도 바다·빈 땅 터치 무음 — map_mask.png 육지 알파로 '실제 육지 위 터치'만 지도 탭음을 낸다 ====
+// ==== v9.9h (90차 패치): 바다 위 터치는 거점을 선택하지도 않는다 — 육지 마스크 false 면 handleTerritoryTap 이 selectNodeFromMap 을 부르지 않고 handleEmptyMapTap 만 처리 ====
 // 보로노이 territory-hit 폴리곤은 바다까지 덮으므로, 누른 지점이 육지 마스크 안인지 확인한다.
 // 반환: true 육지 · false 바다/지도 밖 · null 판단 불가(마스크 미로드 또는 file:// 캔버스 차단 → 기존 동작 유지)
 let __tkLandGrid = null;
@@ -6183,7 +6184,8 @@ function tkSoundInit() {
     }, true);
     // v9.9f: 지도 성·영토는 누르는 순간(pointerdown) 바로 탭음 — 클릭(손 뗄 때)까지 기다리지 않아 '누르는 느낌'이 즉시 온다
     // v9.9g: 즉시 탭음은 실제 성 마커(.node-group)만 — 영토 hit 은 바다·빈 땅·드래그를 구분할 수 없어 여기서 울리지 않고,
-    //        육지 영토 클릭은 handleTerritoryTap → selectNodeFromMap 에서만(바다면 silent 로 무음) 낸다.
+    //        육지 영토 클릭은 handleTerritoryTap → selectNodeFromMap 에서만 탭음을 낸다.
+    // v9.9h: 바다·지도 밖 영토 hit 클릭은 handleTerritoryTap 이 선택 전에 막는다(handleEmptyMapTap 만 · 무음).
     document.addEventListener('pointerdown', function (e) {
       if (!tkSoundEnabled) return;
       const t = e && e.target;
@@ -15150,22 +15152,22 @@ function toggleTkDrawer(tab) {
   ensureNodeVisible(state && state.selectedNodeId, {});
 }
 // 지도 영토(보이지 않는 Voronoi 탭 영역) 클릭 — 열린 패널이 있으면 닫고, 없으면 그 거점을 고른다
+// v9.9h (90차): 육지 마스크 false(바다·지도 밖)면 거점을 선택하지 않고 빈 지도 탭과 똑같이 처리한다(선택 없음 · 무음).
+//   마스크 판단 불가(null · file:// 캔버스 차단)이거나 좌표 없는 호출이면 기존처럼 그 거점을 고른다.
 function handleTerritoryTap(id, ev) {
   if (mapMoved) return;
   if (tkDrawerOpen || tkLogPanelOpen || tkLegendOpen) { handleEmptyMapTap(); return; }
-  // v9.9g: 바다·빈 땅 위 터치(육지 마스크 false)면 거점 선택은 그대로 두고 탭음만 무음으로
-  let silent = false;
   if (ev && typeof ev.clientX === 'number' && typeof ev.clientY === 'number' && typeof tkIsLandClientPoint === 'function') {
-    if (tkIsLandClientPoint(ev.clientX, ev.clientY) === false) silent = true;
+    if (tkIsLandClientPoint(ev.clientX, ev.clientY) === false) { handleEmptyMapTap(); return; }
   }
-  selectNodeFromMap(id, silent ? { silent: true } : undefined);
+  selectNodeFromMap(id);
 }
 // 성 클릭 — 거점 탭으로 렌더 → 서랍 열기 → 가시 영역 자동 팬
 function selectNodeFromMap(id, opts) {
   if (!state || mapMoved) return;
   const n = state.nodes.find(x => x.id === id);
   if (!n) return;
-  // v9.9f: 지도 거점 선택(공격 대상·거점) 즉시 피드백음 · v9.9g: 바다/빈 땅에서 온 선택(opts.silent)은 조용히
+  // v9.9f: 지도 거점 선택(공격 대상·거점) 즉시 피드백음 · v9.9g: opts.silent 선택은 조용히(v9.9h: 바다 터치는 여기까지 오지 않고 handleTerritoryTap 에서 막는다 · 호환용 옵션 유지)
   if (!(opts && opts.silent) && typeof tkSfxMapTap === 'function') tkSfxMapTap();
   state.selectedNodeId = id;
   setTkTab('node', { noScroll: true });
