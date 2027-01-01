@@ -341,6 +341,13 @@ svg.tk-fx-layer text {
 .tk-action-grid .btn[data-sub]::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 0.6rem; font-weight: 700; line-height: 1.05; color: #d6a449; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* v9.6.9 (41차 패치): 거점 철수 버튼 — 군사 소탭 2열 그리드 전체 폭 · 붉은 강조 · 불가 사유(부제)는 읽히게 · 비활성도 사유가 보이도록 opacity 완화 */
 .tk-action-grid .btn.btn-retreat { grid-column: 1 / -1; border-color: #9e4a3d; color: #f3b5ab; }
+/* v9.9l (95차): 이민족 특수병 선택 칩 — 군사 탭 특수병 버튼 아래 전체 폭 한 줄 (해금 2종 이상일 때만) */
+.special-picker { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 6px; border: 1px solid #4a3c2b; border-radius: 8px; background: #241d14; }
+.special-picker.hidden { display: none; }
+.special-picker .sp-pick-label { font-size: 0.68rem; font-weight: 700; color: #d6a449; letter-spacing: -0.01em; }
+.special-picker .sp-chip { flex: 1 1 auto; min-height: 34px; padding: 5px 7px; border-radius: 7px; border: 1px solid #4a3c2b; background: #1e1915; color: #cfc3ad; font-size: 0.7rem; font-weight: 700; line-height: 1.2; word-break: keep-all; }
+.special-picker .sp-chip.is-active { border-color: #d6a449; background: #3a2f1c; color: #ffe7a8; }
+.special-picker .sp-chip:active { transform: translateY(1px); }
 /* v9.9g (89차): 병력 이동 — 다른 군사 버튼(부제 2줄 ≈48px)과 같은 높이로 키우고, 2열 전체 폭으로 늘려 반 칸 빈칸 없이 크게 누르게 */
 .tk-action-grid .btn#act-transfer { grid-column: 1 / -1; min-height: 48px; padding: 9px 6px; }
 .tk-action-grid .btn.btn-retreat[data-sub]::after { color: #ffd0c5; white-space: normal; line-height: 1.18; }
@@ -615,6 +622,9 @@ svg.tk-fx-layer text {
 .choice-card .ct { font-weight: 700; font-size: 0.94rem; line-height: 1.38; word-break: keep-all; overflow-wrap: anywhere; }
 .choice-card .cd { font-size: 0.79rem; color: var(--muted); margin-top: 3px; line-height: 1.38; word-break: keep-all; overflow-wrap: anywhere; }
 .choice-card .setup-meta { font-size: 0.76rem; color: #e6c785; font-weight: 500; margin-left: 6px; }
+/* v9.9l (95차): 시나리오 선택 카드 — 제목만 있는 카드(설명줄 제거)는 세로 가운데 정렬로 깔끔하게 */
+.choice-card.is-title-only { display: flex; align-items: center; min-height: 46px; padding: 10px 12px; }
+.choice-card.is-title-only .ct { flex: 1 1 auto; }
 /* ==== 31차 패치 (v9.5): 출진 병력 비율 3단 버튼 — 모달 설명 아래 · 전술 버튼 위 · 3등분 · 최소 터치 44px ==== */
 .atk-ratio-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px 0; }
 .atk-ratio-btn { min-height: 44px; padding: 8px 4px; border-radius: 9px; border: 1px solid #4a3c2b; background: #29221c; color: #d9ccb9; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-align: center; line-height: 1.2; word-break: keep-all; touch-action: manipulation; }
@@ -726,6 +736,14 @@ svg.tk-fx-layer text {
 .oc-skip { width: 100%; margin-top: 4px; }
 /* 정보 탭(📊 파워) 맨 위 개국 정책 줄 */
 #opening-card-info { padding: 8px 9px 8px; border-left-color: #b5654d; display: flex; flex-direction: column; gap: 3px; }
+/* v9.9l (95차): AI 대업 현황 카드 — 정보 탭(📊 파워) 개국 정책 아래 */
+#ai-project-info { padding: 8px 9px 8px; border-left-color: #d6a449; display: flex; flex-direction: column; gap: 3px; }
+#ai-project-info.hidden { display: none; }
+.aip-row { font-size: 0.72rem; color: #c7b9a2; line-height: 1.42; word-break: keep-all; overflow-wrap: anywhere; }
+.aip-name { color: #d9c08a; font-weight: 700; }
+.aip-prog { color: #ffe7a8; font-weight: 700; }
+.aip-done { color: #9fd6a4; }
+.aip-dir { color: #8fc7e8; }
 .oc-info-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.82rem; font-weight: 800; color: #f0cc70; }
 .oc-info-row { font-size: 0.76rem; color: #e3d3b4; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .oc-info-row b { color: #fff3dc; }
@@ -1702,6 +1720,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <!-- v9.8n (70차 패치): 보조 정예 직접 생산 — 3국만(그 외 세력은 보조 없음) -->
               <button class="btn" id="act-elite-sec">보조 정예 +1.3천 (금 40)</button>
               <button class="btn" id="act-special">특수병종 (금 40)</button>
+              <!-- v9.9l (95차): 이민족 특수병 선택제 — 해금 2종 이상일 때만 표시(1종이면 숨김) -->
+              <div id="special-picker" class="special-picker hidden" role="group" aria-label="특수병 선택"></div>
               <button class="btn" id="act-transfer">병력 이동 (수송)</button>
               <!-- v9.6.9 (41차 패치): 거점 철수 — 불가 사유는 버튼 부제로 표시 · 가능 시 인접 아군 성 선택 모달 -->
               <button class="btn btn-retreat" id="act-retreat" type="button">🏃 거점 철수 (AP 1)</button>
@@ -1765,6 +1785,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
             <!-- v8.4: 📊 파워 소탭은 국가별 파워 랭킹 + 아래 얇은 1~2줄 대업·내정 요약(구 🏛️ 대업·내정 소탭 내용) — 한강·승리 조건은 📜 퀘스트, 복속 현황은 🚩 화친·복속 소탭 -->
             <!-- v9.9k (94차): 개국 정책 · 등급 · (선택 시) 저주 [도전: 카드명] · AI 삼국이 고른 카드 -->
             <div id="opening-card-info" class="info-card"></div>
+            <!-- v9.9l (95차): AI 삼국 대업 현황(진행 중·완료·방향) 공개 -->
+            <div id="ai-project-info" class="info-card"></div>
             <div id="faction-power-box" class="info-card"></div>
             <!-- v8.9 UI 정리: 🏛️ 대업·내정 현황 요약 줄(#info-overview-box)은 상단 바·대업 탭과 중복이라 화면에서 제거 -->
           </div>
@@ -1810,6 +1832,9 @@ svg.tk-tut-map-layer.is-on { display: block; }
               <button class="btn" id="act-split-coalition" style="border-color:#a93b2e;color:#f3b5ab;">연합 이간질 (금 220)</button>
               <div id="coalition-status-label" class="diplo-note" aria-live="polite"></div>
               <div id="wa-status-label">왜(倭): 독립 세력</div>
+              <!-- v9.9l (95차): 가야 철기 교역 — 🚩 화친·복속 소탭에서 🤝 대외 소탭으로 이동(가야도 대외 외교 대상) · 가야 생존 시에만 표시 -->
+              <div class="admin-head" style="margin-top:4px;">가야 외교</div>
+              <div id="gaya-diplo-row" class="diplo-panel" aria-live="polite"></div>
             </div>
           </div>
           <!-- v8.4: 🚩 화친·복속 소탭 — 화친 패널(제목은 renderDiploPanel의 diplo-head 한 곳만) + 주변 세력 복속 + 복속 현황 -->
@@ -1894,7 +1919,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
       <button type="button" class="setup-challenge-toggle" id="btn-challenge-toggle" aria-pressed="false" title="다른 국가의 시대 시나리오에도 도전합니다 (전 시대 4편)">🔓 전 시대 자유 선택 (챌린지)</button>
     </div>
     <div class="choice-list" id="scenario-choices"></div>
-    <div class="setup-step-label">3. 난이도 선택 (AI 행동력·수입 보너스 공개)</div>
+    <div class="setup-step-label">3. 난이도 선택</div>
     <div class="choice-list" id="difficulty-choices"></div>
     <button class="btn btn-primary" id="btn-start-game" style="width:100%;">출정하기</button>
   </div>
@@ -2037,7 +2062,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9k';
+const TK_GAME_VERSION = 'v9.9l';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2199,7 +2224,11 @@ const CAPTURE_PROTECT_BONUS = 20;       // 점령 직후 1턴 방어 전투 보�
 const NOBLE_UNREST_COOLDOWN = 3;        // 고구려 귀족 내분 이벤트 쿨타임(발생 후 3턴)
 
 // ==== 6차 패치 상수 (AI 행동력(AP) 통합 · AI 국고 상한 · 광개토 편 고구려 초반 세수) ====
-const AI_AP_BY_DIFF = { normal: 3, hard: 4, very_hard: 4 };           // 주요 AI 세력 턴당 행동력(AP)
+const AI_AP_BY_DIFF = { normal: 3, hard: 4, very_hard: 4 };           // 주요 AI 세력 턴당 행동력(AP) — v9.9l: normal 만 이 값(3)을 쓰고 hard·very_hard 는 AI_AP_PLAYER_OFFSET(플레이어 최대 AP + 오프셋)
+// v9.9l (95차): 난이도별 AI 행동력 상대 보정 — hard = 플레이어 최대 AP + 1 · very_hard = 플레이어 최대 AP + 2 (사용자 최종 확정 2027-01-02 02:03)
+//  · 플레이어 최대 AP = calcMaxAp() 와 같은 식 (min(7, 3 + floor(거점수/4)) + kingApBonus, 신라 시작 4성 보정 포함)
+//  · 중립 세력은 AI_NEUTRAL_AP_BY_DIFF(1/1/2) 그대로 · normal 은 기존 3 유지
+const AI_AP_PLAYER_OFFSET = { hard: 1, very_hard: 2 };
 const AI_NEUTRAL_AP_BY_DIFF = { normal: 1, hard: 1, very_hard: 2 };   // 중립 세력 AP (소규모 1~2)
 const AI_FORTIFY_COST = 30;             // AI 방어 보강 1회 비용 (플레이어 방어 보강과 동일)
 const AI_FORTIFY_GAIN = 12;             // AI 방어 보강 1회 +12% (최대 DEF_CAP_AI 30%)
@@ -2222,7 +2251,7 @@ function markCaptured(node) {
 function captureProtectBonus(node) {
   if (!node || node.capturedTurn === undefined || node.capturedTurn === null || !state) return 0;
   const active = node.owner === state.player ? state.turn <= node.capturedTurn + 1 : state.turn <= node.capturedTurn;
-  return active ? projCaptureProtectCap(CAPTURE_PROTECT_BONUS) : 0;   // v8.2: 신라 독자 북진 → 점령 직후 방어 +35%
+  return active ? projCaptureProtectCap(CAPTURE_PROTECT_BONUS, node.owner) : 0;   // v8.2: 신라 독자 북진 → 점령 직후 방어 +35% · v9.9l: 그 거점 주인의 대업 기준(AI 포함)
 }
 function aiGoldStart(nodes, playerId) {
   const sums = {};
@@ -2250,11 +2279,23 @@ function ensureAiGold() {
   });
 }
 // 6차 패치: AI 행동력(AP) 예산 — 주요 AI는 난이도별 3/4/4, 중립 세력은 1/1/2
+// v9.9l (95차): hard · very_hard 는 플레이어 최대 행동력 기준 상대 보정 — hard = 플레이어 최대 AP + 1 · very_hard = 플레이어 최대 AP + 2
+//  (normal 은 기존 3 그대로 · 중립 세력은 AI_NEUTRAL_AP_BY_DIFF 그대로 · state 가 없으면 플레이어 최대 AP 3 기준)
+function aiPlayerMaxApNow() {
+  if (!state || !Array.isArray(state.nodes)) return 3;
+  try { return Math.max(3, calcMaxAp()); } catch (e) { return 3; }
+}
 function aiApFor(ai, diffId) {
   const isNeutral = NEUTRAL_FACTIONS.has(ai);
-  const tbl = isNeutral ? AI_NEUTRAL_AP_BY_DIFF : AI_AP_BY_DIFF;
-  const v = tbl ? tbl[diffId] : undefined;
-  return (typeof v === 'number') ? v : (isNeutral ? 1 : 3);
+  if (isNeutral) {
+    const t = AI_NEUTRAL_AP_BY_DIFF;
+    const v = t ? t[diffId] : undefined;
+    return (typeof v === 'number') ? v : 1;
+  }
+  const off = (typeof AI_AP_PLAYER_OFFSET === 'object' && AI_AP_PLAYER_OFFSET && typeof AI_AP_PLAYER_OFFSET[diffId] === 'number') ? AI_AP_PLAYER_OFFSET[diffId] : null;
+  if (off !== null) return aiPlayerMaxApNow() + off;
+  const v = AI_AP_BY_DIFF ? AI_AP_BY_DIFF[diffId] : undefined;
+  return (typeof v === 'number') ? v : 3;
 }
 // 6차 패치: AI 국고 보유 상한 (주요 AI 700금 · 중립 200금 — 턴4에 1,500~3,000금씩 무한 누적되지 않게)
 function aiGoldCapFor(ai) { return NEUTRAL_FACTIONS.has(ai) ? AI_NEUTRAL_GOLD_CAP : AI_GOLD_CAP; }
@@ -2582,7 +2623,7 @@ const POLICY_DEFS = {
 // · 시뮬 스위치: TK_POLICY_FLAGS = { overrides: 전용 정책, aiSelector: 새 AI 선택기, neutral: 중립 정책 }
 //   → URL 쿼리 ?pol_override=0 / ?pol_ai=0 / ?pol_neutral=0 또는 globalThis.__TK_POLICY_FLAGS__ 로 켜고 끈다.
 const TK_POLICY_FLAGS = (function () {
-  const d = { overrides: true, aiSelector: true, neutral: true, openingCards: true, curseSkip: true };   // v9.9k (94차): openingCards = 개국 정책 카드·등급·저주 · curseSkip = 극한에서 「비겁자의 낙원」(저주 없이 시작) 허용
+  const d = { overrides: true, aiSelector: true, neutral: true, openingCards: true, curseSkip: true, aiProjects: true };   // v9.9k (94차): openingCards = 개국 정책 카드·등급·저주 · curseSkip = 극한에서 「비겁자의 낙원」(저주 없이 시작) 허용 · v9.9l (95차): aiProjects = AI 삼국도 같은 규칙으로 대업 추진
   const isOff = v => (v === false || v === 0 || v === '0' || v === 'false' || v === 'off');
   const isOn = v => (v === true || v === 1 || v === '1' || v === 'true' || v === 'on');
   try {
@@ -2593,6 +2634,7 @@ const TK_POLICY_FLAGS = (function () {
       if (isOff(g.neutral)) d.neutral = false; else if (isOn(g.neutral)) d.neutral = true;
       if (isOff(g.openingCards)) d.openingCards = false; else if (isOn(g.openingCards)) d.openingCards = true;
       if (isOff(g.curseSkip)) d.curseSkip = false; else if (isOn(g.curseSkip)) d.curseSkip = true;
+      if (isOff(g.aiProjects)) d.aiProjects = false; else if (isOn(g.aiProjects)) d.aiProjects = true;   // v9.9l (95차)
     }
   } catch (e) {}
   try {
@@ -2604,6 +2646,7 @@ const TK_POLICY_FLAGS = (function () {
       const c = get('pol_neutral'); if (c !== null) d.neutral = !isOff(c);
       const eop = get('pol_opening'); if (eop !== null) d.openingCards = !isOff(eop);   // v9.9k: ?pol_opening=0 → 개국 카드·등급·저주 끔
       const ecs = get('curse_skip'); if (ecs !== null) d.curseSkip = !isOff(ecs);   // ?curse_skip=0 → 극한에서도 「비겁자의 낙원」 숨김(저주 필수)
+      const eap = get('pol_aiproj'); if (eap !== null) d.aiProjects = !isOff(eap);   // v9.9l (95차): ?pol_aiproj=0 → AI 대업 끔
     }
   } catch (e) {}
   return d;
@@ -3277,7 +3320,7 @@ function polWaEliteGain(fid) { fid = polOf(fid); return 20 + polFxSum(fid, 'waEl
 //  · TAEHAK_ELITE_MULT_BONUS 0.1 (v9.8q 73차: 0.2 → 0.1 하향 — 태학 +0.2 반사실에서 승률 +11.7%p(공격형)·+23.3%p(안전)로 과해 사용자 확정):
 //    플레이어가 태학 완공 시 주력 정예 공격·방어 배율 +0.1 (기본 1.6→1.7 · 방어 1.5→1.6 · 3국 고유 배율 1.92→2.02)
 const TAEHAK_ELITE_MULT_BONUS = 0.1;
-function taehakEliteMultBonus(owner) { return (state && owner === state.player && hasProj('taehak')) ? TAEHAK_ELITE_MULT_BONUS : 0; }
+function taehakEliteMultBonus(owner) { return (state && owner && hasProj('taehak', owner)) ? TAEHAK_ELITE_MULT_BONUS : 0; }   // v9.9l: 그 세력의 태학 완공(플레이어·AI 공용)
 function taehakActive(fid) { return !!(state && (!fid || fid === state.player) && hasProj('taehak')); }   // 플레이어 본인 대업만 (표시용)
 function polRecruitCost(fid) { fid = polOf(fid); const base = Math.max(20, 35 - polFxSum(fid, 'recruitDisc')); const cm = tkCurseRecruitMult(fid); return cm === 1 ? base : Math.round(base * cm); }   // v9.9k: 저주 「고비용 징병」 일반병 모집 금 +30% (플레이어만)
 function polEliteCost(fid) { fid = polOf(fid); return Math.max(35, 55 - polFxSum(fid, 'eliteDisc')); }
@@ -4291,7 +4334,9 @@ function subtractElite(n, v) {
 }
 // AI 공격 추정용 정예 전력 (기존 1.5 계수 유지 · 보조 1.2 × 1.5/1.6)
 function aiEliteAtkPower(main, sec, owner, sea, formation) {
-  return (Number(main) || 0) * ELITE_AI_ATK_MAIN_BASE * uniqueAtkEliteMult(owner, sea, formation) + (Number(sec) || 0) * ELITE_AI_ATK_SEC_BASE;
+  // v9.9l (95차): AI 태학 완공 — 주력 정예 공격 배율 +0.1 (플레이어 eliteAtkPower 의 taehakEliteMultBonus 와 같은 자리)
+  const taeB = (typeof taehakEliteMultBonus === 'function') ? taehakEliteMultBonus(owner) : 0;
+  return (Number(main) || 0) * (ELITE_AI_ATK_MAIN_BASE * uniqueAtkEliteMult(owner, sea, formation) + taeB) + (Number(sec) || 0) * ELITE_AI_ATK_SEC_BASE;
 }
 // ==== v9.6.7 (39차 패치): 징병 버튼 부제목 — 병종별 전투력 배율 (표시 전용 — 전투 공식·수치 변경 없음) ====
 // 기준값: 일반 1.0 / 정예 공 1.6·방 1.5 / 특수 공 1.8·방 1.6.
@@ -5025,6 +5070,9 @@ function aiWarOdds(pers, opts) {
   if (o.crisis && pers && pers.crisis) base += (o.sea && typeof pers.crisis.seaOddsAdd === 'number') ? pers.crisis.seaOddsAdd : (pers.crisis.oddsAdd || 0);
   const press = o.pressure || o.sixC;   // v9.8b 6c 압박 · v9.8v 시나리오별 압박(4c 백제) — sixC 는 옛 이름 호환
   if (press && typeof press.oddsAdd === 'number') base += press.oddsAdd;   // 압박 보정(음수=공격적)
+  // v9.9l (95차): AI 대업 방향타 — 공세형은 승산 임계값 소폭 낮춤(더 공격) · 수성형은 높임(신중) · 해상형은 해로만 추가
+  if (typeof w.dirOddsAdd === 'number') base += w.dirOddsAdd;
+  if (o.sea && typeof w.dirSeaOddsAdd === 'number') base += w.dirSeaOddsAdd;
   return Math.round(base * 100) / 100;
 }
 // 전략 목표 가중치 — 목표 점수(1칸 공격 정렬·강행군·소모 공격·후방 수송 우선순위)에 더한다.
@@ -5054,6 +5102,9 @@ function aiGoalWeight(pers, target, ctx) {
   if (g.rivalFoes && g.rivalFoes.indexOf(target.owner) >= 0) s += (g.rivalBonus || 0);
   if (c.distant && g.distantPenalty) s += g.distantPenalty;
   if (c.rebelCore) s += 20;   // 5c 내전 중 반란군 국내성 — 어느 세력이든 우선 수복(고구려 AI 내전 수습)
+  // v9.9l (95차): AI 대업 방향타 — 찍은 대업의 목표 거점 가중치(소폭) · 해상형은 해로 목표 가점
+  if (g.dirIds && g.dirIds.indexOf(target.id) >= 0) s += (g.dirBonus || 0);
+  if (g.dirSeaBonus && c.sea) s += g.dirSeaBonus;
   return s + press6;
 }
 // 상황별 전략 전환 퀵 판정 — 수도 위협/상실·영토 상실 (외교 수락·역제안 판단에 사용 · endTurn 내부는 core 위협까지 포함해 더 정밀하게 판정)
@@ -5085,9 +5136,10 @@ function aiCrisisQuick(fid) {
 
 // 7차 패치: 난이도 명칭을 클로드 안(삼한 / 한강은 제 겁니다 / 자고 나니 남의 성)으로 변경, 좁은 배지용 short 추가
 const DIFFICULTIES = [
-  { id: 'normal', name: '삼한 (보통)', short: '삼한', desc: 'AI 행동력 3 · AI 수입 기준 · 성당 충원 3 · 중립 수비', incomeMult: 1.0, atkBoost: 0, neutralAggro: false, gapTarget: 0 },
-  { id: 'hard', name: '한강은 제 겁니다 (어려움)', short: '한강 쟁탈', desc: 'AI 행동력 4 · AI 수입 +8% · 성당 충원 4 · 호전↑ · 빈틈 노림', incomeMult: 1.08, atkBoost: 0.20, neutralAggro: false, gapTarget: 1 },
-  { id: 'very_hard', name: '자고 나니 남의 성 (매우 어려움)', short: '남의 성', desc: 'AI 행동력 4(중립 2) · AI 수입 +15% · 성당 충원 4 · 빈 성 최우선', incomeMult: 1.15, atkBoost: 0.34, neutralAggro: true, gapTarget: 2 }
+  // v9.9l (95차): 난이도 설명은 기계적 수치 대신 쉬운 말로(사용자 요청) — 수치는 필드 그대로
+  { id: 'normal', name: '삼한 (보통)', short: '삼한', desc: '플레이어와 똑같은 조건', incomeMult: 1.0, atkBoost: 0, neutralAggro: false, gapTarget: 0 },
+  { id: 'hard', name: '한강은 제 겁니다 (어려움)', short: '한강 쟁탈', desc: 'AI가 호전적이며 유리한 상태로 게임을 시작합니다', incomeMult: 1.08, atkBoost: 0.20, neutralAggro: false, gapTarget: 1 },
+  { id: 'very_hard', name: '자고 나니 남의 성 (매우 어려움)', short: '남의 성', desc: 'AI가 전쟁광이며 매우 유리한 상태로 게임을 시작합니다', incomeMult: 1.15, atkBoost: 0.34, neutralAggro: true, gapTarget: 2 }
 ];
 
 // ==== 13차 패치 (v8.2): 대업 B안 — 분기형 대체역사 대업 (국가당 2갈래 중 한 판에 택1) ====
@@ -5394,9 +5446,18 @@ function projectDefOf(id, st) {
 function projectListFor(fid) { return projectTableFor(fid).filter(p => !p.legacy && p.branch); }   // 분기 대업 2갈래(A·B) · v9.8b: 6c 는 6세기 전용 표
 function isBuildProject(id) { return BUILD_PROJECT_IDS.indexOf(id) >= 0; }
 function buildListFor(fid) { return projectTableFor(fid).filter(p => p.kind === 'build'); }   // v8.4: 건설 대업 2개 (v9.8b: 6c 는 6세기 전용 표)
-function hasProj(id) {
-  return !!(state && ((Array.isArray(state.completedProjects) && state.completedProjects.indexOf(id) >= 0) ||
-    (Array.isArray(state.completedBuilds) && state.completedBuilds.indexOf(id) >= 0)));   // v8.4: 분기 완료·건설 완료 둘 다 인식
+// ---- 대업 완료 판정: hasProj(id, fid) — fid 를 주지 않으면 플레이어(기존 호출부 그대로) ----
+//  · v9.9l (95차): fid 를 주면 AI 세력(state.aiProjects[fid])의 완료 대업도 본다 — AI 도 플레이어와 같은 완료 효과.
+function hasProj(id, fid) {
+  if (!state) return false;
+  const owner = fid || state.player;
+  if (owner === state.player) {
+    return !!((Array.isArray(state.completedProjects) && state.completedProjects.indexOf(id) >= 0) ||
+      (Array.isArray(state.completedBuilds) && state.completedBuilds.indexOf(id) >= 0));   // v8.4: 분기 완료·건설 완료 둘 다 인식
+  }
+  const ap = (state.aiProjects && state.aiProjects[owner]) ? state.aiProjects[owner] : null;
+  if (!ap) return false;
+  return (Array.isArray(ap.completed) && ap.completed.indexOf(id) >= 0) || (Array.isArray(ap.builds) && ap.builds.indexOf(id) >= 0);
 }
 // v8.2 세이브 마이그레이션 → v8.4: 분기 완료는 completedProjects(최대 1), 건설 완료는 completedBuilds(최대 2)로 나눠 보관
 function ensureGreatProjects(st) {
@@ -5436,82 +5497,353 @@ function ensureGreatProjects(st) {
   }
 }
 function buildProjectDefOf(id) { return isBuildProject(id) ? projectDefOf(id) : null; }
-// ---- 대업 B안 규칙 효과 조회 (플레이어 대업만 — AI는 대업을 추진하지 않는다) ----
+// ---- 대업 B안 규칙 효과 조회 (v9.9l (95차): 플레이어 + AI 삼국 공용 — hasProj(id, fid) 로 그 세력의 완료 대업을 본다) ----
 function tagShareOf(n, tag) {
   const w = nodeTagWeights(n);
   const tot = w.spear + w.archer + w.cavalry;
   return tot > 0 ? w[tag] / tot : 0;
 }
 function projAtkMult(from, target, sea) {
-  if (!state || !from || from.owner !== state.player) return 1;
+  if (!state || !from) return 1;
+  const fid = from.owner;
+  const P = id => hasProj(id, fid);
   let m = 1;
-  if (hasProj('gog_north_cavalry')) m *= 1 + 0.12 * tagShareOf(from, 'cavalry');
-  if (hasProj('gog_south_capital') && target && target.region === 'korea') m *= 1.08;
-  if (hasProj('baek_sea_empire') && sea) m *= 1.10;
-  if (hasProj('silla_naje_deep') && target && target.owner !== state.player && target.owner !== 'baekje' &&
+  if (P('gog_north_cavalry')) m *= 1 + 0.12 * tagShareOf(from, 'cavalry');
+  if (P('gog_south_capital') && target && target.region === 'korea') m *= 1.08;
+  if (P('baek_sea_empire') && sea) m *= 1.10;
+  if (P('silla_naje_deep') && target && target.owner !== fid && target.owner !== 'baekje' &&
       getAdjacent(target.id).some(e => { const nb = state.nodes.find(x => x.id === e.id); return nb && nb.owner === 'baekje'; })) m *= 1.08;
-  if (hasProj('silla_north_march') && target && target.region === 'korea') m *= 1.08;
+  if (P('silla_north_march') && target && target.region === 'korea') m *= 1.08;
   // v8.4: 건설 대업(옛 대업 부활) — 광개토왕릉비(육군 +12%) · 화랑도(공격 +12%)
   // v9.6.10: 태학 설립은 공격 보정 제거 → 내정·양성형(징병·정예 -15% · 세수 +15 · 정예 승격 2곳)
-  if (hasProj('stele') && !sea) m *= 1.12;
-  if (hasProj('hwarang')) m *= 1.12;
+  if (P('stele') && !sea) m *= 1.12;
+  if (P('hwarang')) m *= 1.12;
   // v9.8b (57차): 6세기(551년) 전용 대업 효과 — 분기 규칙 효과
-  if (hasProj('gog6c_hangang_retake') && target && PROJECT_ZONE_HANGANG_NORTH.indexOf(target.id) >= 0) m *= 1.12;   // 고구려: 한강 유역 탈환
-  if (hasProj('gog6c_north_guard') && target && PROJECT_ZONE_NORTH_6C.indexOf(target.id) >= 0) m *= 1.10;   // 고구려: 북방 견제
-  if (hasProj('baek6c_hangang_restore') && target && PROJECT_ZONE_HANGANG.indexOf(target.id) >= 0) m *= 1.12;   // 백제: 한강 수복
-  if (hasProj('baek6c_sea_diplomacy') && sea) m *= 1.10;   // 백제: 해상 외교 — 해로 +10%
-  if (hasProj('silla6c_hangang_manage') && target && ['hangang', 'gukwon', 'dangjin', 'gwanmi'].indexOf(target.id) >= 0) m *= 1.10;   // 신라: 한강·당항성 경영
-  if (hasProj('silla6c_three_kingdoms') && target && target.region === 'korea') m *= 1.08;   // 신라: 삼국 정립 공세
+  if (P('gog6c_hangang_retake') && target && PROJECT_ZONE_HANGANG_NORTH.indexOf(target.id) >= 0) m *= 1.12;   // 고구려: 한강 유역 탈환
+  if (P('gog6c_north_guard') && target && PROJECT_ZONE_NORTH_6C.indexOf(target.id) >= 0) m *= 1.10;   // 고구려: 북방 견제
+  if (P('baek6c_hangang_restore') && target && PROJECT_ZONE_HANGANG.indexOf(target.id) >= 0) m *= 1.12;   // 백제: 한강 수복
+  if (P('baek6c_sea_diplomacy') && sea) m *= 1.10;   // 백제: 해상 외교 — 해로 +10%
+  if (P('silla6c_hangang_manage') && target && ['hangang', 'gukwon', 'dangjin', 'gwanmi'].indexOf(target.id) >= 0) m *= 1.10;   // 신라: 한강·당항성 경영
+  if (P('silla6c_three_kingdoms') && target && target.region === 'korea') m *= 1.08;   // 신라: 삼국 정립 공세
   // v9.8t (76차): 4·5세기 대업 표 분리 — 5c_early 고구려 분기 · 5c 백제 해상 외교
-  if (hasProj('gog5ce_baekje_campaign') && target && ['hangang', 'gwanmi', 'gukwon', 'dangjin'].indexOf(target.id) >= 0) m *= 1.12;
-  if (hasProj('gog5ce_north_campaign') && target && PROJECT_ZONE_NORTH_6C.indexOf(target.id) >= 0) m *= 1.10;
-  if (hasProj('baek5c_sea_diplomacy') && sea) m *= 1.10;
+  if (P('gog5ce_baekje_campaign') && target && ['hangang', 'gwanmi', 'gukwon', 'dangjin'].indexOf(target.id) >= 0) m *= 1.12;
+  if (P('gog5ce_north_campaign') && target && PROJECT_ZONE_NORTH_6C.indexOf(target.id) >= 0) m *= 1.10;
+  if (P('baek5c_sea_diplomacy') && sea) m *= 1.10;
   return m;
 }
 function projDefMult(node) {
-  if (!state || !node || node.owner !== state.player) return 1;
+  if (!state || !node) return 1;
+  const fid = node.owner;
+  const P = id => hasProj(id, fid);
   let m = 1;
-  if (hasProj('baek_hangang_fortress') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) m *= 1.10;
-  if (hasProj('hwarang')) m *= 1.12;   // v8.4 건설 대업: 화랑도 정비 — 아군 방어 +12%
+  if (P('baek_hangang_fortress') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) m *= 1.10;
+  if (P('hwarang')) m *= 1.12;   // v8.4 건설 대업: 화랑도 정비 — 아군 방어 +12%
   // v9.8b (57차): 6세기 전용 건설 대업 — 방어 효과
-  if (hasProj('gog6c_janganseong') && node.id === 'pyongyang') m *= 1.10;   // 고구려: 평양 장안성 — 수도 수성 +10%
-  if (hasProj('gog6c_liaodong_defense') && PROJECT_ZONE_LIAODONG.indexOf(node.id) >= 0) m *= 1.12;   // 고구려: 요동 방어선 5성 +12%
-  if (hasProj('baek6c_sabi_restore') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) m *= 1.10;   // 백제: 사비 도성 중흥 — 한강 일대 +10%
-  if (hasProj('silla6c_hwangnyongsa') && node.id === 'seorabeol') m *= 1.10;   // 신라: 황룡사 — 수도 서라벌 +10%
+  if (P('gog6c_janganseong') && node.id === 'pyongyang') m *= 1.10;   // 고구려: 평양 장안성 — 수도 수성 +10%
+  if (P('gog6c_liaodong_defense') && PROJECT_ZONE_LIAODONG.indexOf(node.id) >= 0) m *= 1.12;   // 고구려: 요동 방어선 5성 +12%
+  if (P('baek6c_sabi_restore') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) m *= 1.10;   // 백제: 사비 도성 중흥 — 한강 일대 +10%
+  if (P('silla6c_hwangnyongsa') && node.id === 'seorabeol') m *= 1.10;   // 신라: 황룡사 — 수도 서라벌 +10%
   // v9.8t (76차): 4·5세기 대업 표 분리 — 수성형 건설 대업
-  if (hasProj('gog4c_pyongyang_defense') && node.id === 'pyongyang') m *= 1.10;
-  if (hasProj('gog5ce_yeongnak') && node.id === 'gungnae') m *= 1.10;
-  if (hasProj('silla4c_defense') && node.id === 'seorabeol') m *= 1.10;
-  if (hasProj('silla5ce_defense') && node.id === 'seorabeol') m *= 1.10;
-  if (hasProj('silla5ce_fortress') && (node.id === 'seorabeol' || node.id === 'sabeol')) m *= 1.10;
-  if (hasProj('silla5c_capital') && node.id === 'seorabeol') m *= 1.10;
+  if (P('gog4c_pyongyang_defense') && node.id === 'pyongyang') m *= 1.10;
+  if (P('gog5ce_yeongnak') && node.id === 'gungnae') m *= 1.10;
+  if (P('silla4c_defense') && node.id === 'seorabeol') m *= 1.10;
+  if (P('silla5ce_defense') && node.id === 'seorabeol') m *= 1.10;
+  if (P('silla5ce_fortress') && (node.id === 'seorabeol' || node.id === 'sabeol')) m *= 1.10;
+  if (P('silla5c_capital') && node.id === 'seorabeol') m *= 1.10;
   return m;
 }
 function projDefCapFor(fid, node) {
   let cap = (state && fid === state.player) ? DEF_CAP_PLAYER : DEF_CAP_AI;
-  if (!state || fid !== state.player || !node) return cap;
-  if (hasProj('gog_south_capital') && node.region === 'korea') cap += 15;
-  if (hasProj('baek_hangang_fortress') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) cap += 15;
+  if (!state || !node || !fid) return cap;
+  const P = id => hasProj(id, fid);
+  if (P('gog_south_capital') && node.region === 'korea') cap += 15;
+  if (P('baek_hangang_fortress') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) cap += 15;
   // v9.8b (57차): 6세기 전용 대업 — 방어 보강 상한
-  if (hasProj('gog6c_janganseong') && node.region === 'korea') cap += 15;
-  if (hasProj('gog6c_liaodong_defense') && PROJECT_ZONE_LIAODONG.indexOf(node.id) >= 0) cap += 10;
-  if (hasProj('silla6c_hangang_manage') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) cap += 10;
+  if (P('gog6c_janganseong') && node.region === 'korea') cap += 15;
+  if (P('gog6c_liaodong_defense') && PROJECT_ZONE_LIAODONG.indexOf(node.id) >= 0) cap += 10;
+  if (P('silla6c_hangang_manage') && PROJECT_ZONE_HANGANG.indexOf(node.id) >= 0) cap += 10;
   // v9.8t (76차): 4·5세기 대업 표 분리 — 한반도 방어 보강 상한 +15%p
-  if ((hasProj('gog4c_pyongyang_defense') || hasProj('silla4c_defense') || hasProj('silla5ce_defense')) && node.region === 'korea') cap += 15;
+  if ((P('gog4c_pyongyang_defense') || P('silla4c_defense') || P('silla5ce_defense')) && node.region === 'korea') cap += 15;
   return cap;
 }
 function projCaptureEliteBonus(target) {
-  if (!state || !target || target.owner !== state.player) return 0;
+  if (!state || !target) return 0;
+  const P = id => hasProj(id, target.owner);
   let e = 0;
-  if (hasProj('silla_north_march')) e += 12;
-  if (hasProj('gog_north_cavalry') && (target.region === 'north' || target.id === 'buyeo')) e += 15;
+  if (P('silla_north_march')) e += 12;
+  if (P('gog_north_cavalry') && (target.region === 'north' || target.id === 'buyeo')) e += 15;
   // v9.8b (57차): 6세기 전용 대업 — 점령 정예 보상
-  if ((hasProj('gog6c_north_guard') || hasProj('gog5ce_north_campaign')) && (target.region === 'north' || target.id === 'buyeo')) e += 15;
-  if (hasProj('silla6c_three_kingdoms')) e += 12;
+  if ((P('gog6c_north_guard') || P('gog5ce_north_campaign')) && (target.region === 'north' || target.id === 'buyeo')) e += 15;
+  if (P('silla6c_three_kingdoms')) e += 12;
   return e;
 }
-function projNomadResistTurns() { return (hasProj('gog_north_cavalry') || hasProj('gog6c_north_guard') || hasProj('gog5ce_north_campaign')) ? 2 : 5; }
-function projCaptureProtectCap(base) { return (hasProj('silla_north_march') || hasProj('silla6c_three_kingdoms')) ? 35 : base; }
+function projNomadResistTurns(fid) { const P = id => hasProj(id, fid); return (P('gog_north_cavalry') || P('gog6c_north_guard') || P('gog5ce_north_campaign')) ? 2 : 5; }
+function projCaptureProtectCap(base, fid) { const P = id => hasProj(id, fid); return (P('silla_north_march') || P('silla6c_three_kingdoms')) ? 35 : base; }
+
+// ==== v9.9l (95차): AI 대업 — 플레이어와 같은 비용·턴·완료 효과 ====
+//  · 저장: state.aiProjects = { fid: { active: {id,name,left,kind,branch}|null, completed: [분기 id ≤1], builds: [건설 id ≤2] } }
+//    · 구 세이브엔 없다 → ensureAiProjects() 가 빈 기록으로 채운다(구 세이브 = AI 대업 없음 · 기존과 같은 상태).
+//  · 규칙은 플레이어와 같다: 같은 대업 표(GREAT_PROJECTS_*), 같은 금(cost)·턴(turns), 분기 1개 택1 · 건설 2개 한도, 같은 완료 효과(hasProj(id, fid)).
+//  · AI 는 턴마다 ① 진행 중이면 남은 턴 -1(0 이면 완료) ② 없으면 성향·상황 점수(aiProjectScore)로 하나를 골라 국고에서 금을 내고 착수한다.
+//  · 찍은 대업은 AI 성향의 방향타 — aiProjectDirectionFor(fid) → aiProjectPersonalityWithDir(): 목표 가중치(+소폭)·승산 임계값(±0.02)·외교 적극성만 조정.
+//  · 공개: 로그 [🏛️ AI 대업] 착수/완수 + 정보 탭 #ai-project-info(renderAiProjectInfoBox).
+//  · 스위치: TK_POLICY_FLAGS.aiProjects (기본 true · URL ?pol_aiproj=0 · globalThis.__TK_POLICY_FLAGS__ { aiProjects: false }).
+const AI_PROJECT_FACTIONS = ['goguryeo', 'baekje', 'silla'];   // 대업 표가 있는 삼국 AI 만 (중국·남조·중립 소국은 대업 없음)
+const AI_PROJECT_RESERVE = 60;   // 대업 비용 외에 국고에 남겨 둘 최소 예비금
+const AI_BUILD_PROJECT_MAX = 1;  // v9.9l (95차): AI 건설 대업 한도 — 플레이어(BUILD_PROJECT_MAX 2)와 달리 AI 는 1개까지. AI 대업 + 난이도별 AI AP 상향이 겹쳐 4c 백제 very_hard 승률이 70%→20%로 떨어진 것을 가볍게 보정(시뮬: 한도 1 → 80%)
+function aiProjectsEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiProjects); }
+function ensureAiProjects(st) {
+  const s = st || state;
+  if (!s) return;
+  if (!s.aiProjects || typeof s.aiProjects !== 'object' || Array.isArray(s.aiProjects)) s.aiProjects = {};
+  AI_PROJECT_FACTIONS.forEach(fid => {
+    let r = s.aiProjects[fid];
+    if (!r || typeof r !== 'object' || Array.isArray(r)) r = s.aiProjects[fid] = { active: null, completed: [], builds: [] };
+    if (!Array.isArray(r.completed)) r.completed = [];
+    if (!Array.isArray(r.builds)) r.builds = [];
+    if (r.completed.length > GREAT_PROJECT_MAX) r.completed = r.completed.slice(0, GREAT_PROJECT_MAX);
+    if (r.builds.length > AI_BUILD_PROJECT_MAX) r.builds = r.builds.slice(0, AI_BUILD_PROJECT_MAX);
+    if (r.active) {
+      const a = r.active;
+      const def = (a && a.id) ? projectDefOf(a.id, s) : null;
+      if (!a || !a.id || !def || !(Number(a.left) > 0)) r.active = null;
+      else {
+        const kind = (def.kind === 'build') ? 'build' : 'branch';
+        r.active = { id: def.id, name: def.name, left: Math.max(1, Math.floor(Number(a.left))), kind: kind, branch: kind === 'branch' ? (def.branch || null) : null };
+        if (kind === 'build' && (r.builds.indexOf(def.id) >= 0 || r.builds.length >= AI_BUILD_PROJECT_MAX)) r.active = null;
+        if (kind === 'branch' && (r.completed.indexOf(def.id) >= 0 || r.completed.length >= GREAT_PROJECT_MAX)) r.active = null;
+      }
+    }
+  });
+}
+// AI 세력의 수도(정식 수도 → 없으면 첫 보유 거점) — 대업 완료 '수도 정예 +N' 효과에 쓴다
+function aiCapitalNode(fid) {
+  if (!state || !Array.isArray(state.nodes)) return null;
+  const cid = getFormalCapitalId(state.scenarioId, fid);
+  const cap = cid ? state.nodes.find(n => n.id === cid && n.owner === fid) : null;
+  return cap || state.nodes.find(n => n.owner === fid) || null;
+}
+// 대업 '매 턴 금 +N' 효과 합 — 플레이어·AI 공용(같은 id·같은 금액 · 한강 보유 조건은 그 세력 기준). 플레이어 endTurn 도 이 함수를 쓴다.
+function projGoldBonusFor(fid) {
+  if (!state) return 0;
+  const P = id => hasProj(id, fid);
+  const hg = hasHangang(fid);
+  let g = 0;
+  if (P('gog_south_capital') && hg) g += 25;
+  if (P('buddhism')) g += 45;   // v8.4 건설 대업: 불교 공인·사찰 건립 +45 (매 턴 국고)
+  // v9.8b (57차): 6세기 전용 대업 — 매 턴 국고
+  if (P('gog6c_hangang_retake') && hg) g += 25;
+  if (P('baek6c_hangang_restore') && hg) g += 25;
+  if (P('baek6c_sabi_restore')) g += 45;
+  if (P('baek6c_neungsa_buddhism')) g += 35;
+  if (P('silla6c_hangang_manage') && hg) g += 25;
+  if (P('silla6c_hwangnyongsa')) g += 45;
+  // v9.8t (76차): 4·5세기 대업 표 분리 — 매 턴 국고 효과
+  if (P('gog4c_qin_diplomacy')) g += 25;
+  if (P('gog4c_yullyeong')) g += 35;
+  if (P('gog4c_bulgyo')) g += 45;
+  if (P('silla4c_goguryeo_qin')) g += 25;
+  if (P('silla4c_marripgan')) g += 35;
+  if (P('silla4c_qin_envoys')) g += 25;
+  if (P('gog5ce_yeongnak')) g += 35;
+  if (P('silla5ce_goguryeo_aid')) g += 25;
+  if (P('silla5ce_bulgyo')) g += 30;
+  if (P('silla5c_bulgyo')) g += 30;
+  if (P('silla5c_capital')) g += 20;
+  return g;
+}
+// AI 대업 고르기 — 대업 id 별 성향 태그(atk/def/eco/dip/naval/elite) · 방향타(분기 대업) · 고정 보정(prio)
+//  · tag: SCENARIO_AI[시나리오][세력] 의 atk/def/eco/dip 값으로 점수를 낸다(그 나라 AI 성향 그대로).
+//  · prio: 같은 성향이면 효율·체감이 큰 대업을 조금 더 앞세운다(소폭 0~6).
+//  · dir: 분기 대업이 찍히면 AI 성향의 방향타가 되는 키(AI_PROJECT_DIRECTIONS).
+//  · needOwnZone: 이 거점들 중 하나라도 가진 세력에게만 의미 있는 대업(없으면 고르지 않는다).
+const AI_PROJECT_META = {
+  // 4c
+  gog4c_pyongyang_defense: { tag: 'def', dir: 'defend', prio: 1 },
+  gog4c_qin_diplomacy: { tag: 'eco', prio: 0 },
+  gog4c_yullyeong: { tag: 'eco', prio: 3 },
+  gog4c_bulgyo: { tag: 'eco', prio: 6 },
+  baek_sea_empire: { tag: 'naval', dir: 'sea' },
+  baek_hangang_fortress: { tag: 'def', dir: 'defend', needOwnZone: ['hangang', 'gwanmi', 'dangjin', 'gukwon', 'ungjin'] },
+  chiljido: { tag: 'naval', prio: 2 },
+  buddhism: { tag: 'eco', prio: 6 },
+  silla4c_goguryeo_qin: { tag: 'dip', prio: 0 },
+  silla4c_defense: { tag: 'def', dir: 'defend', prio: 1 },
+  silla4c_marripgan: { tag: 'eco', prio: 4 },
+  silla4c_qin_envoys: { tag: 'dip', prio: 2 },
+  // 5c_early
+  gog5ce_baekje_campaign: { tag: 'atk', dir: 'south' },
+  gog5ce_north_campaign: { tag: 'atk', dir: 'north' },
+  gog5ce_yeongnak: { tag: 'eco', prio: 3 },
+  baek5ce_wa_trade: { tag: 'naval', prio: 2 },
+  silla5ce_goguryeo_aid: { tag: 'dip', prio: 0 },
+  silla5ce_defense: { tag: 'def', dir: 'defend', prio: 1 },
+  silla5ce_bulgyo: { tag: 'eco', prio: 2 },
+  silla5ce_fortress: { tag: 'def', prio: 2, needOwnZone: ['seorabeol', 'sabeol'] },
+  // 5c
+  gog_south_capital: { tag: 'atk', dir: 'south' },
+  gog_north_cavalry: { tag: 'atk', dir: 'north' },
+  stele: { tag: 'atk', prio: 3 },
+  silla_naje_deep: { tag: 'dip', dir: 'alliance' },
+  baek5c_sea_diplomacy: { tag: 'naval', dir: 'sea' },
+  silla_north_march: { tag: 'atk', dir: 'south' },
+  silla5c_bulgyo: { tag: 'eco', prio: 2 },
+  silla5c_capital: { tag: 'eco', prio: 0 },
+  // 6c
+  gog6c_hangang_retake: { tag: 'atk', dir: 'hangang' },
+  gog6c_north_guard: { tag: 'atk', dir: 'north' },
+  gog6c_janganseong: { tag: 'def', prio: 2 },
+  gog6c_liaodong_defense: { tag: 'def', prio: 1, needOwnZone: PROJECT_ZONE_LIAODONG },
+  baek6c_hangang_restore: { tag: 'atk', dir: 'hangang' },
+  baek6c_sea_diplomacy: { tag: 'naval', dir: 'sea' },
+  baek6c_sabi_restore: { tag: 'eco', prio: 6 },
+  baek6c_neungsa_buddhism: { tag: 'eco', prio: 4 },
+  silla6c_hangang_manage: { tag: 'atk', dir: 'hangang' },
+  silla6c_three_kingdoms: { tag: 'atk', dir: 'south' },
+  silla6c_hwangnyongsa: { tag: 'eco', prio: 3 },
+  // 공통 건설
+  taehak: { tag: 'elite', prio: 2 },
+  hwarang: { tag: 'elite', prio: 5 }
+};
+// 방향타 정의 — 목표 가중치(goalIds · goalBonus) · 승산 임계값(oddsAdd · 소폭) · 해상(seaBonus) · 외교(dipMult)
+const AI_PROJECT_DIRECTIONS = {
+  north:    { key: 'north', label: '북방 공세', goalIds: ['khitan', 'mohe', 'buyeo', 'liaodong', 'ansi', 'geonan', 'bisa', 'hyeondo', 'gungnae', 'ogol', 'jolbon'], goalBonus: 5, oddsAdd: -0.02 },
+  south:    { key: 'south', label: '남진·한반도 공세', goalIds: ['hangang', 'gwanmi', 'gukwon', 'dangjin', 'ungjin', 'sabi', 'daegaya', 'geumgwan', 'sabeol', 'seorabeol', 'somun', 'pyongyang', 'paesu', 'cheollyeong', 'mujin'], goalBonus: 5, oddsAdd: -0.02 },
+  hangang:  { key: 'hangang', label: '한강 공세', goalIds: ['hangang', 'gwanmi', 'gukwon', 'dangjin', 'ungjin'], goalBonus: 6, oddsAdd: -0.02 },
+  sea:      { key: 'sea', label: '해상 공세', seaBonus: 4, oddsAdd: -0.02, seaOddsAdd: -0.02 },
+  defend:   { key: 'defend', label: '수성 우선', oddsAdd: 0.03 },
+  alliance: { key: 'alliance', label: '동맹 외교', oddsAdd: 0.015, pactSeekMult: 1.2, offerPactMult: 1.15 }
+};
+function aiProjectDirectionOfId(pid) {
+  const meta = (pid && AI_PROJECT_META[pid]) ? AI_PROJECT_META[pid] : null;
+  const key = meta && meta.dir;
+  return (key && AI_PROJECT_DIRECTIONS[key]) ? AI_PROJECT_DIRECTIONS[key] : null;
+}
+// 이 AI 의 지금 방향타 — 진행 중인 대업 → 완료한 분기 대업 → 완료한 건설 대업(최근) 순으로 처음 것
+function aiProjectDirectionFor(fid) {
+  if (!state || !aiProjectsEnabled() || AI_PROJECT_FACTIONS.indexOf(fid) < 0) return null;
+  ensureAiProjects(state);
+  const rec = state.aiProjects[fid];
+  const ids = [];
+  if (rec.active) ids.push(rec.active.id);
+  if (rec.completed[0]) ids.push(rec.completed[0]);
+  for (let i = rec.builds.length - 1; i >= 0; i--) ids.push(rec.builds[i]);
+  for (let i = 0; i < ids.length; i++) { const d = aiProjectDirectionOfId(ids[i]); if (d) return d; }
+  return null;
+}
+// 성향 사본에 방향타를 얹는다 — aiGoalWeight(goal.dirIds·dirBonus) · aiWarOdds(war.dirOddsAdd·dirSeaOddsAdd) · diplom:pactSeek/offerPact 가 읽는다
+function aiProjectPersonalityWithDir(pers, dir) {
+  if (!pers || !dir) return pers;
+  const out = Object.assign({}, pers);
+  out.goal = Object.assign({}, pers.goal || {});
+  if (dir.goalIds && dir.goalIds.length) { out.goal.dirIds = dir.goalIds; out.goal.dirBonus = dir.goalBonus || 0; }
+  if (typeof dir.seaBonus === 'number') out.goal.dirSeaBonus = dir.seaBonus;
+  out.war = Object.assign({}, pers.war || {});
+  if (typeof dir.oddsAdd === 'number') out.war.dirOddsAdd = dir.oddsAdd;
+  if (typeof dir.seaOddsAdd === 'number') out.war.dirSeaOddsAdd = dir.seaOddsAdd;
+  if (typeof dir.pactSeekMult === 'number' || typeof dir.offerPactMult === 'number') {
+    out.diplo = Object.assign({}, pers.diplo || {});
+    if (typeof dir.pactSeekMult === 'number' && typeof out.diplo.pactSeek === 'number') out.diplo.pactSeek *= dir.pactSeekMult;
+    if (typeof dir.offerPactMult === 'number' && typeof out.diplo.offerPact === 'number') out.diplo.offerPact *= dir.offerPactMult;
+  }
+  out.projectDirection = dir.key;
+  return out;
+}
+function aiProjectSituationCtx(ai) {
+  const nodes = state.nodes.filter(n => n.owner === ai);
+  const scen = SCENARIOS.find(s => s.id === state.scenarioId);
+  const startCnt = scen && scen.owners ? Object.keys(scen.owners).filter(k => scen.owners[k] === ai).length : nodes.length;
+  const capId = getFormalCapitalId(state.scenarioId, ai);
+  const capNode = capId ? state.nodes.find(n => n.id === capId) : null;
+  return {
+    crisis: !!(capNode && capNode.owner !== ai),   // 정식 수도 상실
+    losing: nodes.length < startCnt,
+    hasHg: hasHangang(ai),
+    hasNavalBase: nodes.some(n => n.navalBase)
+  };
+}
+function aiProjectScore(ai, p, base, ctx) {
+  const meta = AI_PROJECT_META[p.id] || { tag: 'eco' };
+  const b = base || { atk: 0.5, def: 0.5, eco: 0.5, dip: 0.5 };
+  let w;
+  switch (meta.tag) {
+    case 'atk': w = b.atk; break;
+    case 'def': w = b.def; break;
+    case 'dip': w = b.dip; break;
+    case 'naval': w = (b.dip + b.eco) / 2; break;
+    case 'elite': w = (b.atk + b.def) / 2; break;
+    default: w = b.eco;
+  }
+  let sc = w * 100 + (meta.prio || 0);
+  if (ctx) {
+    if (meta.tag === 'def' && (ctx.crisis || ctx.losing)) sc += 10;   // 수도 상실·영토 상실 → 수성형 우선
+    if (meta.dir === 'sea' && !ctx.hasNavalBase) sc -= 10;            // 수군 기지 없으면 해상형 감점
+  }
+  return sc;
+}
+function aiProjectPick(ai) {
+  ensureAiProjects(state);
+  const rec = state.aiProjects[ai];
+  const base = (SCENARIO_AI[state.scenarioId] && SCENARIO_AI[state.scenarioId][ai]) || null;
+  const ctx = aiProjectSituationCtx(ai);
+  const table = projectTableFor(ai, state.scenarioId);
+  let best = null, bestS = -Infinity;
+  table.forEach((p, idx) => {
+    if (!p || !p.id) return;
+    const isBuild = p.kind === 'build';
+    if (isBuild) {
+      if (rec.builds.indexOf(p.id) >= 0 || rec.builds.length >= AI_BUILD_PROJECT_MAX) return;
+    } else {
+      if (p.legacy || !p.branch) return;
+      if (rec.completed.indexOf(p.id) >= 0 || rec.completed.length >= GREAT_PROJECT_MAX) return;
+    }
+    const meta = AI_PROJECT_META[p.id];
+    if (meta && meta.needOwnZone && !state.nodes.some(n => n.owner === ai && meta.needOwnZone.indexOf(n.id) >= 0)) return;   // 효과가 닿을 땅이 없으면 고르지 않는다
+    const s = aiProjectScore(ai, p, base, ctx) - idx * 0.01;   // 동점이면 표 앞쪽(분기 A → B, 앞선 건설) 우선
+    if (s > bestS) { bestS = s; best = p; }
+  });
+  return best;
+}
+function aiProjectLog(ai, text, detail) {
+  addLog(`[🏛️ AI 대업] ${getFactionDisplay(ai)} ${text}`, '', detail || '');
+}
+// AI 턴마다 1회: 진행(남은 턴 -1 → 완료) → 없으면 고르기·착수. 반환 { started, completed }
+function aiProjectTurnFor(ai) {
+  if (!state || !aiProjectsEnabled() || AI_PROJECT_FACTIONS.indexOf(ai) < 0) return null;
+  ensureAiProjects(state);
+  const rec = state.aiProjects[ai];
+  const out = { started: null, completed: null };
+  if (rec.active) {
+    rec.active.left -= 1;
+    if (rec.active.left <= 0) {
+      const a = rec.active;
+      const def = projectDefOf(a.id, state);
+      const isBuild = a.kind === 'build' || (def && def.kind === 'build');
+      if (isBuild) { if (rec.builds.indexOf(a.id) < 0 && rec.builds.length < AI_BUILD_PROJECT_MAX) rec.builds.push(a.id); }
+      else if (rec.completed.indexOf(a.id) < 0 && rec.completed.length < GREAT_PROJECT_MAX) rec.completed.push(a.id);
+      rec.active = null;
+      // 완료 즉시 효과(플레이어 endTurn 완료 처리와 같은 것): 칠지도 주조 — 완공 시 수도 정예 +750(내부 +15)
+      if (a.id === 'chiljido') {
+        const cap = aiCapitalNode(ai);
+        if (cap) addEliteMain(cap, 15);
+      }
+      out.completed = a.id;
+      const effTxt = def && def.effect ? ` — ${def.effect}` : '';
+      aiProjectLog(ai, `「${a.name}」 완수!${effTxt} (${isBuild ? `건설 대업 ${rec.builds.length}/${AI_BUILD_PROJECT_MAX}` : '분기 대업 완료 — 다른 분기는 잠김'})`);
+    }
+    return out;   // 한 번에 1개(플레이어와 같은 규칙) — 진행 중이면 새로 착수하지 않는다
+  }
+  const pick = aiProjectPick(ai);
+  if (!pick) return out;
+  const goldNow = Number(state.aiGold[ai]) || 0;
+  if (goldNow < pick.cost + AI_PROJECT_RESERVE) return out;   // 비용 + 예비금이 모이면 착수(다음 턴 다시 검토)
+  state.aiGold[ai] = goldNow - pick.cost;
+  const isBuild = pick.kind === 'build';
+  rec.active = { id: pick.id, name: pick.name, left: pick.turns, kind: isBuild ? 'build' : 'branch', branch: isBuild ? null : (pick.branch || null) };
+  out.started = pick.id;
+  aiProjectLog(ai, `「${pick.name}」 착수 (금 ${pick.cost} · ${pick.turns}턴)${isBuild ? ' · 건설' : ` · 분기 ${pick.branch || ''}`}`);
+  return out;
+}
 
 let state = null;
 let tkHangangAccOpen = false;   // v8.4: 한강·승리 조건 1줄 아코디언 열림 상태(기본 접힘)
@@ -5568,6 +5900,7 @@ function loadState() {
       if (!parsed.policies || typeof parsed.policies !== 'object' || Array.isArray(parsed.policies)) parsed.policies = {};
       if (!parsed.policyStats || typeof parsed.policyStats !== 'object' || Array.isArray(parsed.policyStats)) parsed.policyStats = {};
       ensureOpeningPolicyState(parsed);   // v9.9k: 0번 슬롯 개국 정책 — 구 세이브엔 없으니 null(없음)으로 채운다
+      ensureAiProjects(parsed);   // v9.9l (95차): AI 대업 기록 — 구 세이브엔 없으니 빈 기록(AI 대업 없음)으로 채운다
       // v9.6.12 세이브 호환: 게임 종료·둘러보기 상태가 없는 구 세이브
       if (parsed.gameOver === undefined) parsed.gameOver = false;
       if (parsed.endTour === undefined) parsed.endTour = false;
@@ -5577,6 +5910,8 @@ function loadState() {
       if (!parsed.navalTrain || typeof parsed.navalTrain !== 'object' || Array.isArray(parsed.navalTrain)) parsed.navalTrain = {};   // v9.8h: 수군 양성 투자 구 세이브 호환
       if (!Array.isArray(parsed.actionHistory)) parsed.actionHistory = [];
       else parsed.actionHistory = parsed.actionHistory.filter(e => e && typeof e === 'object' && typeof e.text === 'string').slice(-TK_ACTION_HISTORY_MAX);
+      // v9.9l (95차): 이민족 특수병 선택 — 구 세이브엔 없으니 null(고르지 않음 → 기존 우선순위 첫 항목)
+      if (typeof parsed.selectedSpecialUnit !== 'string' || !parsed.selectedSpecialUnit) parsed.selectedSpecialUnit = null;
       // v8.0 세이브 호환: cityPopCap·devCount가 없는 구 세이브도 등급 기본값/시작 병력×1.5로 안전 초기화
       ensureCityPopCaps(parsed);
       // v8.2 세이브 호환: 진형·공성 병기·화친·분기형 대업 필드를 안전하게 채운다
@@ -5762,9 +6097,10 @@ function navalTrainOf(fid) {
   return Math.max(0, Math.min(NAVAL_TRAIN_MAX, Math.floor(v)));
 }
 function navalProjectFlag(fid) {
-  if (!state || !state.completedProjects || fid !== 'baekje') return 0;
-  const d = state.completedProjects;
-  return (d.indexOf('baek_sea_empire') >= 0 || d.indexOf('chiljido') >= 0 || d.indexOf('baek6c_sea_diplomacy') >= 0 || d.indexOf('baek5ce_wa_trade') >= 0 || d.indexOf('baek5c_sea_diplomacy') >= 0) ? 1 : 0;
+  // v9.9l (95차): 플레이어·AI 공용 — 그 세력(백제)의 해로 대업 완공(hasProj(id, fid))이면 수군 레벨 +1
+  if (!state || fid !== 'baekje') return 0;
+  const P = id => hasProj(id, fid);
+  return (P('baek_sea_empire') || P('chiljido') || P('baek6c_sea_diplomacy') || P('baek5ce_wa_trade') || P('baek5c_sea_diplomacy')) ? 1 : 0;
 }
 function navalLevelParts(fid) {
   const f = (fid && FACTIONS[fid]) ? fid : null;
@@ -5925,7 +6261,8 @@ function getNajeDefense(target, attackerId) {
   let reinforce = closeBy ? NAJE_REINFORCE_CLOSE : NAJE_REINFORCE_FAR;
   let defMult = NAJE_DEF_MULT;
   // v8.2 대업: 신라 「나제동맹 심화」 — 원군 +8명(내부) · 동맹 방어 +12%→+18%
-  if (hasProj('silla_naje_deep')) { reinforce += 8; defMult = 1.18; }
+  // v9.9l: 동맹 당사국(백제·신라) 중 누구든 — 플레이어든 AI 든 — 완공했으면 적용(대업 id 가 양국 공용)
+  if (hasProj('silla_naje_deep', 'baekje') || hasProj('silla_naje_deep', 'silla')) { reinforce += 8; defMult = 1.18; }
   return { partnerId, partnerName: FACTIONS[partnerId].name, reinforce, defMult, closeBy };
 }
 
@@ -6010,8 +6347,8 @@ function startNewGame(scenId, facId) {
     marriageSteps: { rite: false, marriageWait: -1, marriageDone: false, byoldo: false },
     kingApBonus: 0, northBoost: false, southDebuffTurns: 0,
     gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
-    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, openingPolicy: null, openingTier: null, aiOpening: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, navalTrain: {}, largeRevivalDone: {},
-    vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id,
+    nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, openingPolicy: null, openingTier: null, aiOpening: {}, aiProjects: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, navalTrain: {}, largeRevivalDone: {},
+    vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id, selectedSpecialUnit: null,
     aiModes: { goguryeo: null, baekje: null, silla: null, china: null, bukju: null, yusong: null, gaya: null, dongye: null, dolgyeol: null, yuyeon: null },
     yeojeAllianceTurns: 0, antiHegemonTurns: 0, antiHegemonCooldown: 0, antiHegemonStreak: 0, truceFactions: {},
     pact: null, pactCooldown: {}, pactBan: {}, diploPenaltyTurns: 0, gayaTradeCooldown: 0, aiPactOfferCooldown: 0,
@@ -6023,6 +6360,7 @@ function startNewGame(scenId, facId) {
   ensureAiGold();
   ensurePolicies();
   ensureOpeningPolicyState(state);   // v9.9k: 0번 슬롯 개국 정책 자리 — 새 판은 null(없음)
+  ensureAiProjects(state);           // v9.9l (95차): AI 대업 기록 자리 — 새 판은 빈 기록
   tkOpeningInitNewGame(state);       // v9.9k (94차): 이 판 등급 1회 굴림(하 40/중 40/상 20) · AI 카드 자리 초기화 — 카드 선택은 도입 연출 뒤 UI 흐름에서
   ensureCityPopCaps(state);
   ensureGreatProjects(state);
@@ -6356,6 +6694,34 @@ function renderOpeningPolicyBox() {
   box.innerHTML = rows.join('');
 }
 
+// v9.9l (95차): 정보 탭 AI 대업 현황 — AI 삼국이 찍은 대업(진행 중·완료·방향)을 플레이어에게 공개한다.
+function renderAiProjectInfoBox() {
+  const box = document.getElementById('ai-project-info');
+  if (!box) return;
+  if (!state) { box.innerHTML = ''; return; }
+  if (!aiProjectsEnabled()) { box.innerHTML = ''; if (box.classList) box.classList.add('hidden'); return; }
+  ensureAiProjects(state);
+  const rows = [];
+  AI_PROJECT_FACTIONS.forEach(fid => {
+    if (fid === state.player) return;
+    const rec = state.aiProjects[fid];
+    const alive = state.nodes.some(n => n.owner === fid);
+    const hasAny = !!(rec.active || rec.completed.length || rec.builds.length);
+    if (!alive && !hasAny) return;
+    const nm = getFactionDisplay(fid);
+    const prog = rec.active ? `<span class="aip-prog">진행 중 「${tkOpeningEsc(rec.active.name)}」 · 남은 ${rec.active.left}턴</span>` : `<span class="oc-info-sub">진행 중 없음</span>`;
+    const doneAll = rec.completed.concat(rec.builds).map(id => { const d = projectDefOf(id, state); return `「${tkOpeningEsc((d && d.name) || id)}」`; });
+    const done = doneAll.length ? `<span class="aip-done">완료 ${doneAll.join(' ')}</span>` : `<span class="oc-info-sub">완료 없음</span>`;
+    const dir = aiProjectDirectionFor(fid);
+    const dirTxt = dir ? ` · <span class="aip-dir">방향 ${tkOpeningEsc(dir.label)}</span>` : '';
+    const deadTxt = alive ? '' : ' <span class="oc-info-sub">(멸망)</span>';
+    rows.push(`<div class="aip-row"><span class="aip-name">${tkOpeningEsc(nm)}</span>${deadTxt} ${prog} · ${done}${dirTxt}</div>`);
+  });
+  if (!rows.length) { box.innerHTML = ''; if (box.classList) box.classList.add('hidden'); return; }
+  if (box.classList) box.classList.remove('hidden');
+  box.innerHTML = `<div class="oc-info-head"><span class="oc-info-title">🏛️ AI 대업</span></div>` + rows.join('');
+}
+
 // 리플레이 · 결과 화면용 개국 정책 요약
 function tkOpeningReplayInfo(st) {
   const s = st || state;
@@ -6453,7 +6819,10 @@ function renderSetup() {
     const btn = document.createElement('button');
     btn.className = 'choice-card' + (selectedScenarioId === s.id ? ' selected' : '') + (isChallenge ? ' challenge-card' : '');
     const badge = isChallenge ? `<span class="challenge-badge" title="다른 국가의 시나리오에 도전">🔓 도전 · ${scenarioStartNodeCount(s, selectedFactionId)}성</span>` : '';
-    btn.innerHTML = `<div class="ct">${s.name}${badge}</div><div class="cd">${s.desc}</div>`;
+    // v9.9l (95차): 시나리오 카드는 제목만 — 제목 밑 자잘한 설명줄(.cd)을 그리지 않는다(사용자 요청).
+    //   SCENARIOS[].desc 데이터는 그대로 둔다(다른 곳에서 쓰임) · 난이도 카드의 .cd 는 그대로 유지.
+    btn.innerHTML = `<div class="ct">${s.name}${badge}</div>`;
+    btn.classList.add('is-title-only');
     btn.onclick = () => { selectedScenarioId = s.id; renderSetup(); };
     scBox.appendChild(btn);
   });
@@ -6607,9 +6976,10 @@ function pointInPolySimple(px, py, poly) {
   }
   return inside;
 }
-// v9.8t: 가야 영토 — 회색(가야 이름표 색) · 가중치 0.38 · 한반도 본토(가장 큰 육지 덩어리)에만 칠하고 섬은 제외
+// v9.8t: 가야 영토 — 회색(가야 이름표 색) · 한반도 본토(가장 큰 육지 덩어리)에만 칠하고 섬은 제외
+// v9.9l (95차): 가중치 0.22 → 0.38 — 0.22 에서 북동(말갈·하슬라 부근)까지 7,254px 누수·웅진/사비 사이 뾰족한 파고듦 → 0.38 에서 북쪽 누수 0px
 const GAYA_TERR_RGB = [122, 122, 126];
-const GAYA_TERR_WEIGHT = 0.22;
+const GAYA_TERR_WEIGHT = 0.38;
 const GAYA_MAINLAND_RLE = '0,118886,3,998,3,105,3,891,1,100,6,892,4,83,21,894,1,99,5,885,11,98,5,2,2,880,13,99,10,879,12,99,10,879,11,89,8,3,10,879,12,90,7,3,9,878,13,90,8,2,9,876,14,83,16,1,10,858,3,2,4,3,3,1,16,88,22,860,1,2,3,4,20,71,12,5,22,860,5,4,14,88,29,860,4,3,15,19,1,41,2,4,1,21,29,859,18,15,3,5,7,34,13,15,31,855,1,3,36,4,2,1,1,3,1,44,2,17,30,854,46,5,2,43,50,852,49,2,6,54,37,852,48,13,2,15,1,31,38,852,66,10,17,1,54,852,56,30,1,9,52,852,57,27,5,2,4,1,52,843,3,6,63,23,62,841,5,6,55,30,63,836,11,5,148,837,11,3,149,837,163,837,163,837,163,836,164,836,164,835,165,834,166,833,167,833,167,833,167,832,168,818,1,1,1,10,169,817,5,1,4,3,170,816,184,815,185,815,185,812,2,7,179,811,4,2,183,811,189,808,192,808,192,807,193,804,196,803,197,802,198,802,198,801,199,801,199,799,201,798,202,797,203,797,203,797,203,796,204,796,204,792,1,1,206,792,208,791,209,791,209,790,210,789,211,789,211,789,211,788,212,798,202,788,212,788,212,790,210,791,209,792,1,8,199,794,206,794,206,794,206,793,207,793,207,792,208,792,208,791,209,791,209,791,209,791,209,791,209,791,209,791,209,791,209,790,210,791,209,791,209,792,208,792,208,453,1,338,208,449,13,330,208,448,15,11,1,316,209,448,17,7,3,316,209,442,1,3,29,315,210,441,36,305,218,441,38,302,219,444,37,296,1,2,220,444,38,294,224,443,41,291,225,438,3,1,44,286,228,437,49,285,229,436,50,284,230,435,51,282,232,435,51,282,232,433,55,280,232,432,57,278,233,431,60,275,234,430,61,274,235,428,62,274,236,428,61,271,240,428,61,269,242,428,60,269,243,428,59,269,244,426,61,267,246,425,60,266,249,425,59,265,251,425,58,264,253,427,57,264,252,424,58,266,252,423,58,267,252,419,61,267,253,416,53,277,254,414,65,265,256,411,67,264,258,409,68,263,260,406,70,262,262,404,72,259,265,403,72,259,266,402,72,248,2,5,2,3,266,400,73,246,8,2,271,396,72,250,10,1,271,393,74,250,283,390,75,252,283,389,74,108,1,145,283,388,74,109,2,143,284,388,73,110,3,139,287,387,73,85,1,20,1,3,4,135,291,384,76,85,4,1,6,8,4,2,7,131,292,383,77,84,35,126,295,382,78,72,4,5,1,1,37,124,296,381,79,71,5,3,41,122,1,16,281,381,81,70,4,2,44,120,298,380,81,70,53,6,3,108,299,380,80,65,2,3,53,7,5,107,298,380,77,66,60,6,6,108,297,379,75,65,64,6,6,2,2,105,296,379,73,65,66,5,5,3,5,114,285,378,73,64,69,2,6,5,5,101,297,378,73,60,73,3,5,5,7,2,2,95,297,378,4,2,62,64,72,6,4,5,12,4,2,87,298,378,1,4,69,56,74,1,1,4,4,4,18,88,298,388,66,53,105,90,298,379,1,1,72,52,107,90,298,379,73,52,108,89,299,379,72,48,113,90,298,377,75,8,1,36,116,89,298,374,82,3,2,35,119,88,297,373,88,4,6,23,121,89,296,372,97,25,120,82,2,1,1,4,296,372,94,27,121,82,5,2,297,371,93,28,122,82,304,370,94,26,123,83,304,368,97,24,123,84,304,368,97,23,123,87,302,321,2,9,1,32,100,25,120,91,299,319,15,15,7,8,103,23,120,96,294,318,16,14,8,2,110,20,122,102,288,319,16,11,11,1,108,20,123,104,287,319,17,8,112,2,4,24,122,105,287,320,18,5,112,4,1,22,1,1,124,106,286,320,20,2,112,27,126,108,285,326,128,25,128,108,285,318,129,22,5,6,126,121,273,317,129,24,4,6,126,112,282,316,129,26,4,3,127,114,281,315,130,27,132,116,280,315,130,27,132,117,279,314,132,25,133,119,277,313,134,17,3,2,135,121,275,313,133,17,141,122,274,313,133,15,143,124,272,313,134,6,152,123,272,312,135,6,154,126,267,312,136,4,156,126,266,312,291,3,2,137,255,312,290,133,265,312,284,4,2,134,264,312,284,4,3,134,263,312,285,4,2,134,263,313,285,149,253,313,285,140,262,314,284,141,261,314,284,141,261,315,282,143,260,316,280,144,260,317,278,146,259,318,276,147,259,318,275,149,258,319,274,149,258,321,272,150,257,322,271,151,256,322,271,152,255,325,268,152,255,327,265,154,254,329,262,155,254,334,20,5,230,158,253,342,10,9,224,162,253,346,3,14,222,163,252,347,1,15,223,163,251,364,224,3,4,154,251,364,233,153,250,365,238,148,249,366,235,151,248,367,233,153,247,368,230,30,2,123,247,369,228,32,2,123,246,369,229,30,4,123,245,370,229,28,6,123,244,370,231,24,1,1,6,124,243,370,60,11,162,22,9,123,243,370,59,12,164,20,10,3,3,117,242,373,53,16,162,4,2,15,16,118,241,374,47,22,161,2,5,14,16,119,240,374,45,25,164,11,2,3,18,120,238,375,38,1,2,32,159,3,2,6,25,119,238,375,36,38,157,4,1,5,26,121,237,375,37,37,162,2,32,5,1,113,236,370,45,35,6,2,187,4,3,112,236,367,48,34,7,4,187,2,3,113,235,366,48,48,191,113,234,365,48,49,23,4,165,112,234,365,46,49,23,7,161,1,2,113,233,364,46,51,21,10,159,116,233,364,45,53,20,9,160,2,3,112,232,365,43,55,4,4,4,19,162,112,232,365,39,61,1,30,156,9,2,106,231,365,37,98,1,10,142,4,6,107,230,365,35,112,152,107,229,365,33,113,153,108,228,365,32,111,158,106,228,365,32,110,159,107,227,366,32,109,160,107,226,366,33,107,149,2,3,1,7,106,226,368,31,108,147,9,1,3,2,106,225,369,29,110,147,12,2,107,224,372,25,111,147,2,2,8,1,108,224,374,21,113,152,3,1,112,224,376,14,2,2,113,157,112,224,379,1,125,159,112,224,503,162,112,223,502,166,110,222,502,156,2,7,112,221,502,1,2,153,3,7,111,221,507,146,3,1,6,6,110,221,506,146,15,2,110,221,508,143,128,221,505,143,131,221,481,2,4,1,17,142,132,221,480,3,4,3,15,140,134,221,477,7,1,5,11,2,1,140,135,221,474,15,12,143,135,221,473,17,10,143,137,220,472,21,4,146,137,220,470,173,138,219,470,172,139,219,462,1,7,172,139,219,459,5,2,1,3,172,139,219,458,185,137,220,455,189,136,220,451,198,130,221,449,200,129,222,448,201,130,221,446,204,129,221,444,206,129,221,444,206,130,220,445,206,129,220,443,208,129,220,443,208,128,221,435,2,7,207,128,221,433,4,4,211,4,1,122,221,433,5,3,213,2,1,121,222,434,4,2,213,2,3,120,222,434,219,2,3,124,218,433,226,118,223,431,228,118,223,432,227,118,223,432,227,118,223,433,226,128,213,433,226,119,222,433,224,121,222,434,223,122,221,434,226,119,221,433,227,119,3,3,215,427,236,115,3,4,215,428,236,113,3,5,215,421,243,121,215,418,245,122,215,417,244,123,216,416,245,123,216,415,246,127,212,414,248,121,217,409,2,2,251,119,217,408,254,121,217,407,259,117,217,406,257,1,3,116,217,407,256,119,218,407,255,120,218,406,254,122,218,405,254,122,219,403,255,123,219,402,255,124,219,402,254,125,219,402,254,124,220,398,259,123,220,392,2,1,264,122,219,392,265,123,220,391,265,124,220,391,264,125,220,390,265,124,221,390,264,123,223,389,265,123,223,389,264,124,223,389,264,124,223,387,266,123,224,386,267,123,224,385,266,122,2,2,223,384,267,122,227,383,267,122,228,383,268,121,228,383,268,121,228,383,267,121,229,383,259,3,4,121,230,383,258,4,3,121,231,382,258,5,2,120,233,381,258,118,1,9,233,376,263,112,1,5,1,4,1,3,234,376,264,110,2,4,2,4,238,375,267,108,2,4,3,12,229,375,267,108,2,3,245,375,268,107,250,375,266,109,250,375,263,112,250,375,262,114,249,375,8,13,240,87,1,27,249,375,13,5,244,86,1,28,248,381,3,9,243,87,1,8,2,17,249,386,248,89,6,3,2,17,249,386,247,90,10,17,250,387,246,79,1,10,7,18,252,386,248,78,2,9,9,16,252,386,249,77,3,3,1,4,10,2,1,11,253,388,247,77,24,1,1,7,255,389,2,2,242,79,286,394,243,75,288,394,244,74,288,395,243,74,288,396,243,72,289,398,242,2,1,1,1,66,289,404,235,2,4,55,7,5,288,406,233,2,2,58,7,5,287,408,235,53,1,4,8,3,288,409,233,47,1,5,2,5,9,1,288,412,230,46,10,4,8,3,287,414,228,9,1,35,24,2,287,415,228,7,2,1,4,26,317,417,228,2,2,2,6,26,317,417,242,24,317,417,242,5,1,7,2,5,1,2,318,417,242,2,6,2,5,3,323,418,582,418,582,418,582,419,581,419,581,420,580,420,580,421,579,421,579,421,579,422,578,422,578,422,578,422,578,431,569,424,576,424,576,425,575,426,574,427,573,427,573,427,573,426,574,426,574,435,565,427,573,428,572,429,571,429,571,430,570,430,570,431,569,431,569,431,569,431,569,432,568,433,567,434,566,434,566,435,565,435,565,439,561,436,564,437,563,447,553,437,7,2,554,438,562,439,561,440,560,440,560,440,560,440,560,440,560,440,560,440,560,439,561,439,561,439,561,440,560,440,560,440,560,440,560,444,556,445,555,446,1,2,1,9,541,459,541';
 let __tkMainlandMask = null;
 function getMainlandMask() {
@@ -9274,10 +9644,11 @@ function doGayaTrade() {
   state.gayaTradeCooldown = PACT_GAYA_TRADE_CD;
   addPolicyStat(state.player, 'diplomacy');
   const cap = playerCapitalNode();
-  const eliteGain = 15;
+  const eliteGain = GAYA_TRADE_ELITE_GAIN;
   if (cap) addEliteMain(cap, eliteGain);
-  state.gold += Math.round(15 * polDipGoldMult(state.player));
-  addLog(`[🔩 가야 철기 교역] 가야의 철을 받아 ${cap ? cap.name : '수도'}에 가야 철기병 정예 +${fmtTroops(eliteGain)} 배치 · 교역 금 +${Math.round(15 * polDipGoldMult(state.player))} (AP 1 · 금 ${cost} · ${PACT_GAYA_TRADE_CD}턴 쿨타임)`, 'hangang');
+  const goldBack = Math.round(GAYA_TRADE_GOLD_BACK * polDipGoldMult(state.player));
+  state.gold += goldBack;
+  addLog(`[🔩 가야 철기 교역] 가야의 철을 받아 ${cap ? cap.name : '수도'}에 가야 철기병 정예 +${fmtTroops(eliteGain)} 배치 · 교역 금 +${goldBack} (AP 1 · 금 ${cost} · ${PACT_GAYA_TRADE_CD}턴 쿨타임)`, 'hangang');
   saveState(); render();
   return true;
 }
@@ -9364,12 +9735,7 @@ function renderDiploPanel() {
       const desc = `${fname}에 ${PACT_TURNS}턴 불가침 화친을 제안합니다 (AP 1). ${demand > 0 ? '턴당 금 ' + demand + ' 또는 일시불 ' + Math.round(demand * PACT_TURNS * 0.9) + '(10% 할인).' : '무상.'}${block ? ' 현재 불가: ' + block : ''}`;
       btn = `<button type="button" class="btn" id="btn-pact-propose-${fid}" data-label="${hgEscapeAttr(fname)} 화친 제안" data-desc="${hgEscapeAttr(desc)}" ${canPropose ? '' : 'disabled'} onclick="proposePact('${fid}')">🤝 화친 제안${demand > 0 ? ` (금 ${demand}/턴)` : ' (무상)'}</button>`;
     }
-    if (fid === 'gaya') {
-      const gcost = dipGold(PACT_GAYA_TRADE_COST);
-      const gdesc = `가야 철기 교역 — AP 1 · 금 ${gcost}: 수도 정예 +${fmtTroops(15)} & 교역 금 +15 (${PACT_GAYA_TRADE_CD}턴 쿨타임).`;
-      const gDis = state.ap < 1 || state.gold < gcost || (state.gayaTradeCooldown || 0) > 0;
-      btn += `<button type="button" class="btn" id="btn-gaya-trade" data-label="가야 철기 교역" data-desc="${hgEscapeAttr(gdesc)}" ${gDis ? 'disabled' : ''} onclick="doGayaTrade()">🔩 가야 철기 교역${(state.gayaTradeCooldown || 0) > 0 ? ` (${state.gayaTradeCooldown}턴)` : ` (금 ${gcost})`}</button>`;
-    }
+    // v9.9l (95차): 가야 철기 교역 버튼은 🤝 대외 소탭(#gaya-diplo-row · renderGayaTradeRow)으로 이동 — 여기서는 화친 제안만
     return `<div class="diplo-row${isPact ? ' is-pact' : ''}${block && !isPact ? ' is-blocked' : ''}" data-fid="${fid}">`
       + `<span class="diplo-name"><i class="diplo-dot" style="background:${f.color};"></i>${fname}</span>`
       + `<span class="diplo-state">${stateTxt}</span>${btn}</div>`;
@@ -9377,6 +9743,42 @@ function renderDiploPanel() {
   box.innerHTML = `<div class="diplo-head">🤝 외교 — 화친 (${PACT_TURNS}턴 불가침)</div>`
     + statusHtml + (rowsHtml || '<span class="diplo-note">외교할 세력이 없습니다.</span>')
     + `<div class="diplo-note">화친: 동시 1건 · 종료 후 ${PACT_COOLDOWN}턴 쿨타임 · 체결 ${PACT_MIN_TURNS_TO_BREAK}턴 후 파기 가능 · 상대 동맹국이 공격받아도 화친국은 자동 참전하지 않음</div>` + coalTxt + penTxt;
+}
+
+// ==== v9.9l (95차): 가야 철기 교역 — 🤝 대외 소탭(#gaya-diplo-row)으로 이동 · 효과 한 줄 직접 표시 ====
+//  · 가야가 지도에 살아 있을 때만 표시하고(멸망 시 숨김) · 실행 로직 doGayaTrade() 는 기존 그대로.
+//  · 효과: AP 1 · 금 30 → 수도 정예 +750(내부 15) · 교역 금 +15 · 3턴 쿨타임.
+//  · 외교 금 수입 배율 정책(polDipGoldMult — 교역·조공 진흥 등)이 있으면 교역 금 표시에 반영한다(15→17 등).
+const GAYA_TRADE_ELITE_GAIN = 15;    // 내부 15 = 표시 750명 (fmtTroops)
+const GAYA_TRADE_GOLD_BACK = 15;     // 교역 금 환급 기본 15 (× polDipGoldMult)
+function gayaTradeEffect() {
+  const cost = dipGold(PACT_GAYA_TRADE_COST);   // 외교 신뢰도 하락 중이면 1.5배(45)
+  const dipMult = polDipGoldMult(state.player);
+  return { cost: cost, dipMult: dipMult, goldBack: Math.round(GAYA_TRADE_GOLD_BACK * dipMult), eliteGain: GAYA_TRADE_ELITE_GAIN, cd: PACT_GAYA_TRADE_CD };
+}
+function gayaTradeEffectText() {
+  const fx = gayaTradeEffect();
+  return `AP 1 · 금 ${fx.cost} → 수도 정예 +${fmtTroops(fx.eliteGain)} · 교역 금 +${fx.goldBack} · ${fx.cd}턴 쿨타임`;
+}
+function renderGayaTradeRow() {
+  const box = document.getElementById('gaya-diplo-row');
+  if (!box) return;
+  if (!state) { box.innerHTML = ''; return; }
+  const gayaAlive = state.nodes.some(n => n.owner === 'gaya');
+  if (!gayaAlive) { box.innerHTML = ''; if (box.style) box.style.display = 'none'; return; }
+  if (box.style) box.style.display = '';
+  const fx = gayaTradeEffect();
+  const cdLeft = state.gayaTradeCooldown || 0;
+  const dis = state.ap < 1 || state.gold < fx.cost || cdLeft > 0;
+  const effLine = gayaTradeEffectText();
+  const dmTxt = fx.dipMult > 1.0001 ? ` · 외교 금 수입 ×${Math.round(fx.dipMult * 100) / 100} 반영` : '';
+  const desc = `가야 철기 교역 — ${effLine}${dmTxt}. 가야가 살아 있을 때만 이용할 수 있습니다.`;
+  const stateTxt = cdLeft > 0 ? `쿨타임 ${cdLeft}턴` : (state.gold < fx.cost ? `금 부족 (필요 ${fx.cost})` : (state.ap < 1 ? 'AP 부족' : '교역 가능'));
+  const lbl = `🔩 가야 철기 교역${cdLeft > 0 ? ` (${cdLeft}턴)` : ` (금 ${fx.cost})`}`;
+  box.innerHTML = `<div class="diplo-head">🔩 가야 철기 교역</div>`
+    + `<div class="diplo-row" data-fid="gaya"><span class="diplo-name"><i class="diplo-dot" style="background:${FACTIONS.gaya.color};"></i>${getFactionDisplay('gaya')}</span><span class="diplo-state">${stateTxt}</span>`
+    + `<button type="button" class="btn" id="btn-gaya-trade" data-label="가야 철기 교역" data-desc="${hgEscapeAttr(desc)}" ${dis ? 'disabled' : ''} onclick="doGayaTrade()">${lbl}</button></div>`
+    + `<div class="diplo-note gaya-trade-fx" id="gaya-trade-fx">${effLine}${dmTxt}</div>`;
 }
 
 // v8.11: 반패권 연합 상태 줄 (🤝 대외 소탭 · #coalition-status-label) — 국고 제외 종합 파워 기준
@@ -9528,8 +9930,10 @@ function render() {
 
   renderFactionPowerBox();
   renderOpeningPolicyBox();   // v9.9k (94차): 정보 탭 개국 정책 줄
+  renderAiProjectInfoBox();   // v9.9l (95차): 정보 탭 AI 대업 현황(진행·완료·방향)
   renderHegemonPanel();
   renderDiploPanel();
+  renderGayaTradeRow();   // v9.9l (95차): 🤝 대외 소탭 가야 철기 교역 (효과 한 줄 포함)
   renderEraQuestList();
 
   // 9차 패치: 3턴 이내뿐 아니라 가장 가까운 다음 시대 퀘스트를 항상 배너에 표시 (이미 스킵되는 퀘스트는 제외)
@@ -9859,6 +10263,7 @@ function render() {
     spBtn.textContent = '특수병종 (복속 필요)';
     spBtn.disabled = true;
   }
+  renderSpecialPicker();   // v9.9l (95차): 해금 특수병 2종 이상이면 군사 탭에 선택 칩 표시
   // v8.2: 진형(대형) 프리셋 3버튼 + 진형 줄 (전열 창 · 중열 궁 · 후열 기)
   const selForm = formationOf(sel);
   const formLineEl = document.getElementById('sel-formation-line');
@@ -12004,16 +12409,58 @@ function getYearBadgeText() {
   return `📜 ${y}년 ${getSeasonWord(state.turn)} · ${state.turn}턴`;
 }
 
+// ==== v9.9l (95차): 이민족 특수병 선택제 ====
+//  · 해금된 특수병을 전부 모아(getUnlockedSpecialNames) 플레이어가 고른 state.selectedSpecialUnit 을 쓴다.
+//  · 고른 값이 없거나(구 세이브 null) 해금 목록에 없으면 기존 우선순위 첫 항목 → 기존 호출부 10여 곳 그대로 호환.
+//  · 해금 조건·효과·복속 수입·복속 보상은 v9.9k 그대로(바뀐 것은 '여러 종이면 고를 수 있다'뿐).
+function getUnlockedSpecialNames() {
+  if (!state || !Array.isArray(state.nodes)) return [];
+  const out = [];
+  const hasOwnNode = id => state.nodes.some(n => n.id === id && n.owner === state.player);
+  const vassals = Array.isArray(state.vassals) ? state.vassals : [];
+  if (state.nodes.some(n => n.owner === state.player && n.region === 'wa')) out.push('왜 상륙보병');
+  if (vassals.includes('거란') || hasOwnNode('khitan')) out.push('거란 기마궁수');
+  if (vassals.includes('말갈') || hasOwnNode('mohe')) out.push('말갈 산악돌격대');
+  if (hasOwnNode('otukan')) out.push('돌궐 철기병');   // v9.9d (86차): 돌궐 정벌 시 해금
+  if (hasOwnNode('yuyeon_otukan')) out.push('유연 철기병');   // v9.9i (91차): 유연 정벌 시 해금
+  if (vassals.includes('가야')) out.push('가야 철갑기병');
+  if (hasOwnNode('tamna')) out.push('탐라 해전대');
+  return out;
+}
 function getUnlockedSpecialName() {
-  if (state.nodes.some(n => n.owner === state.player && n.region === 'wa')) return '왜 상륙보병';
-  if (state.vassals.includes('거란') || state.nodes.some(n => n.id === 'khitan' && n.owner === state.player)) return '거란 기마궁수';
-  if (state.vassals.includes('말갈') || state.nodes.some(n => n.id === 'mohe' && n.owner === state.player)) return '말갈 산악돌격대';
-  if (state.nodes.some(n => n.id === 'otukan' && n.owner === state.player)) return '돌궐 철기병';   // v9.9d (86차): 돌궐 정벌 시 해금
-  if (state.nodes.some(n => n.id === 'yuyeon_otukan' && n.owner === state.player)) return '유연 철기병';   // v9.9i (91차): 유연 정벌 시 해금
-  if (state.vassals.includes('가야')) return '가야 철갑기병';
-  const tamna = state.nodes.find(n => n.id === 'tamna');
-  if (tamna && tamna.owner === state.player) return '탐라 해전대';
-  return null;
+  const names = getUnlockedSpecialNames();
+  if (!names.length) return null;
+  const sel = state && state.selectedSpecialUnit;
+  return (sel && names.indexOf(sel) >= 0) ? sel : names[0];
+}
+// 플레이어가 특수병 선택 칩을 누를 때 — 해금 목록에 있는 이름만 받는다
+function selectSpecialUnit(name) {
+  if (!state) return null;
+  const names = getUnlockedSpecialNames();
+  if (!name || names.indexOf(name) < 0) return null;
+  if (state.selectedSpecialUnit === name) return name;
+  state.selectedSpecialUnit = name;
+  saveState();
+  const eff = specialUnitEffectOf(name);
+  addLog(`[🏹 특수병 선택] 이번 모집은 ${josa('[' + name + ']', '으로/로')} 편성합니다${eff ? ` — ${eff.effect}` : ''}`, '');
+  render();
+  return name;
+}
+// 특수병 선택 칩 — 해금이 2종 이상일 때만 노드 패널 군사 탭(#act-special 아래)에 표시 · 1종이면 숨김
+function renderSpecialPicker() {
+  const box = document.getElementById('special-picker');
+  if (!box) return;
+  const names = getUnlockedSpecialNames();
+  if (!state || names.length < 2) { box.innerHTML = ''; if (box.classList) box.classList.add('hidden'); return; }
+  if (box.classList) box.classList.remove('hidden');
+  const cur = getUnlockedSpecialName();
+  let h = `<span class="sp-pick-label">특수병 선택</span>`;
+  names.forEach((nm, i) => {
+    const eff = specialUnitEffectOf(nm);
+    const on = nm === cur;
+    h += `<button type="button" class="sp-chip${on ? ' is-active' : ''}" id="sp-chip-${i}" aria-pressed="${on ? 'true' : 'false'}" data-unit="${hgEscapeAttr(nm)}" data-label="${hgEscapeAttr(nm)} 선택" data-desc="${hgEscapeAttr(eff ? nm + ' — ' + eff.effect : nm)}" onclick="selectSpecialUnit('${hgEscapeAttr(nm)}')">${on ? '✓ ' : ''}${nm}</button>`;
+  });
+  box.innerHTML = h;
 }
 
 // ==== 19차 패치 (v8.9): 장수 고유 개인 특성 — 사료의 유명 역사 장수를 일반 장수와 구분 ====
@@ -13125,29 +13572,7 @@ function endTurn() {
 
   const doneP = new Set(state.completedProjects || []);
   // v8.2 대업 B안 규칙 효과: 고구려 「남하 평양 대도읍」 — 한강 보유 시 매 턴 금 +25
-  let projGold = 0;
-  if (hasProj('gog_south_capital') && playerHasHg) projGold += 25;
-  // v8.4 건설 대업: 불교 공인·사찰 건립 +45 (매 턴 국고) — v9.9b: 고아 id 'cheomseongdae' 훅 제거
-  if (hasProj('buddhism')) projGold += 45;
-  // v9.8b (57차): 6세기 전용 대업 — 매 턴 국고
-  if (hasProj('gog6c_hangang_retake') && playerHasHg) projGold += 25;   // 고구려: 한강 유역 탈환 — 한강 보유 시 +25
-  if (hasProj('baek6c_hangang_restore') && playerHasHg) projGold += 25;   // 백제: 한강 수복 — 한강 보유 시 +25
-  if (hasProj('baek6c_sabi_restore')) projGold += 45;   // 백제: 사비 도성 중흥
-  if (hasProj('baek6c_neungsa_buddhism')) projGold += 35;   // 백제: 능사·불교 중흥
-  if (hasProj('silla6c_hangang_manage') && playerHasHg) projGold += 25;   // 신라: 한강·당항성 경영 — 한강 보유 시 +25
-  if (hasProj('silla6c_hwangnyongsa')) projGold += 45;   // 신라: 황룡사 창건
-  // v9.8t (76차): 4·5세기 대업 표 분리 — 매 턴 국고 효과
-  if (hasProj('gog4c_qin_diplomacy')) projGold += 25;
-  if (hasProj('gog4c_yullyeong')) projGold += 35;
-  if (hasProj('gog4c_bulgyo')) projGold += 45;
-  if (hasProj('silla4c_goguryeo_qin')) projGold += 25;
-  if (hasProj('silla4c_marripgan')) projGold += 35;
-  if (hasProj('silla4c_qin_envoys')) projGold += 25;
-  if (hasProj('gog5ce_yeongnak')) projGold += 35;
-  if (hasProj('silla5ce_goguryeo_aid')) projGold += 25;
-  if (hasProj('silla5ce_bulgyo')) projGold += 30;
-  if (hasProj('silla5c_bulgyo')) projGold += 30;
-  if (hasProj('silla5c_capital')) projGold += 20;
+  const projGold = projGoldBonusFor(state.player);   // v9.9l: 대업 '매 턴 금 +N' — 플레이어·AI 공용 함수(projGoldBonusFor)로 이동
   const seaTradeMult = 1.0;   // v8.2: 구 해상 교역 대업(+25% 일괄)은 백제 「해상 제국」 규칙 효과(해상 교역 +25%)로 대체
 
   const ssn = getSeason(state.turn);
@@ -13615,7 +14040,10 @@ function endTurn() {
     if (!aiNodes.length) return;
 
     const base = aiTable[ai] || { label:'독자형', atk:0.25, def:0.75, eco:0.65, dip:0.50 };
-    const aiPers = aiPersonalityFor(ai, state.scenarioId);   // v9.8a: 국가별 AI 성향 (6대 세력 · 중립 소국 null)
+    const aiPersBase = aiPersonalityFor(ai, state.scenarioId);   // v9.8a: 국가별 AI 성향 (6대 세력 · 중립 소국 null)
+    // v9.9l (95차): AI 가 찍은 대업이 성향의 방향타 — 목표 가중치(+소폭)·승산 임계값(±0.02)·외교 적극성만 조정한다(과도한 폭주 방지)
+    const aiProjDir = aiProjectDirectionFor(ai);
+    const aiPers = aiProjDir ? aiProjectPersonalityWithDir(aiPersBase, aiProjDir) : aiPersBase;
     const aiPress = aiScenarioPressure(ai, state.scenarioId);   // v9.8b: 6c 한정 고구려 압박(북제·북주·거란·말갈·신라) · v9.8v: 4c 백제 평양 압박 추가
     if (!state.aiModes) state.aiModes = {};
     let mode = state.aiModes[ai];
@@ -13642,7 +14070,7 @@ function endTurn() {
     if (typeof state.aiGold[ai] !== 'number' || isNaN(state.aiGold[ai])) state.aiGold[ai] = 0;
     const aiIncomeBase = aiNodes.reduce((s, n) => s + nodeEffectiveIncome(n), 0);   // v9.8g: 내정 특성 반영 (AI는 장수 없음 — 같은 함수)
     const aiCapTaxMult = capitalTaxMult(ai, state.turn);   // v8.15: AI 수도 상실 페널티 — 3턴간 세수 -12%
-    const aiIncome = Math.round(aiIncomeBase * scenarioIncomeMult(ai) * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용 · v9.8n: 6c 고구려 세수 -5%
+    const aiIncome = Math.round(aiIncomeBase * scenarioIncomeMult(ai) * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult) + projGoldBonusFor(ai);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용 · v9.8n: 6c 고구려 세수 -5% · v9.9l: AI 대업 '매 턴 금 +N'(플레이어와 같은 함수·같은 금액)
     // 6차 패치: 광개토 편 고구려 초반 세수 +30금(1~5턴 한정) + 국고 상한(초과분 소멸 — 무한 누적 방지)
     const aiEarlyBonus = earlyGoguryeoBonusFor(state.turn - 1, ai) + earlyBaekje6cBonusFor(state.turn - 1, ai);   // v9.7h: 신라 AI 초반 +20금 보정 제거(고구려 +30만 유지) · v9.8n: 6c 백제 AI 초반 +20금
     // v8.0: AI 거점에도 플레이어와 같은 인구 상한 초과 유지비 적용 (초과분 20당 금 2)
@@ -13650,6 +14078,13 @@ function endTurn() {
     const aiUpkeep = aiNodes.length * AI_UPKEEP_PER_CASTLE + aiExcessUpkeep;
     const aiCap = aiGoldCapFor(ai);
     state.aiGold[ai] = Math.min(aiCap, Math.max(0, state.aiGold[ai] + aiIncome + aiEarlyBonus - aiUpkeep));
+    // ==== v9.9l (95차): AI 대업 — 진행(남은 턴 -1 → 완료) → 없으면 성향·상황 점수로 하나 골라 착수(비용 cost · 턴 turns · 같은 완료 효과) ====
+    aiProjectTurnFor(ai);
+    // v9.9l: 백제 능사·불교 중흥(건설 대업) — 매 턴 수도 정예 +250(내부 +5) · 플레이어 endTurn 의 같은 훅과 동일
+    if (hasProj('baek6c_neungsa_buddhism', ai)) {
+      const projCapN = aiCapitalNode(ai);
+      if (projCapN) addEliteMain(projCapN, 5);
+    }
     // 1-b) 성별 기본 자동 충원 + 정예·방어 소폭 보강 (10차 패치: AI eco_2 A 둔전 진흥 +1)
     //      v8.0: 인구 상한 이상이면 자동 충원 차단, 상한까지 부분 충원 (일반+정예 합산 기준)
     const autoReinf = (AI_AUTO_REINFORCE_BY_DIFF[diff.id] || 5) + polAutoReinforce(ai);
@@ -13662,7 +14097,7 @@ function endTurn() {
         const rem = room - addN;
         if (rem > 0) addEliteMain(n, Math.min(eliteGain, rem, Math.max(0, maxE - (eliteMainOf(n) + eliteSecOf(n)))));   // v9.8n: 자동 승격은 주력 정예
       }
-      if (Math.random() < base.def * 0.22) raiseDef(n, 2, DEF_CAP_AI);
+      if (Math.random() < base.def * 0.22) raiseDef(n, 2, projDefCapFor(ai, n));   // v9.9l: AI 대업 방어 상한(없으면 DEF_CAP_AI 30 그대로)
     });
 
     // 1-c) 6차 패치: AI 행동력(AP) 예산 — 전선 징병·공격·방어 보강이 모두 AP 1과 국고를 소모한다.
@@ -13793,7 +14228,7 @@ function endTurn() {
       const counter = attackCounterMult(strong, n, {}, {});
       // v9.8h: AI 해로 공격도 플레이어와 같은 수군 구조 — 국가 수군 보정(백제 +25% 등) × 해로 상륙 상쇄 배율 (sea2 = 장거리 2해로)
       const navalMult = seaEdge ? navalAttackMult(ai, true, !!sea2) : 1;
-      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5%
+      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult — 플레이어와 같은 훅)
     };
     const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2);
     const aiDefEst = (n, strong, sea2, seaEdge) => {
@@ -13936,6 +14371,10 @@ function endTurn() {
         if (!wasAbandonedT) {   // v9.9k (94차): 개국 정책 fx.captureElite — AI 도 점령 시 주력 정예 +N (플레이어와 같은 훅)
           const aiCapE = polCaptureElite(ai);
           if (aiCapE > 0) { t.eliteMain += aiCapE; addLog(`[🃏 AI 개국 정책] ${aiName} 점령 정예 — ${t.name} 주력 정예 +${fmtTroops(aiCapE)}`, ''); }
+        }
+        if (!wasAbandonedT) {   // v9.9l (95차): AI 대업 점령 정예 보너스 — 플레이어 projCaptureEliteBonus 와 같은 훅(신라 독자 북진·삼국 정립 공세 +12 · 북방 대업 +15)
+          const aiProjCapE = projCaptureEliteBonus(t);
+          if (aiProjCapE > 0) { t.eliteMain += aiProjCapE; addLog(`[🏛️ AI 대업] ${aiName} 점령 보너스 — ${t.name} 주력 정예 +${fmtTroops(aiProjCapE)}`, ''); }
         }
         t.special = 0;   // 22차 패치(v8.12): AI는 특수병을 쓰지 않는다 — 함락된 거점에 남던 수비측 특수병을 정리(이전에는 그대로 남아 AI 방어 1.6배에 쓰임)
         // v9.6: 성 함락 — 성 안에 있던 주장·부장을 각각 따로 기존 함락 처리(소실)
@@ -14831,12 +15270,12 @@ function endTurn() {
       if (aiFortified.size < AI_FORTIFY_PER_TURN && !isNeutralCap && aiFronts.length && state.aiGold[ai] >= aiFortCost) {
         const capFortPrio = (n) => ((aiCapRiskNow && aiCapRiskNow.atRisk && aiCapNode && n.id === aiCapNode.id) ? 1 : 0) + ((aiCrisisMode && aiPers && aiPers.crisis && (n.id === aiCapId || AI_CORE_NODE_IDS.indexOf(n.id) >= 0)) ? 2 : 0);   // v8.15: 수도 위험 시 수도 우선 · v9.8a: 위기 전환 시 핵심 거점 보강 우선
         const fortCand = aiFronts
-          .filter(n => !aiFortified.has(n.id) && n.defBonus < DEF_CAP_AI &&
+          .filter(n => !aiFortified.has(n.id) && n.defBonus < projDefCapFor(ai, n) &&   // v9.9l: AI 대업 방어 상한 반영(없으면 DEF_CAP_AI 30)
             aiThreatOf(n) >= (n.troops + eliteThreatPower(n, 1.5)) * FACTIONS[ai].defBonus * (1 + n.defBonus / 100) * AI_FORTIFY_THREAT_RATIO)
           .sort((a, b) => (capFortPrio(b) - capFortPrio(a)) || (a.defBonus - b.defBonus) || ((a.troops + eliteTotalOf(a)) - (b.troops + eliteTotalOf(b))))[0];
         if (fortCand) {
           state.aiGold[ai] -= aiFortCost;
-          raiseDef(fortCand, AI_FORTIFY_GAIN, DEF_CAP_AI);
+          raiseDef(fortCand, AI_FORTIFY_GAIN, projDefCapFor(ai, fortCand));
           addPolicyStat(ai, 'fortifies');   // 10차 패치: AI 방어 보강 카운터
           aiFortified.add(fortCand.id);
           aiAp -= 1;
@@ -17079,8 +17518,8 @@ const TK_SUBTAB_DEFS = {
   ],
   admin: [
     { id: 'tax', panel: 'admin-sub-panel-tax', label: '🏛️ 행정', full: '🏛️ 행정·조세', desc: '긴급 군령 (+1AP) · 전선 보급' },
-    { id: 'diplo', panel: 'admin-sub-panel-diplo', label: '🤝 대외', full: '🤝 대외 외교', desc: '화북·남조·왜·탐라 교역·외교 · 연합 이간질' },
-    { id: 'neighbor', panel: 'admin-sub-panel-diplo-neighbor', label: '🚩 화친·복속', full: '🚩 화친·복속', desc: '화친 (5턴 불가침) · 철기 교역 · 복속 · 나제동맹' },
+    { id: 'diplo', panel: 'admin-sub-panel-diplo', label: '🤝 대외', full: '🤝 대외 외교', desc: '화북·남조·왜·탐라·가야 교역·외교 · 연합 이간질' },
+    { id: 'neighbor', panel: 'admin-sub-panel-diplo-neighbor', label: '🚩 화친·복속', full: '🚩 화친·복속', desc: '화친 (5턴 불가침) · 복속 · 나제동맹' },
     { id: 'hegemon', panel: 'admin-sub-panel-hegemon', label: '👑 패권', full: '👑 패권·조공', desc: '책봉 · 조공' }
   ]
 };
@@ -17914,7 +18353,7 @@ function tkReplayLogTier(text) {
   if (t.indexOf('[🏛️ 대업 효과]') === 0) return 0;
   if (t.indexOf('[해상제국 위업]') === 0) return 0;
   if (t.indexOf('[AI]') === 0) return 1;
-  if (/^\[(🛡️ 요충지 수비 집결|⚔️ 요충지 수복 집결|👑 수도 수비 보강|👑 수도 수복 집결|👑 수도 수비 징병|🛡️ 원정군 방어 전환|공성 병기 제작|공성 병기 소실|📜 AI 정책|🃏 AI 개국 정책|🤝 AI 외교 연합|🤝 AI 양면전 화친|🧠 AI 성향|🧠 AI 통수!|🤝 AI 외교)\]/.test(t)) return 1;
+  if (/^\[(🛡️ 요충지 수비 집결|⚔️ 요충지 수복 집결|👑 수도 수비 보강|👑 수도 수복 집결|👑 수도 수비 징병|🛡️ 원정군 방어 전환|공성 병기 제작|공성 병기 소실|📜 AI 정책|🃏 AI 개국 정책|🏛️ AI 대업|🤝 AI 외교 연합|🤝 AI 양면전 화친|🧠 AI 성향|🧠 AI 통수!|🤝 AI 외교)\]/.test(t)) return 1;
   if (t.indexOf('[전투 수치]') === 0) return 2;
   if (t.indexOf('[⭐ 장수 성장]') === 0) return 2;
   if (t.indexOf('[🛡️ 부장 잔류]') === 0) return 2;
@@ -18221,6 +18660,7 @@ if (saved && saved.nodes && saved.nodes.length >= 38 && saved.nodes.every(n => n
   ensureAiGold();
   ensurePolicies();
   ensureOpeningPolicyState(state);   // v9.9k: 0번 슬롯 개국 정책 — 구 세이브엔 없으니 null(없음)
+  ensureAiProjects(state);   // v9.9l (95차): AI 대업 기록 구 세이브 호환
   // v9.9k (94차): 카드 선택 도중 새로고침된 저장본(등급은 굴렸는데 카드가 아직 없음) → 카드 화면을 다시 띄운다
   if (typeof tkOpeningCardsBegin === 'function' && TK_POLICY_FLAGS.openingCards && state.openingTier && !state.openingPolicy && !state.gameOver) tkOpeningCardsBegin(state.scenarioId, state.player, () => {});
   ensureCityPopCaps(state);
