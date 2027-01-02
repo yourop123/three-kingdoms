@@ -776,15 +776,18 @@ svg.tk-fx-layer text {
 .oc-src { font-size: 0.67rem; color: #8f8371; margin-top: 3px; line-height: 1.35; overflow-wrap: anywhere; }
 .oc-foot { font-size: 0.67rem; color: #8f8371; text-align: center; margin: 0; line-height: 1.4; }
 .oc-curse-list { display: flex; flex-direction: column; gap: 6px; }
-.oc-curse-card { display: block; width: 100%; text-align: left; background: linear-gradient(180deg, #2a1f1b, #201713); border: 1px solid #5e4034; border-radius: 11px; padding: 8px 11px; color: #efe2cc; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.oc-curse-card:active { transform: scale(0.99); border-color: #d9906a; }
+/* v9.9m (98차 · 사용자 확정): 극한 전용 저주 카드 4장 — 갈색/황토 → 어두운 크림슨/와인(전쟁·위험 분위기) · 「비겁자의 낙원」은 차분한 슬레이트로 구분 (CSS 만 · 로직·수치 무변) */
+.oc-curse-card { display: block; width: 100%; text-align: left; background: linear-gradient(180deg, #3a1218, #260c11); border: 1px solid #7a2733; border-radius: 11px; padding: 8px 11px; color: #f5e6e2; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 160, 160, 0.06); }
+.oc-curse-card:active { transform: scale(0.99); border-color: #e06a6a; }
 .oc-curse-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.oc-curse-name { font-size: 0.92rem; font-weight: 800; color: #ffd9c2; }
-.oc-curse-type { font-size: 0.64rem; font-weight: 800; color: #f0b090; border: 1px solid rgba(240, 150, 110, 0.45); background: rgba(200, 90, 60, 0.14); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
-.oc-curse-desc { font-size: 0.78rem; font-weight: 700; color: #f2c79e; margin-top: 3px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
-.oc-curse-tip { font-size: 0.71rem; color: #b9a892; margin-top: 2px; line-height: 1.38; word-break: keep-all; }
-.oc-curse-reward { font-size: 0.68rem; color: #9fd0a0; margin-top: 3px; }
+.oc-curse-name { font-size: 0.92rem; font-weight: 800; color: #ffe1dc; }
+.oc-curse-type { font-size: 0.64rem; font-weight: 800; color: #ffd0cb; border: 1px solid rgba(224, 104, 110, 0.60); background: rgba(120, 24, 36, 0.60); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.oc-curse-desc { font-size: 0.78rem; font-weight: 700; color: #f6cfc9; margin-top: 3px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.oc-curse-tip { font-size: 0.71rem; color: #cfa9a4; margin-top: 2px; line-height: 1.38; word-break: keep-all; }
+.oc-curse-reward { font-size: 0.68rem; color: #a8d6a8; margin-top: 3px; }
 .oc-skip { width: 100%; margin-top: 4px; }
+#opening-curse-overlay .oc-skip { background: linear-gradient(180deg, #474c56, #343941); border-color: #626a78; color: #e6eaf0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+#opening-curse-overlay .oc-skip:active { border-color: #8d97a8; }
 /* 정보 탭(📊 파워) 맨 위 개국 정책 줄 */
 #opening-card-info { padding: 8px 9px 8px; border-left-color: #b5654d; display: flex; flex-direction: column; gap: 3px; }
 /* v9.9l (95차): AI 대업 현황 카드 — 정보 탭(📊 파워) 개국 정책 아래 */
@@ -799,11 +802,11 @@ svg.tk-fx-layer text {
 .oc-info-row { font-size: 0.76rem; color: #e3d3b4; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .oc-info-row b { color: #fff3dc; }
 .oc-info-type { font-size: 0.66rem; color: #e8c06a; }
-.oc-info-curse { color: #f2c79e; }
+.oc-info-curse { color: #f3bdb6; }
 .oc-info-sub { color: #9c8f7a; }
 .oc-info-ai { font-size: 0.72rem; color: #c7b9a2; line-height: 1.42; word-break: keep-all; overflow-wrap: anywhere; }
 .oc-info-ai-name { color: #d9c08a; font-weight: 700; }
-.oc-curse-badge { font-size: 0.68rem; font-weight: 800; color: #ffb48f; border: 1px solid rgba(240, 150, 110, 0.45); background: rgba(200, 90, 60, 0.14); border-radius: 999px; padding: 1px 7px; }
+.oc-curse-badge { font-size: 0.68rem; font-weight: 800; color: #ffc9c4; border: 1px solid rgba(224, 104, 110, 0.55); background: rgba(120, 24, 36, 0.55); border-radius: 999px; padding: 1px 7px; }   /* v9.9m: 저주 배지도 크림슨 톤으로 통일 */
 .end-opening-line { font-size: 0.8rem; color: #d5c8b2; line-height: 1.5; margin: 6px 0 0; }
 .end-opening-win-line { font-size: 1.02rem; font-weight: 800; color: #ffd98a; line-height: 1.5; margin: 10px 0 0; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }   /* v9.9k (94차): 극한 승리 문구 */
 .oc-coward-badge { border-color: #8fb7d6; color: #b9dcf5; }   /* 「비겁자의 낙원」 배지 */
@@ -1838,6 +1841,8 @@ svg.tk-tut-map-layer.is-on { display: block; }
             <div id="opening-card-info" class="info-card"></div>
             <!-- v9.9l (95차): AI 삼국 대업 현황(진행 중·완료·방향) 공개 -->
             <div id="ai-project-info" class="info-card"></div>
+            <!-- v9.9m (98차): AI 장수 현황(등용·주장·부장 배치) 공개 -->
+            <div id="ai-general-info" class="info-card"></div>
             <div id="faction-power-box" class="info-card"></div>
             <!-- v8.9 UI 정리: 🏛️ 대업·내정 현황 요약 줄(#info-overview-box)은 상단 바·대업 탭과 중복이라 화면에서 제거 -->
           </div>
@@ -2136,7 +2141,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9l';
+const TK_GAME_VERSION = 'v9.9m';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2397,6 +2402,32 @@ function earlyBaekje6cBonusFor(turnEnded, factionId) {
   if (turnEnded < 1 || turnEnded > EARLY_BAEKJE6C_TURNS) return 0;
   return EARLY_BAEKJE6C_BONUS;
 }
+
+// ==== v9.9m (98차): AI 비대칭 보강 — 정예-only 징병 · AI 장수 · 전략 수송 · 긴급 군령 · 전선 보급 · 소모 공격 승산 구간 ====
+//  · 사용자 승인(2027-01-02): 플레이어만 누리던 비대칭(정예 통째 생산·장수·전략 수송·긴급 군령·전선 보급)을 AI 도 같은 규칙으로 쓴다.
+//  · 스위치: TK_POLICY_FLAGS.aiAsym (기본 true) — ?ai_asym=0 또는 globalThis.__TK_POLICY_FLAGS__ { aiAsym:false } 로 전부 끈다(대조 측정용).
+//  · 보류(건드리지 않음): 특수병(AI t.special = 0) · AI_GOLD_CAP 700 — 사용자 미확정.
+const AI_ASYM_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong'];   // 주요 6개국 (기존 후방 수송·AI 강행군과 같은 목록)
+// ① AI 정예-only 징병 (플레이어 기준: 금 55 → 주력 정예 +30 / 금 40 → 보조 정예 +25)
+const AI_ELITE_LEVY_MIN_TURN = 6;        // 초반 전선 안정화(1~5턴)는 기존 혼합 징병 유지
+const AI_ELITE_LEVY_RESERVE = 60;        // 정예-only 징병 뒤 국고에 남길 최소 예비금
+const AI_ELITE_LEVY_CHANCE = { normal: 0.30, hard: 0.70, very_hard: 0.55 };   // 조건 충족 시 턴당 선택 확률 (보통 보수적 · hard 적극 · very_hard 는 100%로 돌리면 혼합 징병(35금→40명)보다 금 효율이 나빠져 오히려 AI 가 약해짐 → 0.55 [v2 조정])
+// ② AI 장수 (플레이어 장수 등용과 같은 비용·풀: AP 1 · 금 30 · 같은 이름 풀 · 동명이인 제외)
+const AI_GENERAL_COST = 30;
+const AI_GENERAL_RESERVE = 40;
+const AI_GENERAL_CHANCE = { normal: 0.45, hard: 0.30, very_hard: 0.85 };   // v2: hard 0.70 → 0.30
+// ③ AI 긴급 군령 (플레이어: 금 65 → AP +1 · 턴당 1회)
+const AI_EXTRA_AP_COST = 65;
+const AI_EXTRA_AP_RESERVE = 80;   // v2 조정: 60 → 80 (국고 ≥ 145)
+const AI_EXTRA_AP_CHANCE = { normal: 0.25, hard: 0.20, very_hard: 0.90 };   // v2: hard 0.60 → 0.20
+// ④ AI 전선 보급 (플레이어: AP 0 · 금 280(정책 할인) → 전선 성+연결 최대 4곳 주력 정예 +16 · 방어 +8% · 2턴 쿨타임)
+const AI_WARCHEST_RESERVE = 200;   // v2 조정: 40 → 200 (국고 ≥ 480 — 남는 금이 있을 때만: 280금은 징병 8회 값이라 늘 쓰면 AI 가 말라 죽는다)
+const AI_WARCHEST_CHANCE = { normal: 0.30, hard: 0.20, very_hard: 0.95 };   // v2: hard 0.65 → 0.20
+const AI_WARCHEST_COOLDOWN_TURNS = 2;
+const AI_WARCHEST_DEF_GAIN = 8;
+const AI_WARCHEST_MIN_TARGETS = 2;       // 사용 성 + 연결 성 중 인구 여유가 있는 곳이 2곳 이상일 때만
+// ⑤ 전략 수송: 이 이상 국고가 여유로우면 공세 방향(목표 가중치) 비중 ↑ · 부족하면 위험·얇은 곳 위주
+const AI_LOGISTICS_RICH_GOLD = 180;
 
 // ==== 7차 패치 (v7.6): 패권국 조공·책봉 (2안 — 황금빛 패권국 전용 패널, 능동 선택지) ====
 const HEGEMON_EXPAND_BONUS = 4;          // 패권 영토 기준 = 반패권 연합 결성 기준과 동일 (시작 거점 + 4성)
@@ -2697,7 +2728,7 @@ const POLICY_DEFS = {
 // · 시뮬 스위치: TK_POLICY_FLAGS = { overrides: 전용 정책, aiSelector: 새 AI 선택기, neutral: 중립 정책 }
 //   → URL 쿼리 ?pol_override=0 / ?pol_ai=0 / ?pol_neutral=0 또는 globalThis.__TK_POLICY_FLAGS__ 로 켜고 끈다.
 const TK_POLICY_FLAGS = (function () {
-  const d = { overrides: true, aiSelector: true, neutral: true, openingCards: true, curseSkip: true, aiProjects: true };   // v9.9k (94차): openingCards = 개국 정책 카드·등급·저주 · curseSkip = 극한에서 「비겁자의 낙원」(저주 없이 시작) 허용 · v9.9l (95차): aiProjects = AI 삼국도 같은 규칙으로 대업 추진
+  const d = { overrides: true, aiSelector: true, neutral: true, openingCards: true, curseSkip: true, aiProjects: true, aiAsym: true, aiAsymRaid: true, aiAsymElite: true, aiAsymGen: true, aiAsymLogi: true, aiAsymCmd: true };   // v9.9m (98차): aiAsym=총 스위치 · 항목별 aiAsymRaid(소모 공격 승산 구간)·aiAsymElite(정예-only 징병)·aiAsymGen(AI 장수)·aiAsymLogi(전략 수송)·aiAsymCmd(긴급 군령+전선 보급) — 원인 분리용 · v9.9k (94차): openingCards = 개국 정책 카드·등급·저주 · curseSkip = 극한에서 「비겁자의 낙원」(저주 없이 시작) 허용 · v9.9l (95차): aiProjects = AI 삼국도 같은 규칙으로 대업 추진 · v9.9m (98차): aiAsym = AI 비대칭 보강(정예-only 징병·AI 장수·전략 수송·긴급 군령·전선 보급·소모 공격 승산 구간)
   const isOff = v => (v === false || v === 0 || v === '0' || v === 'false' || v === 'off');
   const isOn = v => (v === true || v === 1 || v === '1' || v === 'true' || v === 'on');
   try {
@@ -2709,6 +2740,8 @@ const TK_POLICY_FLAGS = (function () {
       if (isOff(g.openingCards)) d.openingCards = false; else if (isOn(g.openingCards)) d.openingCards = true;
       if (isOff(g.curseSkip)) d.curseSkip = false; else if (isOn(g.curseSkip)) d.curseSkip = true;
       if (isOff(g.aiProjects)) d.aiProjects = false; else if (isOn(g.aiProjects)) d.aiProjects = true;   // v9.9l (95차)
+      if (isOff(g.aiAsym)) d.aiAsym = false; else if (isOn(g.aiAsym)) d.aiAsym = true;   // v9.9m (98차): AI 비대칭 보강 스위치
+      ['aiAsymRaid', 'aiAsymElite', 'aiAsymGen', 'aiAsymLogi', 'aiAsymCmd'].forEach(k => { if (isOff(g[k])) d[k] = false; else if (isOn(g[k])) d[k] = true; });
     }
   } catch (e) {}
   try {
@@ -2721,6 +2754,12 @@ const TK_POLICY_FLAGS = (function () {
       const eop = get('pol_opening'); if (eop !== null) d.openingCards = !isOff(eop);   // v9.9k: ?pol_opening=0 → 개국 카드·등급·저주 끔
       const ecs = get('curse_skip'); if (ecs !== null) d.curseSkip = !isOff(ecs);   // ?curse_skip=0 → 극한에서도 「비겁자의 낙원」 숨김(저주 필수)
       const eap = get('pol_aiproj'); if (eap !== null) d.aiProjects = !isOff(eap);   // v9.9l (95차): ?pol_aiproj=0 → AI 대업 끔
+      const eas = get('ai_asym'); if (eas !== null) d.aiAsym = !isOff(eas);   // v9.9m (98차): ?ai_asym=0 → AI 비대칭 보강 끔
+      const easr = get('ai_asym_raid'); if (easr !== null) d.aiAsymRaid = !isOff(easr);   // ?ai_asym_raid=0 → 소모 공격 승산 구간 확대만 끔
+      const ease = get('ai_asym_elite'); if (ease !== null) d.aiAsymElite = !isOff(ease);   // ?ai_asym_elite=0 → AI 정예-only 징병만 끔
+      const easg = get('ai_asym_gen'); if (easg !== null) d.aiAsymGen = !isOff(easg);   // ?ai_asym_gen=0 → AI 장수만 끔
+      const easl = get('ai_asym_logi'); if (easl !== null) d.aiAsymLogi = !isOff(easl);   // ?ai_asym_logi=0 → AI 전략 수송만 끔
+      const easc = get('ai_asym_cmd'); if (easc !== null) d.aiAsymCmd = !isOff(easc);   // ?ai_asym_cmd=0 → AI 긴급 군령·전선 보급만 끔
     }
   } catch (e) {}
   return d;
@@ -5666,6 +5705,15 @@ const AI_PROJECT_FACTIONS = ['goguryeo', 'baekje', 'silla'];   // 대업 표가 
 const AI_PROJECT_RESERVE = 60;   // 대업 비용 외에 국고에 남겨 둘 최소 예비금
 const AI_BUILD_PROJECT_MAX = 2;  // v9.9l (95차): AI 건설 대업 한도 — 플레이어(BUILD_PROJECT_MAX 2)와 동일(사용자 지시로 1 → 2 원복 · "AI랑 사람이랑 기본 전제는 똑같았으면" 원칙)
 function aiProjectsEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiProjects); }
+// v9.9m (98차): AI 비대칭 보강 스위치 — 정예-only 징병 · AI 장수 · 전략 수송 · 긴급 군령 · 전선 보급 · 소모 공격 승산 구간 (기본 true · ?ai_asym=0 · { aiAsym:false })
+function aiAsymEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiAsym); }
+// 항목별 스위치 (원인 분리용): feat = 'Raid' | 'Elite' | 'Gen' | 'Logi' | 'Cmd' — 총 스위치 aiAsym 이 꺼져 있으면 항상 false
+function aiAsymOn(feat) { if (!aiAsymEnabled()) return false; return !(feat && TK_POLICY_FLAGS && TK_POLICY_FLAGS['aiAsym' + feat] === false); }
+function ensureAiAsymState(st) {
+  const s = st || state;
+  if (!s) return;
+  if (!s.aiWarchestCd || typeof s.aiWarchestCd !== 'object' || Array.isArray(s.aiWarchestCd)) s.aiWarchestCd = {};   // 세력별 전선 보급 쿨타임
+}
 function ensureAiProjects(st) {
   const s = st || state;
   if (!s) return;
@@ -5975,6 +6023,7 @@ function loadState() {
       if (!parsed.policyStats || typeof parsed.policyStats !== 'object' || Array.isArray(parsed.policyStats)) parsed.policyStats = {};
       ensureOpeningPolicyState(parsed);   // v9.9k: 0번 슬롯 개국 정책 — 구 세이브엔 없으니 null(없음)으로 채운다
       ensureAiProjects(parsed);   // v9.9l (95차): AI 대업 기록 — 구 세이브엔 없으니 빈 기록(AI 대업 없음)으로 채운다
+      ensureAiAsymState(parsed);   // v9.9m (98차): AI 비대칭 보강 상태(전선 보급 쿨타임) — 구 세이브엔 없으니 빈 객체로 초기화
       // v9.6.12 세이브 호환: 게임 종료·둘러보기 상태가 없는 구 세이브
       if (parsed.gameOver === undefined) parsed.gameOver = false;
       if (parsed.endTour === undefined) parsed.endTour = false;
@@ -6436,6 +6485,7 @@ function startNewGame(scenId, facId) {
   ensurePolicies();
   ensureOpeningPolicyState(state);   // v9.9k: 0번 슬롯 개국 정책 자리 — 새 판은 null(없음)
   ensureAiProjects(state);           // v9.9l (95차): AI 대업 기록 자리 — 새 판은 빈 기록
+  ensureAiAsymState(state);          // v9.9m (98차): AI 비대칭 보강 상태(전선 보급 쿨타임) 자리
   tkOpeningInitNewGame(state);       // v9.9k (94차): 이 판 등급 1회 굴림(하 40/중 40/상 20) · AI 카드 자리 초기화 — 카드 선택은 도입 연출 뒤 UI 흐름에서
   ensureCityPopCaps(state);
   ensureGreatProjects(state);
@@ -6868,6 +6918,29 @@ function renderAiProjectInfoBox() {
   if (!rows.length) { box.innerHTML = ''; if (box.classList) box.classList.add('hidden'); return; }
   if (box.classList) box.classList.remove('hidden');
   box.innerHTML = `<div class="oc-info-head"><span class="oc-info-title">🏛️ AI 대업</span></div>` + rows.join('');
+}
+
+// v9.9m (98차): 정보 탭 AI 장수 현황 — AI 가 등용해 주장·부장으로 배치한 장수를 공개한다(과도한 스팸 방지: 한 세력 한 줄 · 이름 4명까지).
+function renderAiGeneralInfoBox() {
+  const box = document.getElementById('ai-general-info');
+  if (!box) return;
+  if (!state || !aiAsymOn('Gen')) { box.innerHTML = ''; if (box.classList) box.classList.add('hidden'); return; }
+  const fmtGen = (arr) => arr.length ? arr.slice(0, 4).join(' · ') + (arr.length > 4 ? ` 외 ${arr.length - 4}명` : '') : '없음';
+  const rows = [];
+  AI_ASYM_FACTIONS.forEach(fid => {
+    if (fid === state.player) return;
+    const own = state.nodes.filter(n => n.owner === fid);
+    if (!own.length) return;
+    const gens = [], deps = [];
+    own.forEach(n => { if (n.general) gens.push(`${n.general.name}(${n.general.power}%)`); });
+    own.forEach(n => { if (n.deputy) deps.push(`${n.deputy.name}(${n.deputy.power}%)`); });
+    if (!gens.length && !deps.length) return;
+    const nm = getFactionDisplay(fid);
+    rows.push(`<div class="aip-row"><span class="aip-name">${tkOpeningEsc(nm)}</span> <span class="aip-prog">⚔️ 주장 ${tkOpeningEsc(fmtGen(gens))}</span> · <span class="oc-info-sub">🛡️ 부장 ${tkOpeningEsc(fmtGen(deps))}</span></div>`);
+  });
+  if (!rows.length) { box.innerHTML = ''; if (box.classList) box.classList.add('hidden'); return; }
+  if (box.classList) box.classList.remove('hidden');
+  box.innerHTML = `<div class="oc-info-head"><span class="oc-info-title">🎖️ AI 장수</span></div>` + rows.join('');
 }
 
 // 리플레이 · 결과 화면용 개국 정책 요약
@@ -10079,6 +10152,7 @@ function render() {
   renderFactionPowerBox();
   renderOpeningPolicyBox();   // v9.9k (94차): 정보 탭 개국 정책 줄
   renderAiProjectInfoBox();   // v9.9l (95차): 정보 탭 AI 대업 현황(진행·완료·방향)
+  renderAiGeneralInfoBox();   // v9.9m (98차): 정보 탭 AI 장수 현황
   renderHegemonPanel();
   renderDiploPanel();
   renderGayaTradeRow();   // v9.9l (95차): 🤝 대외 소탭 가야 철기 교역 (효과 한 줄 포함)
@@ -10841,8 +10915,19 @@ const TACTIC_FRONT = { eliteSurvive: 0.80, raidReturn: 0.82 };     // 정면 돌
 const TACTIC_PHALANX = { eliteSurvive: 0.92, raidReturn: 0.92 };   // 방진 압박
 const TACTIC_AMBUSH = { eliteSurvive: 0.85, raidReturn: 0.88, eliteBonusMax: 0.15 };   // 우회 기습 (정예 100%면 최저 1.10 · 최대 1.45)
 const RAID_COOLDOWN_TURNS = 3;          // 같은 거점 소모 공격 면역 3턴
-const RAID_AI_MIN_RATIO = 0.85;         // AI 소모 공격 검토 최소 승산 (v9.6.9 스티어링: 0.78 → 0.85 — 낮은 승산의 헛수고 자멸 방지)
-const RAID_AI_MAX_RATIO = 0.90;         // AI 소모 공격 검토 상한(이 이상은 정면 점령 공격 경로)
+// v9.9m (98차): 소모 공격 승산 구간을 난이도별로 확대 — normal 0.85~0.90 유지 / hard 0.78~0.94 / very_hard 0.70~0.97
+//  · RAID_AI_MIN_RATIO·RAID_AI_MAX_RATIO 는 하위 호환용 normal 기준값(기존 테스트 참조) · 실제 판정은 aiRaidRatioFor().
+const RAID_AI_MIN_RATIO = 0.85;         // AI 소모 공격 검토 최소 승산 — normal 기준값 (v9.6.9 스티어링: 0.78 → 0.85)
+const RAID_AI_MAX_RATIO = 0.90;         // AI 소모 공격 검토 상한 — normal 기준값
+const AI_RAID_RATIO_BY_DIFF = {
+  normal:    { min: 0.85, max: 0.90 },
+  hard:      { min: 0.78, max: 0.94 },
+  very_hard: { min: 0.70, max: 0.97 }
+};
+function aiRaidRatioFor(diffId) {
+  if (!aiAsymOn('Raid')) return { min: RAID_AI_MIN_RATIO, max: RAID_AI_MAX_RATIO };   // 스위치 OFF → v9.9l 그대로(전 난이도 0.85~0.90)
+  return AI_RAID_RATIO_BY_DIFF[diffId] || AI_RAID_RATIO_BY_DIFF.normal;
+}
 const AI_RAID_ENABLED = true;           // AI 소모 공격(타격 후 회군) 사용 — v9.6.8
 // v9.6.9 (41차 패치 · 2차 스티어링): 난이도별 AI 소모 공격 발동 빈도·턴당 상한 — normal 0.30·1 / hard 0.70·2 / very_hard 1.00·무제한
 const AI_RAID_BY_DIFF = {
@@ -10850,7 +10935,11 @@ const AI_RAID_BY_DIFF = {
   hard:      { chance: 0.70, maxPerTurn: 2 },
   very_hard: { chance: 1.00, maxPerTurn: Infinity }
 };
-function aiRaidCfgFor(diffId) { return AI_RAID_BY_DIFF[diffId] || AI_RAID_BY_DIFF.normal; }
+function aiRaidCfgFor(diffId) {
+  const c = AI_RAID_BY_DIFF[diffId] || AI_RAID_BY_DIFF.normal;
+  const r = aiRaidRatioFor(diffId);   // v9.9m: 난이도별 승산 구간을 같은 설정으로 조회
+  return { chance: c.chance, maxPerTurn: c.maxPerTurn, minRatio: r.min, maxRatio: r.max };
+}
 const AI_RAID_MIN_TARGET = 90;          // 소모 공격 대상 최소 주둔 병력(내부 90 = 표시 4.5천명) — "수비가 두꺼운 거점"만 깎는다
 const AI_RAID_MIN_FRONT = 100;          // 소모 공격을 보내는 전선 성 최소 병력(내부 100 = 표시 5천명)
 function ensureRaidState(st) {
@@ -14217,6 +14306,8 @@ function endTurn() {
     const maxE = isNeutralCap ? 35 : 85;
     // 1-a) 세수 × 난이도 배율 − 성당 유지비 5금 = 순수입을 AI 국고에 적립
     if (typeof state.aiGold[ai] !== 'number' || isNaN(state.aiGold[ai])) state.aiGold[ai] = 0;
+    // v9.9m (98차): AI 전선 보급 쿨타임 감소(턴 시작) · 구 세이브 호환 초기화
+    if (aiAsymEnabled()) { ensureAiAsymState(state); if (state.aiWarchestCd[ai] > 0) state.aiWarchestCd[ai] -= 1; }
     const aiIncomeBase = aiNodes.reduce((s, n) => s + nodeEffectiveIncome(n), 0);   // v9.8g: 내정 특성 반영 (AI는 장수 없음 — 같은 함수)
     const aiCapTaxMult = capitalTaxMult(ai, state.turn);   // v8.15: AI 수도 상실 페널티 — 3턴간 세수 -12%
     const aiIncome = Math.round(aiIncomeBase * scenarioIncomeMult(ai) * (diff.incomeMult || 1.0) * polEcoTaxMult(ai) * aiCapTaxMult) + projGoldBonusFor(ai);   // 10차 패치: AI도 정책 세수 (+5%/+4%) 적용 · v9.8n: 6c 고구려 세수 -5% · v9.9l: AI 대업 '매 턴 금 +N'(플레이어와 같은 함수·같은 금액)
@@ -14299,6 +14390,7 @@ function endTurn() {
     const aiHop1Blocked = new Set(); // v9.4: 1칸 공격 대상이 없어 강행군 후보로 넘긴 성 (이번 턴 1칸 공격은 다시 시도하지 않는다 — 기존 aiAttacked와 같은 소진 취급)
     let aiLogisticsDone = false;
     let aiDeveloped = false;         // v8.0: AI 민호 확충 턴당 1회
+    let aiGeneralTried = false;      // v9.9m (98차): AI 장수 등용 턴당 1회
     let aiGearBuilt = false;         // v8.9: AI 공성 병기 제작 턴당 1회
     let aiLrUsed = false;            // v9.8h: AI 장거리 해로(2해로) 타격 턴당 1회
     let aiRaidedCount = 0;           // v9.6.8: AI 소모 공격(타격 후 회군) 턴당 횟수
@@ -14320,25 +14412,88 @@ function endTurn() {
         const rearNodes = aiNodes.filter(n => !aiFronts.includes(n) && n.troops > 70 && !aiLevied.has(n.id)).sort((a, b) => b.troops - a.troops);
         let movedAny = false;
         if (rearNodes.length) {
-          // v9.8a: 성향 목표 가중치를 수송 우선순위에 반영 · v9.8v: 후연만 한반도 전선 감점 -5 (나머지 중국은 -40 유지)
-          const chinaKoreaPen = (aiPers && aiPers.key === 'houyan') ? -5 : -40;
-          const frontSorted = [...aiFronts].sort((a, b) => {
-            const ap = (ai === 'china' && (a.id === 'liucheng' || a.id === 'shandong' || a.region === 'korea')) ? chinaKoreaPen : 0;
-            const bp = (ai === 'china' && (b.id === 'liucheng' || b.id === 'shandong' || b.region === 'korea')) ? chinaKoreaPen : 0;
-            const ag = aiGoalWeight(aiPers, a, aiGoalCtx(a, false));
-            const bg = aiGoalWeight(aiPers, b, aiGoalCtx(b, false));
-            return (a.troops + ap - ag) - (b.troops + bp - bg);
-          });
+          // v9.9m (98차): 전략 수송 — 영토가 연결된(아군 성만 거쳐 닿는) 전선 성 중에서
+          //   목표 가중치(aiGoalWeight) · 전선 위험도(적 예상 공격력 ÷ 예상 방어력) · 주력 방향(목표 가중치·한강 모드) · 국고
+          //   (여유로우면 공세 방향 비중↑ / 빠듯하면 위험·얇은 곳 위주)를 종합해 수송 대상을 직접 고른다.
+          //   · 연결되지 않은 전선 성은 수송하지 않는다(플레이어 연결 영토 수송과 같은 원칙).
+          //   · 스위치 OFF(aiAsym=0)면 v9.9l 기존 방식(가장 얇은 전선 순번 배정) 그대로.
           const cap = aiLogisticsRuns === 1 ? 4 : 2;
-          rearNodes.slice(0, cap).forEach((rf, idx) => {
-            const send = Math.min(Math.floor(rf.troops * rate), rf.troops - 55);
-            if (send > 5) {
+          if (!aiAsymLogiOn) {
+            // (스위치 OFF · v9.9l 기존) 성향 목표 가중치를 수송 우선순위에 반영 · 후연만 한반도 전선 감점 -5 (나머지 중국은 -40 유지)
+            const chinaKoreaPen = (aiPers && aiPers.key === 'houyan') ? -5 : -40;
+            const frontSorted = [...aiFronts].sort((a, b) => {
+              const ap = (ai === 'china' && (a.id === 'liucheng' || a.id === 'shandong' || a.region === 'korea')) ? chinaKoreaPen : 0;
+              const bp = (ai === 'china' && (b.id === 'liucheng' || b.id === 'shandong' || b.region === 'korea')) ? chinaKoreaPen : 0;
+              const ag = aiGoalWeight(aiPers, a, aiGoalCtx(a, false));
+              const bg = aiGoalWeight(aiPers, b, aiGoalCtx(b, false));
+              return (a.troops + ap - ag) - (b.troops + bp - bg);
+            });
+            rearNodes.slice(0, cap).forEach((rf, idx) => {
+              const send = Math.min(Math.floor(rf.troops * rate), rf.troops - 55);
+              if (send > 5) {
+                rf.troops -= send;
+                const tgt = frontSorted[idx % frontSorted.length];
+                tgt.troops += send;   // v8.0: 수송·원군 집결은 인구 상한 초과 주둔 허용
+                movedAny = true;
+              }
+            });
+          } else {
+            const compOf = {};   // 아군 성 연결 요소(영토 연결) — 아군 성만 거쳐 BFS
+            let compN = 0;
+            aiNodes.forEach(start => {
+              if (compOf[start.id] !== undefined) return;
+              const cid = compN++;
+              compOf[start.id] = cid;
+              const q = [start.id];
+              while (q.length) {
+                const cur = q.shift();
+                getAdjacent(cur).forEach(e => {
+                  if (compOf[e.id] !== undefined) return;
+                  const nb = state.nodes.find(x => x.id === e.id);
+                  if (nb && nb.owner === ai) { compOf[nb.id] = cid; q.push(nb.id); }
+                });
+              }
+            });
+            const richAI = (state.aiGold[ai] || 0) >= AI_LOGISTICS_RICH_GOLD;
+            const filled = {};   // 이번 집결에서 이미 받은 횟수 (한 곳에 몰리지 않게 분산)
+            const logParts = [];
+            const threatCache = {}, defCache = {}, goalCache = {};
+            const frontScore = (t) => {
+              if (threatCache[t.id] === undefined) {
+                threatCache[t.id] = aiThreatOf(t);
+                defCache[t.id] = Math.max(1, aiDefEst(t, null));
+                let maxGoal = 0;
+                getAdjacent(t.id).forEach(e => { const nb = state.nodes.find(x => x.id === e.id); if (nb && nb.owner !== ai) maxGoal = Math.max(maxGoal, aiGoalWeight(aiPers, nb, aiGoalCtx(nb, !!e.sea))); });
+                goalCache[t.id] = maxGoal;
+              }
+              const garrison = t.troops + eliteTotalOf(t);
+              const thin = 1 - Math.min(1, garrison / Math.max(1, cityPopCapOf(t)));   // 얇을수록 1에 가깝다
+              const risk = Math.min(3, threatCache[t.id] / defCache[t.id]);            // 적 예상 공격력 ÷ 예상 방어력
+              let goal = goalCache[t.id];
+              if (state.aiModes[ai] && t.isHangang) goal += 12;
+              const sc = richAI
+                ? (risk * 1.6 + thin * 1.2 + goal * 0.6 + Math.min(2, garrison / 120) * 0.4)   // 국고 여유: 위험 + 공세 방향(목표) + 주력 병력
+                : (risk * 2.6 + thin * 1.6 + goal * 0.25);                                      // 국고 빠듯: 위험·얇은 곳 위주
+              return sc - (filled[t.id] || 0) * 1.5;
+            };
+            rearNodes.slice(0, cap).forEach(rf => {
+              const send = Math.min(Math.floor(rf.troops * rate), rf.troops - 55);
+              if (send <= 5) return;
+              const cid = compOf[rf.id];
+              let tgt = null, bestSc = -Infinity;
+              aiFronts.forEach(t => { if (compOf[t.id] !== cid) return; const sc = frontScore(t); if (sc > bestSc) { bestSc = sc; tgt = t; } });
+              if (!tgt) return;   // 연결된 전선 성이 없으면 보내지 않는다 (연결 영토 수송 원칙)
               rf.troops -= send;
-              const tgt = frontSorted[idx % frontSorted.length];
               tgt.troops += send;   // v8.0: 수송·원군 집결은 인구 상한 초과 주둔 허용
+              filled[tgt.id] = (filled[tgt.id] || 0) + 1;
               movedAny = true;
+              if (logParts.length < 2) logParts.push(`${tgt.name} +${fmtTroops(send)}`);
+            });
+            if (movedAny && aiLogisticsRuns === 1) {
+              AI_V814_STATS.aiLogiRuns = (AI_V814_STATS.aiLogiRuns || 0) + 1;   // v9.9m 계측 (기존 AI 수송처럼 로그 없이 조용히)
             }
-          });
+            if (logParts.length) AI_V814_STATS.aiLogiSends = (AI_V814_STATS.aiLogiSends || 0) + 1;
+          }
         }
         if (movedAny && aiLogisticsRuns === 1) addPolicyStat(ai, 'transfers');   // v8.9: 같은 턴에 두 번 집결해도 정책 카운터는 턴당 1회만 (정책 해금 페이스 유지)
         // v8.14 (24차 패치): 전선 초과 병력 다른 전선 재배치 — 첫 집결(턴 시작) 때 1회.
@@ -14377,7 +14532,7 @@ function endTurn() {
       const counter = attackCounterMult(strong, n, {}, {});
       // v9.8h: AI 해로 공격도 플레이어와 같은 수군 구조 — 국가 수군 보정(백제 +25% 등) × 해로 상륙 상쇄 배율 (sea2 = 장거리 2해로)
       const navalMult = seaEdge ? navalAttackMult(ai, true, !!sea2) : 1;
-      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult — 플레이어와 같은 훅)
+      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * (strong.general ? (1 + (Number(strong.general.power) || 0) / 100) : 1) * generalTraitAtkMult(strong, seaEdge) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult) · v9.9m: AI 장수 무력(주장 100%)·특성 — 플레이어 공격 공식과 같은 자리
     };
     const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2);
     const aiDefEst = (n, strong, sea2, seaEdge) => {
@@ -14531,6 +14686,19 @@ function endTurn() {
         const fallenMineTxt = [fallenMine.general ? `⚔️ 주장 ${fallenMine.general.name}` : null, fallenMine.deputy ? `🛡️ 부장 ${fallenMine.deputy.name}` : null].filter(Boolean).join(' · ');
         t.general = null;
         t.deputy = null;
+        // v9.9m (98차): AI 장수 — 승전 시 출진 성의 ⚔️ 주장이 점령지로 이동하고 +2% 성장 (플레이어와 같은 규칙 · 상한 35%)
+        if (strong.general) {
+          t.general = strong.general;
+          strong.general = null;
+          if (t.general.power < GENERAL_POWER_MAX) {
+            if (t.general.basePower === undefined) t.general.basePower = t.general.power;
+            const prevPowAI = t.general.power;
+            t.general.power = Math.min(GENERAL_POWER_MAX, t.general.power + GENERAL_WIN_GROWTH);
+            AI_V814_STATS.aiGeneralGrows = (AI_V814_STATS.aiGeneralGrows || 0) + 1;
+            // 로그는 삼국 AI 장수가 무력 25%를 처음 넘어설 때만 (50줄 로그 보호 · 성장 수치는 정보 탭 AI 장수 카드)
+            if (AI_PROJECT_FACTIONS.indexOf(ai) >= 0 && prevPowAI < 25 && t.general.power >= 25) addLog(`[⭐ AI 장수 성장] ${aiName} ${t.general.name} — 승전 누적으로 무력 ${t.general.power}%`, '');
+          }
+        }
         if (!wasAbandonedT) markCaptured(t);   // 4차 패치: 점령 직후 1턴 방어 +20% (v9.6.9: 무주지 점령은 보호 없음)
         addPolicyStat(ai, 'wins'); if (!wasAbandonedT) addPolicyStat(ai, 'captures');   // 10차 패치: AI 전투 승리·점령 카운터 (v9.6.9: 무주지 점령은 captures 제외)
         if (wasAbandonedT) addLog(`[🏃 무주지 점령] ${josa(aiName, '이/가')} 철수로 버려진 ${josa(t.name, '을/를')} 무주지에서 점령 — 점령 보상·점령 직후 보호 없음`, wasMine ? 'bad' : '');
@@ -14716,6 +14884,59 @@ function endTurn() {
     if (aiIsSillaEarly && aiPers && aiPers.war && typeof aiPers.war.earlyMaxFronts === 'number') maxFronts = Math.min(maxFronts, aiPers.war.earlyMaxFronts);   // v9.8a: 신라 초반 다면전 회피
     const wantAttack = effectiveAtk > 0 && Math.random() < atkChance;
     const aiName = ai === 'china' ? state.chinaName : (ai === 'yusong' ? (state.southChinaName || '유송') : FACTIONS[ai].name);
+
+    // ==== v9.9m (98차): AI 비대칭 보강 — ⚡ 긴급 군령(금 65 → AP +1 · 턴당 1회) · 🔥 전선 보급(AP 0 · 금 280(정책 할인) → 전선 성 + 연결 최대 4곳 주력 정예 +16 · 방어 +8% · 2턴 쿨타임) ====
+    //  · 플레이어와 같은 비용·효과·쿨타임. 국고 예비금과 '전선 위기/공세 타이밍'이 맞을 때만 써서 낭비를 막는다. 스위치: TK_POLICY_FLAGS.aiAsym
+    const aiAsymBase = aiAsymEnabled();
+    const aiAsymCmdOn = aiAsymBase && TK_POLICY_FLAGS.aiAsymCmd !== false;   // ⚡ 긴급 군령 · 🔥 전선 보급
+    const aiAsymEliteOn = aiAsymBase && TK_POLICY_FLAGS.aiAsymElite !== false;   // 🛡️ 정예-only 징병
+    const aiAsymGenOn = aiAsymBase && TK_POLICY_FLAGS.aiAsymGen !== false;   // 🎖️ AI 장수
+    const aiAsymLogiOn = aiAsymBase && TK_POLICY_FLAGS.aiAsymLogi !== false;   // 🚚 전략 수송 (runAiLogistics 클로저가 읽는다 — 호출은 이 선언 뒤)
+    const aiAsymFaction = aiAsymCmdOn && AI_ASYM_FACTIONS.indexOf(ai) >= 0 && !isNeutralCap;
+    if (aiAsymFaction && (aiCrisisMode || wantAttack)) {
+      // ⚡ 긴급 군령 — 금 65 → 이번 턴 AP +1 (턴당 1회 · 국고에 예비금 60 이상 남을 때만)
+      if ((state.aiGold[ai] || 0) >= AI_EXTRA_AP_COST + AI_EXTRA_AP_RESERVE && Math.random() < (AI_EXTRA_AP_CHANCE[diff.id] || 0)) {
+        state.aiGold[ai] -= AI_EXTRA_AP_COST;
+        aiAp += 1;
+        AI_V814_STATS.aiExtraApUses = (AI_V814_STATS.aiExtraApUses || 0) + 1;   // v9.9m 계측 (기존 AI 징병·보강처럼 인게임 로그 없이 조용히 — 50줄 로그 보호)
+      }
+      // 🔥 전선 보급 — AP 0 · 금 280(정책 할인) → 고른 전선 성 + 직접 연결된 내 성(전선 우선) 최대 4곳 주력 정예 +16 · 방어 +8%
+      const wcCostAI = polFrontSupplyCost(ai);
+      if ((state.aiWarchestCd[ai] || 0) <= 0 && (state.aiGold[ai] || 0) >= wcCostAI + AI_WARCHEST_RESERVE && Math.random() < (AI_WARCHEST_CHANCE[diff.id] || 0)) {
+        let wcSel = null, wcBest = -Infinity;
+        aiFronts.forEach(n => {
+          if (cityPopRoom(n) <= 0) return;
+          let maxGoal = 0;
+          getAdjacent(n.id).forEach(e => { const nb = state.nodes.find(x => x.id === e.id); if (nb && nb.owner !== ai) maxGoal = Math.max(maxGoal, aiGoalWeight(aiPers, nb, aiGoalCtx(nb, !!e.sea))); });
+          const threatR = aiThreatOf(n) / Math.max(1, aiDefEst(n, null));
+          const sc = (aiCrisisMode ? threatR * 3 : threatR * 1.5 + maxGoal * 0.5) + (n.troops + eliteTotalOf(n)) / 200;
+          if (sc > wcBest) { wcBest = sc; wcSel = n; }
+        });
+        if (wcSel) {
+          const wcTargets = [wcSel];   // 사용 성 (cityPopRoom > 0 확인됨)
+          const wcNbrs = [];
+          getAdjacent(wcSel.id).forEach(e => {
+            const nb = state.nodes.find(x => x.id === e.id);
+            if (!nb || nb.owner !== ai || wcNbrs.some(x => x.n.id === nb.id) || cityPopRoom(nb) <= 0) return;
+            const nbFront = getAdjacent(nb.id).some(a => { const x = state.nodes.find(y => y.id === a.id); return x && x.owner !== ai; });
+            wcNbrs.push({ n: nb, front: nbFront ? 0 : 1 });
+          });
+          wcNbrs.sort((a, b) => a.front - b.front);
+          for (let i = 0; i < wcNbrs.length && wcTargets.length < WARCHEST_MAX_NODES; i++) wcTargets.push(wcNbrs[i].n);
+          if (wcTargets.length >= AI_WARCHEST_MIN_TARGETS) {
+            state.aiGold[ai] -= wcCostAI;
+            state.aiWarchestCd[ai] = AI_WARCHEST_COOLDOWN_TURNS;
+            let wcEliteSum = 0;
+            wcTargets.forEach(n => { const gain = Math.min(WARCHEST_ELITE_GAIN, cityPopRoom(n)); addEliteMain(n, gain); raiseDef(n, AI_WARCHEST_DEF_GAIN, projDefCapFor(ai, n)); wcEliteSum += gain; });
+            AI_V814_STATS.aiWarchestUses = (AI_V814_STATS.aiWarchestUses || 0) + 1;
+            AI_V814_STATS.aiWarchestElite = (AI_V814_STATS.aiWarchestElite || 0) + wcEliteSum;
+            // 로그는 삼국 AI 가 플레이어와 맞닿은 전선에 보급했을 때만 (50줄 로그 보호)
+            const wcNearPlayer = AI_PROJECT_FACTIONS.indexOf(ai) >= 0 && getAdjacent(wcSel.id).some(e => { const x = state.nodes.find(y => y.id === e.id); return x && x.owner === state.player; });
+            if (wcNearPlayer) addLog(`[🔥 AI 전선 보급] ${aiName} — 금 ${wcCostAI} 투입! ${wcSel.name} 기준 ${wcTargets.length}곳 주력 정예 +${fmtTroops(wcEliteSum)} · 방어 +${AI_WARCHEST_DEF_GAIN}% (2턴 쿨타임)`, '');
+          }
+        }
+      }
+    }
 
     // v8.9 양면전 외교: 2개 이상 적과 맞선 AI가 군사적으로 불리해지면(시작보다 밀리거나 여유 없이 2전선) 다른 적 1곳과 5턴 별도 불침약(aiPacts)으로 한 전선을 정리
     if (aiMultiFront && !isNeutralCap && ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong'].includes(ai) && (state.antiHegemonTurns || 0) <= 0 && !hasTruce && !pactWith(ai) && (aiLosingGround || aiNodes.length <= aiStartCnt + 1)) {
@@ -14958,27 +15179,65 @@ function endTurn() {
         }
       }
 
-      // (1) 전선 징병: 가장 취약한 전선 거점 1곳, 같은 성·AI당 턴 1회 (국고 실제 차감, 잔고 부족 시 불가)
+      // (1) 전선 징병: 같은 성·AI당 턴 1회 (국고 실제 차감, 잔고 부족 시 불가)
       //     v8.15: 잃은 수도가 있으면 그 수도에 인접한 전선을 우선 (수복 집결)
-      if (aiLevied.size < AI_LEVY_PER_TURN && aiFronts.length && (!isNeutralCap || neutralAggroLevy) && state.aiGold[ai] >= levyPlan.cost) {
-        const isCapAdjFront = (n) => aiCapLost && aiCapNode && getAdjacent(n.id).some(e => e.id === aiCapNode.id);
-        const levyCand = aiFronts
-          .filter(n => !aiLevied.has(n.id) && cityPopRoom(n) > 0)
-          .sort((a, b) => ((isCapAdjFront(b) ? 1 : 0) - (isCapAdjFront(a) ? 1 : 0)) || (nodeGarrison(a) - nodeGarrison(b)))[0];
-        if (levyCand) {
-          const room = cityPopRoom(levyCand);
-          const addN = Math.min(levyPlan.troops, room);
-          const levyEliteRoom = Math.max(0, maxE - (eliteMainOf(levyCand) + eliteSecOf(levyCand)));
-          const addEM = Math.min(levyPlan.eliteMain, Math.max(0, room - addN), levyEliteRoom);
-          const addES = Math.min(levyPlan.eliteSec, Math.max(0, room - addN - addEM), Math.max(0, levyEliteRoom - addEM));
-          state.aiGold[ai] -= levyPlan.cost;
-          levyCand.troops += addN;
-          addEliteMain(levyCand, addEM); addEliteSec(levyCand, addES);
-          aiLevied.add(levyCand.id);
-          aiAp -= 1;
-          acted = true;
-          runAiLogistics();   // 4차와 같은 순서: 징병 → 후방 수송 (v8.9: 두 번째 집결까지 최대 2회)
-          continue;
+      //     v9.9m (98차): 국고 여유·세수 안정이면 일반병 대신 정예-only 징병(플레이어 기준 금 55→주력 +30 · 금 40→보조 +25)을 선택.
+      //       초반(1~5턴)·위기·국고 부족이면 기존 혼합 징병 유지 · 난이도별 선택 확률(normal 보수적 · hard·very_hard 적극적) · 국고 상한 근처면 확률 없이 전환.
+      if (aiLevied.size < AI_LEVY_PER_TURN && aiFronts.length && (!isNeutralCap || neutralAggroLevy)) {
+        const eliteMainCostAI = polEliteCost(ai), eliteSecCostAI = polEliteSecCost(ai);
+        if (aiAsymEliteOn && !isNeutralCap && AI_ASYM_FACTIONS.indexOf(ai) >= 0 && state.turn >= AI_ELITE_LEVY_MIN_TURN && !aiCapLost && !aiCrisisMode) {
+          const eliteGoldNow = state.aiGold[ai] || 0;
+          const canMain = eliteGoldNow >= eliteMainCostAI + AI_ELITE_LEVY_RESERVE;
+          const canSec = eliteHasSecondary(ai) && eliteGoldNow >= eliteSecCostAI + AI_ELITE_LEVY_RESERVE;
+          if (canMain || canSec) {
+            const eChance = (AI_ELITE_LEVY_CHANCE[diff.id] != null) ? AI_ELITE_LEVY_CHANCE[diff.id] : 0;
+            const nearCapGold = eliteGoldNow >= aiCap - 20;   // 국고 상한 근처면 넘치기 전에 정예로 바꾼다
+            if (nearCapGold || Math.random() < eChance) {
+              // 주력 성: 공세면 가장 강한 전선(주력 방향) → 같으면 위협/방어 비율이 큰 곳 — 인구 여유가 있는 곳
+              const eCand = aiFronts.filter(n => !aiLevied.has(n.id) && cityPopRoom(n) > 0)
+                .sort((a, b) => ((b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5))) || ((aiThreatOf(b) / Math.max(1, aiDefEst(b, null))) - (aiThreatOf(a) / Math.max(1, aiDefEst(a, null)))))[0];
+              if (eCand) {
+                const useMain = canMain && (!canSec || eliteMainOf(eCand) <= eliteSecOf(eCand) * 1.5);   // 주력:보조 60:40 지향
+                const eCost = useMain ? eliteMainCostAI : eliteSecCostAI;
+                const eCap = useMain ? ELITE_MAIN_GAIN : ELITE_SEC_GAIN;
+                const eRoom = Math.min(cityPopRoom(eCand), Math.max(0, maxE - (eliteMainOf(eCand) + eliteSecOf(eCand))));
+                if (eRoom > 0) {
+                  const eGain = Math.min(eCap, eRoom);
+                  state.aiGold[ai] -= eCost;
+                  if (useMain) addEliteMain(eCand, eGain); else addEliteSec(eCand, eGain);
+                  aiLevied.add(eCand.id);
+                  aiAp -= 1;
+                  acted = true;
+                  AI_V814_STATS.aiEliteLevies = (AI_V814_STATS.aiEliteLevies || 0) + 1;
+                  AI_V814_STATS.aiEliteTroops = (AI_V814_STATS.aiEliteTroops || 0) + eGain;
+                  if (AI_PROJECT_FACTIONS.indexOf(ai) >= 0) addLog(`[🛡️ AI 정예] ${aiName} ${eCand.name} — ${useMain ? '주력' : '보조'} 정예 +${fmtTroops(eGain)} (금 ${eCost} · AP 1 · 정예-only 징병)${eGain < eCap ? ' · 인구 상한까지 부분 충원' : ''}`, '');
+                  runAiLogistics();
+                  continue;
+                }
+              }
+            }
+          }
+        }
+        if (state.aiGold[ai] >= levyPlan.cost) {
+          const isCapAdjFront = (n) => aiCapLost && aiCapNode && getAdjacent(n.id).some(e => e.id === aiCapNode.id);
+          const levyCand = aiFronts
+            .filter(n => !aiLevied.has(n.id) && cityPopRoom(n) > 0)
+            .sort((a, b) => ((isCapAdjFront(b) ? 1 : 0) - (isCapAdjFront(a) ? 1 : 0)) || (nodeGarrison(a) - nodeGarrison(b)))[0];
+          if (levyCand) {
+            const room = cityPopRoom(levyCand);
+            const addN = Math.min(levyPlan.troops, room);
+            const levyEliteRoom = Math.max(0, maxE - (eliteMainOf(levyCand) + eliteSecOf(levyCand)));
+            const addEM = Math.min(levyPlan.eliteMain, Math.max(0, room - addN), levyEliteRoom);
+            const addES = Math.min(levyPlan.eliteSec, Math.max(0, room - addN - addEM), Math.max(0, levyEliteRoom - addEM));
+            state.aiGold[ai] -= levyPlan.cost;
+            levyCand.troops += addN;
+            addEliteMain(levyCand, addEM); addEliteSec(levyCand, addES);
+            aiLevied.add(levyCand.id);
+            aiAp -= 1;
+            acted = true;
+            runAiLogistics();   // 4차와 같은 순서: 징병 → 후방 수송 (v8.9: 두 번째 집결까지 최대 2회)
+            continue;
+          }
         }
       }
 
@@ -15318,7 +15577,7 @@ function endTurn() {
             if ((tg.troops + eliteTotalOf(tg)) < AI_RAID_MIN_TARGET) continue;   // 수비가 두꺼운 거점만 (얇은 성은 정면 점령 대상)
             const seaR = !!e.sea;
             const ratioR = aiAtkEst(strong, tg, seaR) / Math.max(1, aiDefEst(tg, strong));
-            if (ratioR < RAID_AI_MIN_RATIO || ratioR >= RAID_AI_MAX_RATIO) continue;
+            if (ratioR < aiRaidCfg.minRatio || ratioR >= aiRaidCfg.maxRatio) continue;   // v9.9m: 난이도별 승산 구간 (normal 0.85~0.90 · hard 0.78~0.94 · very_hard 0.70~0.97)
             let scR = 0;
             scR += aiGoalWeight(aiPers, tg, aiGoalCtx(tg, seaR));   // v9.8a: 성향 전략 목표 가중치
             if (aiLostStrategicSet.has(tg.id)) scR += AI_STRATEGIC_RECAPTURE_BONUS;   // v9.6.11: 잃은 전략 요충지 가산 (소모 공격은 점령 불가 — 약화 우선순위)
@@ -15429,6 +15688,41 @@ function endTurn() {
           aiFortified.add(fortCand.id);
           aiAp -= 1;
           acted = true;
+          continue;
+        }
+      }
+
+      // (3-g) v9.9m (98차): AI 장수 등용 — 플레이어와 같은 비용(금 30)·행동력(AP 1)·같은 이름 풀(동명이인 제외)
+      //   · 전선/주력 성 ⚔️ 주장 → 🛡️ 부장 순으로 배치 · 승전 시 점령지 이동 + 성장(+2%, 상한 35%)은 aiAttackFrom 에서 처리
+      if (!acted && !aiGeneralTried && aiAsymGenOn && !isNeutralCap && AI_ASYM_FACTIONS.indexOf(ai) >= 0 && aiNodes.length >= 2 &&
+          (state.aiGold[ai] || 0) >= AI_GENERAL_COST + AI_GENERAL_RESERVE && Math.random() < (AI_GENERAL_CHANCE[diff.id] || 0)) {
+        const genScoreAI = (n) => {
+          let maxGoal = 0;
+          getAdjacent(n.id).forEach(e => { const nb = state.nodes.find(x => x.id === e.id); if (nb && nb.owner !== ai) maxGoal = Math.max(maxGoal, aiGoalWeight(aiPers, nb, aiGoalCtx(nb, !!e.sea))); });
+          const threatR = aiThreatOf(n) / Math.max(1, aiDefEst(n, null));
+          let gs = maxGoal * 0.6 + Math.min(3, threatR) * 2 + (n.troops + eliteTotalOf(n)) / 120;
+          if (aiCapNode && n.id === aiCapNode.id) gs += 4;
+          return gs;
+        };
+        const genSlots = [];
+        aiNodes.forEach(n => {
+          if (!n.general) genSlots.push({ n, slot: 'general', front: aiFronts.indexOf(n) >= 0 });
+          else if (!n.deputy) genSlots.push({ n, slot: 'deputy', front: aiFronts.indexOf(n) >= 0 });
+        });
+        const genCands = genSlots.filter(x => x.front || (aiCapNode && x.n.id === aiCapNode.id))
+          .sort((a, b) => ((a.slot === 'general' ? 1 : 0) - (b.slot === 'general' ? 1 : 0)) || (genScoreAI(b.n) - genScoreAI(a.n)));
+        const genPick = genCands[0];
+        const genNew = genPick ? makeVirtualGeneral(ai) : null;
+        if (genPick && genNew) {
+          state.aiGold[ai] -= AI_GENERAL_COST;
+          if (genPick.slot === 'general') genPick.n.general = genNew; else genPick.n.deputy = genNew;
+          aiGeneralTried = true;
+          aiAp -= 1;
+          acted = true;
+          AI_V814_STATS.aiGeneralRecruits = (AI_V814_STATS.aiGeneralRecruits || 0) + 1;
+          if (genPick.slot === 'deputy') AI_V814_STATS.aiGeneralDeputies = (AI_V814_STATS.aiGeneralDeputies || 0) + 1;
+          // 로그는 삼국 AI 가 전선/수도에 ⚔️ 주장을 배치할 때만 (50줄 로그 보호 · 부장·기타 세력은 정보 탭 AI 장수 카드에서 확인)
+          if (AI_PROJECT_FACTIONS.indexOf(ai) >= 0 && genPick.slot === 'general') addLog(`[🎖️ AI 장수] ${aiName} ${genNew.name} 등용 — ${genPick.n.name} ⚔️ 주장 (무력 ${genNew.power}% · 금 ${AI_GENERAL_COST} · AP 1)`, '');
           continue;
         }
       }
@@ -18813,6 +19107,7 @@ if (saved && saved.nodes && saved.nodes.length >= 38 && saved.nodes.every(n => n
   ensurePolicies();
   ensureOpeningPolicyState(state);   // v9.9k: 0번 슬롯 개국 정책 — 구 세이브엔 없으니 null(없음)
   ensureAiProjects(state);   // v9.9l (95차): AI 대업 기록 구 세이브 호환
+  ensureAiAsymState(state);   // v9.9m (98차): AI 전선 보급 쿨타임 구 세이브 호환
   // v9.9k (94차): 카드 선택 도중 새로고침된 저장본(등급은 굴렸는데 카드가 아직 없음) → 예약만 해 두고
   //   v9.9l (97차) 메인 타이틀의 [▶ 이어하기] 를 누를 때 카드 화면을 다시 띄운다(타이틀 뒤에 카드가 겹치지 않게)
   const tkResumeCardsPending = !!(typeof tkOpeningCardsBegin === 'function' && TK_POLICY_FLAGS.openingCards && state.openingTier && !state.openingPolicy && !state.gameOver);
