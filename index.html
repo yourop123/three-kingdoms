@@ -2141,7 +2141,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9n';
+const TK_GAME_VERSION = 'v9.9o';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2420,7 +2420,7 @@ function hangangStrikeMult(target) { return (hangangStrikeActive() && target && 
 // ==== v9.9m (98차): AI 비대칭 보강 — 정예-only 징병 · AI 장수 · 전략 수송 · 긴급 군령 · 전선 보급 · 소모 공격 승산 구간 ====
 //  · 사용자 승인(2027-01-02): 플레이어만 누리던 비대칭(정예 통째 생산·장수·전략 수송·긴급 군령·전선 보급)을 AI 도 같은 규칙으로 쓴다.
 //  · 스위치: TK_POLICY_FLAGS.aiAsym (기본 true) — ?ai_asym=0 또는 globalThis.__TK_POLICY_FLAGS__ { aiAsym:false } 로 전부 끈다(대조 측정용).
-//  · 보류(건드리지 않음): 특수병(AI t.special = 0) · AI_GOLD_CAP 700 — 사용자 미확정.
+//  · 보류(건드리지 않음): AI_GOLD_CAP 700 — 사용자 미확정. (특수병 AI 지급은 v9.9o 100차에서 사용자 확정으로 별도 적용)
 const AI_ASYM_FACTIONS = ['goguryeo', 'baekje', 'silla', 'china', 'bukju', 'yusong'];   // 주요 6개국 (기존 후방 수송·AI 강행군과 같은 목록)
 // ① AI 정예-only 징병 (플레이어 기준: 금 55 → 주력 정예 +30 / 금 40 → 보조 정예 +25)
 const AI_ELITE_LEVY_MIN_TURN = 6;        // 초반 전선 안정화(1~5턴)는 기존 혼합 징병 유지
@@ -2442,6 +2442,16 @@ const AI_WARCHEST_DEF_GAIN = 8;
 const AI_WARCHEST_MIN_TARGETS = 2;       // 사용 성 + 연결 성 중 인구 여유가 있는 곳이 2곳 이상일 때만
 // ⑤ 전략 수송: 이 이상 국고가 여유로우면 공세 방향(목표 가중치) 비중 ↑ · 부족하면 위험·얇은 곳 위주
 const AI_LOGISTICS_RICH_GOLD = 180;
+
+// ==== v9.9o (100차): AI 특수병 지급 — 플레이어 전용이던 특수병을 AI 도 같은 규칙으로 해금·편성·전투에 쓴다 ====
+//  · 해금: 특수병 거점(왜 지역 · 거란 · 말갈 · 돌궐/유연 본거 · 탐라)을 영토로 가지면 소유자별로 해금(specialUnlockedNamesFor).
+//  · 편성: 플레이어와 같은 금(polSpecialCost(ai)) · AP 1 · +15 · 상한 30 · 인구 상한. 과하게 쓰지 않도록 조건을 둔다:
+//    턴당 1회 · 국고 예비금(AI_SPECIAL_RESERVE) 이상 · 난이도별 확률 · 국고 상한 근처면 확률 없이 1회 · 주요 6개국(중립 소국 제외).
+const AI_SPECIAL_MIN_TURN = 4;           // 초반 1~3턴은 자제 (해금 거점 점령 전이 대부분)
+const AI_SPECIAL_RESERVE = 60;           // 특수병 편성 뒤 국고에 남길 최소 예비금
+const AI_SPECIAL_GAIN = 15;              // 1회 편성 +15 (플레이어와 동일)
+const AI_SPECIAL_CAP = 30;               // 거점당 상한 30 (플레이어와 동일)
+const AI_SPECIAL_LEVY_CHANCE = { normal: 0.10, hard: 0.10, very_hard: 0.80 };   // 조건 충족 시 턴당 편성 확률 (조정: ① 0.35/0.55/0.60 → hard 0.55 에서 6c hard 60→35% 과하향 · ② hard 0.20 → ③ hard 0.10 · very_hard 0.80 — 20판 표본 합계 hard 48% · very_hard 27%)
 
 // ==== 7차 패치 (v7.6): 패권국 조공·책봉 (2안 — 황금빛 패권국 전용 패널, 능동 선택지) ====
 const HEGEMON_EXPAND_BONUS = 4;          // 패권 영토 기준 = 반패권 연합 결성 기준과 동일 (시작 거점 + 4성)
@@ -2742,7 +2752,7 @@ const POLICY_DEFS = {
 // · 시뮬 스위치: TK_POLICY_FLAGS = { overrides: 전용 정책, aiSelector: 새 AI 선택기, neutral: 중립 정책 }
 //   → URL 쿼리 ?pol_override=0 / ?pol_ai=0 / ?pol_neutral=0 또는 globalThis.__TK_POLICY_FLAGS__ 로 켜고 끈다.
 const TK_POLICY_FLAGS = (function () {
-  const d = { overrides: true, aiSelector: true, neutral: true, openingCards: true, curseSkip: true, aiProjects: true, aiAsym: true, aiAsymRaid: true, aiAsymElite: true, aiAsymGen: true, aiAsymLogi: true, aiAsymCmd: true };   // v9.9m (98차): aiAsym=총 스위치 · 항목별 aiAsymRaid(소모 공격 승산 구간)·aiAsymElite(정예-only 징병)·aiAsymGen(AI 장수)·aiAsymLogi(전략 수송)·aiAsymCmd(긴급 군령+전선 보급) — 원인 분리용 · v9.9k (94차): openingCards = 개국 정책 카드·등급·저주 · curseSkip = 극한에서 「비겁자의 낙원」(저주 없이 시작) 허용 · v9.9l (95차): aiProjects = AI 삼국도 같은 규칙으로 대업 추진 · v9.9m (98차): aiAsym = AI 비대칭 보강(정예-only 징병·AI 장수·전략 수송·긴급 군령·전선 보급·소모 공격 승산 구간)
+  const d = { overrides: true, aiSelector: true, neutral: true, openingCards: true, curseSkip: true, aiProjects: true, aiAsym: true, aiAsymRaid: true, aiAsymElite: true, aiAsymGen: true, aiAsymLogi: true, aiAsymCmd: true, aiSpecial: true };   // v9.9m (98차): aiAsym=총 스위치 · 항목별 aiAsymRaid(소모 공격 승산 구간)·aiAsymElite(정예-only 징병)·aiAsymGen(AI 장수)·aiAsymLogi(전략 수송)·aiAsymCmd(긴급 군령+전선 보급) — 원인 분리용 · v9.9k (94차): openingCards = 개국 정책 카드·등급·저주 · curseSkip = 극한에서 「비겁자의 낙원」(저주 없이 시작) 허용 · v9.9l (95차): aiProjects = AI 삼국도 같은 규칙으로 대업 추진 · v9.9m (98차): aiAsym = AI 비대칭 보강(정예-only 징병·AI 장수·전략 수송·긴급 군령·전선 보급·소모 공격 승산 구간)
   const isOff = v => (v === false || v === 0 || v === '0' || v === 'false' || v === 'off');
   const isOn = v => (v === true || v === 1 || v === '1' || v === 'true' || v === 'on');
   try {
@@ -2756,6 +2766,7 @@ const TK_POLICY_FLAGS = (function () {
       if (isOff(g.aiProjects)) d.aiProjects = false; else if (isOn(g.aiProjects)) d.aiProjects = true;   // v9.9l (95차)
       if (isOff(g.aiAsym)) d.aiAsym = false; else if (isOn(g.aiAsym)) d.aiAsym = true;   // v9.9m (98차): AI 비대칭 보강 스위치
       ['aiAsymRaid', 'aiAsymElite', 'aiAsymGen', 'aiAsymLogi', 'aiAsymCmd'].forEach(k => { if (isOff(g[k])) d[k] = false; else if (isOn(g[k])) d[k] = true; });
+      if (isOff(g.aiSpecial)) d.aiSpecial = false; else if (isOn(g.aiSpecial)) d.aiSpecial = true;   // v9.9o (100차): AI 특수병 지급 스위치
     }
   } catch (e) {}
   try {
@@ -2774,6 +2785,7 @@ const TK_POLICY_FLAGS = (function () {
       const easg = get('ai_asym_gen'); if (easg !== null) d.aiAsymGen = !isOff(easg);   // ?ai_asym_gen=0 → AI 장수만 끔
       const easl = get('ai_asym_logi'); if (easl !== null) d.aiAsymLogi = !isOff(easl);   // ?ai_asym_logi=0 → AI 전략 수송만 끔
       const easc = get('ai_asym_cmd'); if (easc !== null) d.aiAsymCmd = !isOff(easc);   // ?ai_asym_cmd=0 → AI 긴급 군령·전선 보급만 끔
+      const easp = get('ai_special'); if (easp !== null) d.aiSpecial = !isOff(easp);   // v9.9o (100차): ?ai_special=0 → AI 특수병 지급 끔
     }
   } catch (e) {}
   return d;
@@ -4313,10 +4325,11 @@ const SPECIAL_UNIT_EFFECTS = {
 };
 SPECIAL_UNIT_EFFECTS['말갈 돌격대'] = SPECIAL_UNIT_EFFECTS['말갈 산악돌격대'];   // 구 이름 별칭
 function specialUnitEffectOf(name) { return (name && SPECIAL_UNIT_EFFECTS[name]) || null; }
-// 특수병 효과는 플레이어 전용 현지 병종 — node.special > 0 & 내 거점일 때만
+// v9.9o (100차): 특수병 효과는 소유자별 현지 병종 — node.special > 0 이면 그 거점 소유자의 해금 목록에서 병종을 읽는다(플레이어·AI 공통).
+//  · 플레이어: 선택제(state.selectedSpecialUnit → getUnlockedSpecialName) · AI: 해금 목록에서 진형에 맞는 이름 자동 선택(aiSpecialNameFor)
 function specialEffectForNode(node) {
-  if (!state || !node || node.owner !== state.player || !(Number(node.special) || 0)) return null;
-  return specialUnitEffectOf(getUnlockedSpecialName());
+  if (!state || !node || !(Number(node.special) || 0)) return null;
+  return specialUnitEffectOf(specialNameFor(node.owner, node));
 }
 // 공격 측 특수병 전력 배율 (특수병 1.8배에 곱 · 육로 돌격진이면 chargeExtra 추가)
 function specialAtkMultFor(node, sea) {
@@ -4655,9 +4668,10 @@ function eliteTagShares(owner) {
   list.forEach(pair => { out[pair[1]] = (out[pair[1]] || 0) + 1 / list.length; });
   return out;
 }
-function specialTagFor(owner) {
-  if (state && owner === state.player) {
-    const nm = getUnlockedSpecialName();
+function specialTagFor(owner, node) {
+  // v9.9o (100차): 소유자별 해금 병종의 태그 — 플레이어는 고른 병종, AI 는 자동 선택 병종
+  if (state) {
+    const nm = specialNameFor(owner, node);
     if (nm && SPECIAL_UNIT_TAGS[nm]) return SPECIAL_UNIT_TAGS[nm];
   }
   if (owner === 'wa' || owner === 'mohe' || owner === 'gaya' || owner === 'dongye') return 'spear';
@@ -4699,7 +4713,7 @@ function nodeTagWeights(n, opts) {
     if (secTag) out[secTag] += eliteSec * ELITE_SEC_ATK_BASE;
     else { const tags2 = eliteTagShares(n.owner); out[Object.keys(tags2)[0]] += eliteSec * ELITE_SEC_ATK_BASE; }
   }
-  if (special > 0) out[specialTagFor(n.owner)] += special * specMult;
+  if (special > 0) out[specialTagFor(n.owner, n)] += special * specMult;
   return out;
 }
 function unitCounterSingle(a, d) {
@@ -5744,6 +5758,8 @@ function aiProjectsEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiPr
 function aiAsymEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiAsym); }
 // 항목별 스위치 (원인 분리용): feat = 'Raid' | 'Elite' | 'Gen' | 'Logi' | 'Cmd' — 총 스위치 aiAsym 이 꺼져 있으면 항상 false
 function aiAsymOn(feat) { if (!aiAsymEnabled()) return false; return !(feat && TK_POLICY_FLAGS && TK_POLICY_FLAGS['aiAsym' + feat] === false); }
+// v9.9o (100차): AI 특수병 지급 스위치 (기본 true · ?ai_special=0 · globalThis.__TK_POLICY_FLAGS__ { aiSpecial:false })
+function aiSpecialEnabled() { return !!(TK_POLICY_FLAGS && TK_POLICY_FLAGS.aiSpecial !== false); }
 function ensureAiAsymState(st) {
   const s = st || state;
   if (!s) return;
@@ -6091,9 +6107,10 @@ function loadState() {
       // v9.8p: 태학 강학 폐지 — 구 세이브에 남은 taehakLectureTurns/Cd 필드는 무시(삭제)
       delete parsed.taehakLectureTurns; delete parsed.taehakLectureCd;
       sanitizeGeneralAssignments(parsed.player, true, parsed);
-      // 22차 패치(v8.12): 특수병은 플레이어 전용 현지 병종 — 비플레이어 거점에 남은 특수병은 0으로 정리(구 세이브에서 AI 함락·반란·부흥으로 넘어간 거점에 특수병이 남던 것 청소), 플레이어 거점은 숫자만 보정
+      // v9.9o (100차): AI 도 특수병을 쓴다 — 플레이어·AI 거점 모두 숫자만 보정하고 반란군·무주지(neutral)만 0으로 정리(구 세이브의 AI 특수병은 원래 0이라 그대로 호환)
       parsed.nodes.forEach(n => {
-        n.special = (n.owner === parsed.player) ? Math.max(0, Number(n.special) || 0) : 0;
+        const spOwnerOk = n.owner !== 'rebel' && n.owner !== 'neutral';
+        n.special = spOwnerOk ? Math.max(0, Number(n.special) || 0) : 0;
       });
     }
     return parsed;
@@ -10329,7 +10346,7 @@ function render() {
     // v9.8g (62차 패치): 정예·특수병종 개성 — 3국 2단 고유 정예 + 3국 외 세력 단일 정예 + 플레이어 특수병종 효과를 거점 카드에 표시
     const eComp = eliteCompTextAll(sel.owner);
     const eEff = eliteEffectText(sel.owner);
-    const spName = (sel.special > 0 && sel.owner === state.player) ? getUnlockedSpecialName() : null;
+    const spName = (sel.special > 0) ? specialNameFor(sel.owner, sel) : null;   // v9.9o (100차): 소유자별 특수병종 이름 (플레이어 선택제 · AI 자동 선택)
     const spEff = specialUnitEffectOf(spName);
     let eliteHtml = '';
     if (eComp && eliteTotalOf(sel) > 0) eliteHtml += `<span class="pop-part">🛡️ 정예 편성: ${eComp}</span><br><span class="pop-part">· ${eEff}</span>`;
@@ -12744,12 +12761,15 @@ function getYearBadgeText() {
 //  · 해금된 특수병을 전부 모아(getUnlockedSpecialNames) 플레이어가 고른 state.selectedSpecialUnit 을 쓴다.
 //  · 고른 값이 없거나(구 세이브 null) 해금 목록에 없으면 기존 우선순위 첫 항목 → 기존 호출부 10여 곳 그대로 호환.
 //  · 해금 조건·효과·복속 수입·복속 보상은 v9.9k 그대로(바뀐 것은 '여러 종이면 고를 수 있다'뿐).
-function getUnlockedSpecialNames() {
-  if (!state || !Array.isArray(state.nodes)) return [];
+// v9.9o (100차): 해금 규칙을 소유자별로 일반화 — 플레이어는 복속(state.vassals)+영토, AI 는 영토(거점 소유)만 해금한다.
+//   해금 거점: 왜 지역(region 'wa') · 거란(khitan) · 말갈(mohe) · 돌궐 본거(otukan) · 유연 본거(yuyeon_otukan) · 탐라(tamna)
+//   복속 해금(거란·말갈·가야)은 플레이어 외교 전용이라 AI 해금 경로는 없다(가야 철갑기병은 AI 해금 경로 없음).
+function specialUnlockedNamesFor(owner) {
+  if (!state || !Array.isArray(state.nodes) || !owner) return [];
   const out = [];
-  const hasOwnNode = id => state.nodes.some(n => n.id === id && n.owner === state.player);
-  const vassals = Array.isArray(state.vassals) ? state.vassals : [];
-  if (state.nodes.some(n => n.owner === state.player && n.region === 'wa')) out.push('왜 상륙보병');
+  const hasOwnNode = id => state.nodes.some(n => n.id === id && n.owner === owner);
+  const vassals = (owner === state.player && Array.isArray(state.vassals)) ? state.vassals : [];
+  if (state.nodes.some(n => n.owner === owner && n.region === 'wa')) out.push('왜 상륙보병');
   if (vassals.includes('거란') || hasOwnNode('khitan')) out.push('거란 기마궁수');
   if (vassals.includes('말갈') || hasOwnNode('mohe')) out.push('말갈 산악돌격대');
   if (hasOwnNode('otukan')) out.push('돌궐 철기병');   // v9.9d (86차): 돌궐 정벌 시 해금
@@ -12758,11 +12778,31 @@ function getUnlockedSpecialNames() {
   if (hasOwnNode('tamna')) out.push('탐라 해전대');
   return out;
 }
+function getUnlockedSpecialNames() { return specialUnlockedNamesFor(state && state.player); }
 function getUnlockedSpecialName() {
   const names = getUnlockedSpecialNames();
   if (!names.length) return null;
   const sel = state && state.selectedSpecialUnit;
   return (sel && names.indexOf(sel) >= 0) ? sel : names[0];
+}
+// v9.9o (100차): AI 특수병 자동 선택 — 선택 UI 가 없으니 해금 목록에서 거점 진형에 맞는 이름을 고른다(없으면 첫 항목).
+const AI_SPECIAL_PREF = {
+  charge: ['거란 기마궁수', '돌궐 철기병', '유연 철기병', '가야 철갑기병'],
+  volley: ['탐라 해전대'],
+  shield: ['말갈 산악돌격대', '왜 상륙보병']
+};
+function aiSpecialNameFor(owner, node) {
+  const names = specialUnlockedNamesFor(owner);
+  if (!names.length) return null;
+  const pref = AI_SPECIAL_PREF[(node && node.formation) || ''] || [];
+  for (const nm of pref) { if (names.indexOf(nm) >= 0) return nm; }
+  return names[0];
+}
+// 소유자별 특수병 이름 — 플레이어는 선택제(getUnlockedSpecialName), AI 는 자동 선택(aiSpecialNameFor)
+function specialNameFor(owner, node) {
+  if (!state) return null;
+  if (owner === state.player) return getUnlockedSpecialName();
+  return aiSpecialNameFor(owner, node);
 }
 // 플레이어가 특수병 선택 칩을 누를 때 — 해금 목록에 있는 이름만 받는다
 function selectSpecialUnit(name) {
@@ -14488,6 +14528,7 @@ function endTurn() {
     let aiLogisticsDone = false;
     let aiDeveloped = false;         // v8.0: AI 민호 확충 턴당 1회
     let aiGeneralTried = false;      // v9.9m (98차): AI 장수 등용 턴당 1회
+    let aiSpecialTried = false;      // v9.9o (100차): AI 특수병 편성 판정 턴당 1회
     let aiGearBuilt = false;         // v8.9: AI 공성 병기 제작 턴당 1회
     let aiLrUsed = false;            // v9.8h: AI 장거리 해로(2해로) 타격 턴당 1회
     let aiRaidedCount = 0;           // v9.6.8: AI 소모 공격(타격 후 회군) 턴당 횟수
@@ -14625,18 +14666,22 @@ function endTurn() {
     };
     // v8.9: AI 전투 추정·결산 — 고유 정예·장수 특성·공성 병기·수성(조의선인/서당) 보정을 플레이어 공식과 같이 반영
     // v9.8n: AI 도 주력(eliteMain)·보조(eliteSec) 정예를 분리 보유 — 공격 추정도 두 수량을 따로 반영 (기존 1.5 계수 유지)
-    const aiAtkEstRaw = (strong, n, seaEdge, sendN, sendEMain, sendESec, sea2) => {
+    const aiAtkEstRaw = (strong, n, seaEdge, sendN, sendEMain, sendESec, sea2, sendSpec) => {
       const counter = attackCounterMult(strong, n, {}, {});
       // v9.8h: AI 해로 공격도 플레이어와 같은 수군 구조 — 국가 수군 보정(백제 +25% 등) × 해로 상륙 상쇄 배율 (sea2 = 장거리 2해로)
       const navalMult = seaEdge ? navalAttackMult(ai, true, !!sea2) : 1;
-      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * factionAtkBonus(ai) * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * (strong.general ? (1 + (Number(strong.general.power) || 0) / 100) : 1) * generalTraitAtkMult(strong, seaEdge) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult) · v9.9m: AI 장수 무력(주장 100%)·특성 — 플레이어 공격 공식과 같은 자리
+      // v9.9o (100차): AI 특수병도 플레이어 공식과 같은 자리 — 특수병 ×1.8 × 병종 공격 배율(specialAtkMultFor) · 해로 전체 배율(specialSeaAtkMultFor)
+      const spN = Math.max(0, Number(sendSpec) || 0);
+      const specAtkMultAI = specialAtkMultFor(strong, seaEdge);
+      const specSeaMultAI = specialSeaAtkMultFor(strong, seaEdge);
+      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation) + spN * 1.8 * specAtkMultAI) * factionAtkBonus(ai) * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * specSeaMultAI * (seaEdge ? polNavalAtkMult(ai) : 1) * (strong.general ? (1 + (Number(strong.general.power) || 0) / 100) : 1) * generalTraitAtkMult(strong, seaEdge) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult) · v9.9m: AI 장수 무력(주장 100%)·특성 — 플레이어 공격 공식과 같은 자리 · v9.9o: AI 특수병
     };
-    const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2);
+    const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2, Math.floor((Number(strong.special) || 0) * 0.72));
     const aiDefEst = (n, strong, sea2, seaEdge) => {
       const najeF = getNajeDefense(n, ai);
       const navalDefAdd = navalDefensePct(n.owner, !!sea2) + castleKindSeaDefPct(n, !!seaEdge);   // v9.8h: 장거리 해로 상륙 방어 (수비측 수군 레벨 × 3 · 상한 15) · v9.8p: 항구 해상 방어
       const gfx = strong ? siegeGearEffect(strong, n) : { defCut: 0, troopCut: 0 };
-      const effDefB = Math.max(0, (n.defBonus || 0) + castleFortBonusPct(n) - gfx.defCut);   // v9.8p: 산성 특성 보정 포함
+      const effDefB = Math.max(0, (n.defBonus || 0) + castleFortBonusPct(n) - gfx.defCut - (strong ? specialSiegeCutFor(strong) : 0));   // v9.8p: 산성 특성 보정 포함 · v9.9o: AI 특수병 공성 보정
       const effT = Math.max(0, n.troops - gfx.troopCut);
       const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
@@ -14710,9 +14755,15 @@ function endTurn() {
       const sendN = Math.floor(strong.troops * 0.72);
       const sendEM = Math.floor(eliteMainOf(strong) * 0.72), sendES = Math.floor(eliteSecOf(strong) * 0.72);   // v9.8n: 주력·보조 정예 분리 출진
       const sendE = sendEM + sendES;
+      const sendSpec = Math.floor((Number(strong.special) || 0) * 0.72);   // v9.9o (100차): AI 특수병도 일반·정예와 같은 72% 비율로 출진
       strong.troops -= sendN;
       strong.eliteMain = Math.max(0, eliteMainOf(strong) - sendEM);
       strong.eliteSec = Math.max(0, eliteSecOf(strong) - sendES);
+      if (sendSpec > 0) {
+        strong.special = Math.max(0, (Number(strong.special) || 0) - sendSpec);
+        AI_V814_STATS.aiSpecialAttacks = (AI_V814_STATS.aiSpecialAttacks || 0) + 1;   // v9.9o 계측
+        AI_V814_STATS.aiSpecialSent = (AI_V814_STATS.aiSpecialSent || 0) + sendSpec;
+      }
       const najeD = getNajeDefense(t, ai);
       if (najeD) {
         state.najeAllianceCount = (state.najeAllianceCount || 0) + 1;
@@ -14725,7 +14776,7 @@ function endTurn() {
         addLog(`[공성 병기] ${aiName} ${strong.name}의 ${nodeSiegeGear(strong).name} 포석 — ${t.name} 수비 병력 -${fmtTroops(beforeG - t.troops)}명`, '');
       }
       if (gFx.label) addLog(`[공성 병기] ${aiName} ${strong.name} ${gFx.label}`, '');
-      const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendEM, sendES, sea2) * marchMult;   // v9.4: 강행군 보급 감쇠(×0.82) · v9.8h: sea2 장거리 해로
+      const atkP = aiAtkEstRaw(strong, t, aiSeaEdge, sendN, sendEM, sendES, sea2, sendSpec) * marchMult;   // v9.4: 강행군 보급 감쇠(×0.82) · v9.8h: sea2 장거리 해로 · v9.9o: AI 특수병 출진분
       const defP = aiDefEst(t, strong, sea2);
       const wasMine = t.owner === state.player;
       if (sea2) addLog(`[⛵ 장거리 해로] ${aiName} ${strong.name} → ${t.name} 2해로 장거리 상륙 · AP ${apCost} · 수군 Lv.${factionNavalLevel(ai)} · 상륙 페널티 -${navalLandingInfo(ai, true).net}%${navalDefensePct(t.owner, true) > 0 ? ` · 적 해상 방어 +${navalDefensePct(t.owner, true)}%` : ''}`, wasMine ? 'bad' : '');
@@ -14742,6 +14793,7 @@ function endTurn() {
         t.troops = Math.max(10, Math.round(t.troops - atkP * 0.35 * polDefLossMult(t.owner) * uniqueDefLossMult(t.owner) * generalTraitDefLossMult(t)));
         strong.troops += Math.round(sendN * RAID_RETURN_MULT);
         addEliteMain(strong, Math.round(sendEM * RAID_RETURN_MULT)); addEliteSec(strong, Math.round(sendES * RAID_RETURN_MULT));
+        if (sendSpec > 0) strong.special = (Number(strong.special) || 0) + Math.round(sendSpec * RAID_RETURN_MULT);   // v9.9o: 소모 공격 성공 — 특수병도 88% 회군
         addPolicyStat(ai, 'wins');   // 전투 승리만 — 점령(captures)·점령 보상 없음
         setRaidCooldown(t.id);
         const raidDmgT = beforeRaidT - t.troops;
@@ -14777,7 +14829,7 @@ function endTurn() {
           const aiProjCapE = projCaptureEliteBonus(t);
           if (aiProjCapE > 0) { t.eliteMain += aiProjCapE; addLog(`[🏛️ AI 대업] ${aiName} 점령 보너스 — ${t.name} 주력 정예 +${fmtTroops(aiProjCapE)}`, ''); }
         }
-        t.special = 0;   // 22차 패치(v8.12): AI는 특수병을 쓰지 않는다 — 함락된 거점에 남던 수비측 특수병을 정리(이전에는 그대로 남아 AI 방어 1.6배에 쓰임)
+        t.special = sendSpec > 0 ? Math.round(sendSpec * 0.85) : 0;   // v9.9o (100차): AI 도 승전 시 출진 특수병의 85%가 점령지로 (플레이어와 같은 규칙 · 보낸 특수병이 없으면 적 특수병은 점령과 함께 소실 · 이전 v8.12: 항상 0)
         // v9.6: 성 함락 — 성 안에 있던 주장·부장을 각각 따로 기존 함락 처리(소실)
         const fallenMine = { general: t.general || null, deputy: t.deputy || null };
         const fallenMineTxt = [fallenMine.general ? `⚔️ 주장 ${fallenMine.general.name}` : null, fallenMine.deputy ? `🛡️ 부장 ${fallenMine.deputy.name}` : null].filter(Boolean).join(' · ');
@@ -14824,6 +14876,7 @@ function endTurn() {
         t.troops = Math.max(10, Math.round(t.troops - atkP * 0.35 * fortCut * polDefLossMult(t.owner) * uniqueDefLossMult(t.owner) * generalTraitDefLossMult(t)));   // 10차 패치: 수성 교리 — 방어 시 손실 -12% · v8.9 고유 정예·장수 특성
         strong.troops += Math.round(sendN * 0.40);
         addEliteMain(strong, Math.round(sendEM * 0.40)); addEliteSec(strong, Math.round(sendES * 0.40));
+        if (sendSpec > 0) strong.special = (Number(strong.special) || 0) + Math.round(sendSpec * 0.40);   // v9.9o: 패전 — 특수병도 40% 귀환
         addPolicyStat(t.owner, 'defends');   // 10차 패치: 방어 격퇴 카운터
         const repGain = uniqueRepelEliteGain(t.owner);   // v8.9 신라 서당 — 방어 격퇴 시 정예 +3 = 표시 +150 (v9.8n: 보조 정예)
         if (repGain > 0) addEliteSec(t, repGain);
@@ -15334,6 +15387,40 @@ function endTurn() {
             acted = true;
             runAiLogistics();   // 4차와 같은 순서: 징병 → 후방 수송 (v8.9: 두 번째 집결까지 최대 2회)
             continue;
+          }
+        }
+      }
+
+      // (1-s) v9.9o (100차): AI 특수병 편성 — 플레이어와 같은 규칙(특수병 거점 소유 해금 · 금 polSpecialCost(ai) · AP 1 · +15 · 상한 30 · 인구 상한)
+      //   · 해금 목록은 specialUnlockedNamesFor(ai) — AI 는 거점 소유로만 해금되고, 거점 진형에 맞는 병종을 자동 선택한다(aiSpecialNameFor).
+      //   · 과하게 쓰지 않도록: 주요 6개국만 · 턴당 1회 · 국고 예비금 이상 · 난이도별 확률 · 국고 상한 근처면 확률 없이 1회.
+      if (!acted && !aiSpecialTried && aiSpecialEnabled() && !isNeutralCap && state.turn >= AI_SPECIAL_MIN_TURN) {
+        const spNamesAI = specialUnlockedNamesFor(ai);
+        const spCostAI = polSpecialCost(ai);
+        const spGoldNow = state.aiGold[ai] || 0;
+        if (spNamesAI.length && spGoldNow >= spCostAI + AI_SPECIAL_RESERVE) {
+          aiSpecialTried = true;   // 이번 턴 판정은 1회만
+          const spChanceAI = (AI_SPECIAL_LEVY_CHANCE[diff.id] != null) ? AI_SPECIAL_LEVY_CHANCE[diff.id] : 0;
+          const spNearCapAI = spGoldNow >= aiCap - 20;
+          if (spNearCapAI || Math.random() < spChanceAI) {
+            const spCandOk = (n) => !!n && n.owner === ai && cityPopRoom(n) > 0 && (Number(n.special) || 0) < AI_SPECIAL_CAP;
+            const spCand = aiFronts.filter(spCandOk)
+              .sort((a, b) => ((b.troops + eliteThreatPower(b, 1.5)) - (a.troops + eliteThreatPower(a, 1.5))) || ((aiThreatOf(b) / Math.max(1, aiDefEst(b, null))) - (aiThreatOf(a) / Math.max(1, aiDefEst(a, null)))))[0]
+              || (spCandOk(aiCapNode) ? aiCapNode : null);
+            if (spCand) {
+              const spGain = Math.min(AI_SPECIAL_GAIN, cityPopRoom(spCand), AI_SPECIAL_CAP - (Number(spCand.special) || 0));
+              if (spGain > 0) {
+                const spNameAI = aiSpecialNameFor(ai, spCand);
+                state.aiGold[ai] -= spCostAI;
+                spCand.special = (Number(spCand.special) || 0) + spGain;
+                aiAp -= 1;
+                acted = true;
+                AI_V814_STATS.aiSpecialLevies = (AI_V814_STATS.aiSpecialLevies || 0) + 1;
+                AI_V814_STATS.aiSpecialTroops = (AI_V814_STATS.aiSpecialTroops || 0) + spGain;
+                if (AI_PROJECT_FACTIONS.indexOf(ai) >= 0) addLog(`[🏹 AI 특수병] ${aiName} ${spCand.name} — [${spNameAI}] +${fmtTroops(spGain)} 편성 (금 ${spCostAI} · AP 1 · ${fmtTroops(spCand.special)}/${fmtTroops(AI_SPECIAL_CAP)})`, '');
+                continue;
+              }
+            }
           }
         }
       }
