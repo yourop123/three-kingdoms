@@ -1882,7 +1882,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
             <div class="admin-single">
               <div class="admin-head">주변 국가 외교</div>
               <button class="btn" id="act-diplomacy">북조 외교</button>
-              <button class="btn" id="act-south-china">유송 외교</button>
+              <button class="btn" id="act-south-china">유송 외교 (금 30)</button>
               <button class="btn" id="act-wa">왜(倭) 외교</button>
               <button class="btn" id="act-tamna">탐라국 외교</button>
               <button class="btn" id="act-split-coalition" style="border-color:#a93b2e;color:#f3b5ab;">연합 이간질 (금 220)</button>
@@ -2141,7 +2141,7 @@ svg.tk-tut-map-layer.is-on { display: block; }
 const STORAGE_KEY = 'tk_proto_save_v3';
 
 // ==== 55차 패치 (v9.7i): 리플레이 · 행동 로그 보내기 — 화면용 50줄(state.logs)과 별도로 1턴~엔딩 전체 행동 로그 누적(state.actionHistory) ====
-const TK_GAME_VERSION = 'v9.9m';
+const TK_GAME_VERSION = 'v9.9n';
 const TK_ACTION_HISTORY_MAX = 800;                 // 1턴~엔딩 행동 로그 누적 상한 (초과 시 가장 오래된 기록부터 버림)
 const TK_REPLAY_STORAGE_KEY = 'tk_replay_report';  // 피클 미니앱 저장값 키 — 요약 + 구조화 데이터 + 리포트 텍스트
 const TK_REPLAY_FULL_MAX = 10000;                  // 전체 로그 리포트 허용 글자 수 (넘으면 세수·AI 내부 알림 생략)
@@ -2402,6 +2402,20 @@ function earlyBaekje6cBonusFor(turnEnded, factionId) {
   if (turnEnded < 1 || turnEnded > EARLY_BAEKJE6C_TURNS) return 0;
   return EARLY_BAEKJE6C_BONUS;
 }
+
+// ==== v9.9n (99차): 6c 한정 — 고구려 남변 초기 병력 하향 + 3턴 한강 공세 이벤트 ====
+//  · 551년 고구려는 국내성·패수 반란 진압에 발목이 잡혀 남변(한강 유역) 수비가 얇다 — '반란만 겨우 억제하는 정도'.
+//  · 기존 baseTroops(한강 120 · 관미 85 · 철령 85 · 하슬라 70) → 아래 값 · 6c 고구려 소유일 때만.
+//  · 1차 시뮬(남변 전부 50~55): 한강 55 는 신라 봇이 1턴에 그냥 점령(20판 중 4/5) — '한강 없이 출발'이 무의미하고 목표(어려움 60·극한 20~30)에서 크게 벗어남(어려움 85%·극한 50%).
+//  · 2차 조정: 한강만 85 로 올리고 관미·철령 60·하슬라 55 유지(관미·철령·하슬라는 '50~60 수준') → 어려움 62%(60판)·극한 47%(60판).
+const S6C_GOG_SOUTH_TROOPS = { hangang: 85, gwanmi: 60, cheollyeong: 60, haseulla: 55 };
+// 3턴 이벤트 「고구려 남방 공백 · 한강 공세 기회」 (6c 신라 플레이어 전용) — 한강 공세 기간 한강(위례) 공격 +15% · 3턴(3~5턴)
+const HANGANG_STRIKE_TURNS = 3;
+const HANGANG_STRIKE_ATK_MULT = 1.15;
+const HANGANG_STRIKE_EVENT_CUT_A = 20;   // '한강 공세 개시' 선택 시 한강·관미·철령 수비 병력 감소
+const HANGANG_STRIKE_EVENT_CUT_B = 10;   // '내정 정비' 선택 시 감소
+function hangangStrikeActive() { return !!(state && state.player === 'silla' && state.scenarioId === '6c' && (state.hangangStrikeTurns || 0) > 0); }
+function hangangStrikeMult(target) { return (hangangStrikeActive() && target && target.id === 'hangang') ? HANGANG_STRIKE_ATK_MULT : 1; }
 
 // ==== v9.9m (98차): AI 비대칭 보강 — 정예-only 징병 · AI 장수 · 전략 수송 · 긴급 군령 · 전선 보급 · 소모 공격 승산 구간 ====
 //  · 사용자 승인(2027-01-02): 플레이어만 누리던 비대칭(정예 통째 생산·장수·전략 수송·긴급 군령·전선 보급)을 AI 도 같은 규칙으로 쓴다.
@@ -4211,6 +4225,27 @@ const FACTIONS = {
   }
 };
 
+// ==== v9.9n (99차): 6c 한정 신라 국가 특성 — 방어 +25% → 방어 +10% + 공격 +10% (4c·5c_early·5c 신라는 기존 +25% 그대로) ====
+//  · 551년 신라는 한강 없이 6성에서 출발해 확장기다 — 방어 25%의 일부(15%p)를 공격 +10% 로 돌린다.
+//  · 전투·예상 전투력·AI 위협/수비 추정은 모두 아래 두 헬퍼로 배율을 읽는다(FACTIONS[id].attackBonus/defBonus 직접 참조 금지).
+//  · 6c 특성 문구(trait)도 6c 신라일 때만 바뀐 값을 표시한다(factionTraitText).
+const SILLA_6C_ATTACK_BONUS = 1.10;
+const SILLA_6C_DEF_BONUS = 1.10;
+const SILLA_6C_TRAIT_TEXT = '공격 +10% · 방어 +10% · 화랑/서당 정예 +20% · 외교 유리';
+function tkScenIdOf(sid) { return sid || (typeof state !== 'undefined' && state ? state.scenarioId : ''); }
+function factionAtkBonus(fid, sid) {
+  if (fid === 'silla' && tkScenIdOf(sid) === '6c') return SILLA_6C_ATTACK_BONUS;
+  return (FACTIONS[fid] && typeof FACTIONS[fid].attackBonus === 'number') ? FACTIONS[fid].attackBonus : 1;
+}
+function factionDefBonus(fid, sid) {
+  if (fid === 'silla' && tkScenIdOf(sid) === '6c') return SILLA_6C_DEF_BONUS;
+  return (FACTIONS[fid] && typeof FACTIONS[fid].defBonus === 'number') ? FACTIONS[fid].defBonus : 1;
+}
+function factionTraitText(fid, sid) {
+  if (fid === 'silla' && tkScenIdOf(sid) === '6c') return SILLA_6C_TRAIT_TEXT;
+  return (FACTIONS[fid] && FACTIONS[fid].trait) ? FACTIONS[fid].trait : '';
+}
+
 const UNIT_TYPES = {
   spear: { name: '창병', beats: 'cavalry', desc: '기병에 강함 (+18%)' },
   cavalry: { name: '기병', beats: 'archer', desc: '궁병에 강함 (+18%)' },
@@ -4772,14 +4807,14 @@ const SCENARIOS = [
   },
   {
     id: '6c', faction: 'silla', name: '6세기 진흥왕 (신라 전성기)', chinaName: '북제', southChinaName: '양(梁)', startYear: 551,
-    desc: '신라 한강 장악 · 대가야 백제 편 · 고구려 국내성·패수 반란군 · 세수 -10% · 중국 북제·북주 분리',
+    desc: '신라 6성 출발·한강 고구려 땅·대가야 백제 편·고구려 국내성·패수 반란군·세수 -10%·북제·북주 분리',   // v9.9n: 551년 한강 고구려(553년 신라 점령) — 60자 이하 유지
     owners: {
       // v9.8t (76차): 6c 중국을 북제(china)·북주(bukju)로 분리 — 북제 동쪽(업 수도)·북주 서쪽(장안 수도). 551년 남조는 양(梁)
       ye:'china', pingcheng:'china', taiyuan:'china', liucheng:'china', shandong:'china', xuzhou:'china', youzhou:'china', qingzhou:'china', chenliu:'china', shouchun:'china',
       changan:'bukju', luoyang:'bukju', hedong:'bukju',
       hefei:'yusong', jiankang:'yusong', xiangyang:'yusong', wuchang:'yusong', chengdu:'yusong', kuaiji:'yusong', yuzhang:'yusong', guangling:'yusong',
       buyeo:'goguryeo', gungnae:'rebel', jolbon:'goguryeo', ogol:'goguryeo', hyeondo:'goguryeo', liaodong:'goguryeo', ansi:'goguryeo', geonan:'goguryeo', bisa:'goguryeo', pyongyang:'goguryeo', paesu:'rebel', cheollyeong:'goguryeo', gwanmi:'goguryeo', haseulla:'goguryeo',   // v9.8o (71차 패치): 6c 시작부터 국내성·패수는 반란군 거점 · v9.8t: 하슬라(동예 옛 땅)는 고구려
-      hangang:'silla', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', geumgwan:'silla', daegaya:'baekje',   // v9.8m (69차 패치): 대가야는 562년까지 독립국·백제 편(관산성) — 6c 한정 백제 소유
+      hangang:'goguryeo', gukwon:'silla', sabeol:'silla', seorabeol:'silla', siljik:'silla', somun:'silla', geumgwan:'silla', daegaya:'baekje',   // v9.9n (99차): 551년 한강(위례)은 고구려 땅(553년 신라 점령) — 신라는 6성에서 출발 · v9.8m: 대가야는 백제 소유
       dangjin:'baekje', ungjin:'baekje', sabi:'baekje', mujin:'baekje', tamna:'tamna',
       kitakyushu:'wa', yamato:'wa', khitan:'khitan', mohe:'mohe',
       otukan:'dolgyeol', tolgo_west:'dolgyeol', tolgo_east:'dolgyeol'   // v9.9d (86차): 551년 북서 초원 돌궐 3거점(중립) — 6c 에서만 존재
@@ -5238,12 +5273,12 @@ function aiCrisisQuick(fid) {
     const nb = state.nodes.find(x => x.id === e.id);
     if (!nb || nb.owner === fid) return;
     if (nb.owner !== state.player && AI_STRATEGIC_MAJOR_FOES.indexOf(nb.owner) < 0) return;   // 주요 세력·플레이어만 수도 위협으로 센다 (중립 소국 제외)
-    const t = (nb.troops + eliteThreatPower(nb, 1.4)) * (FACTIONS[nb.owner] ? FACTIONS[nb.owner].attackBonus : 1) * 0.72 * capitalAtkMult(nb.owner);
+    const t = (nb.troops + eliteThreatPower(nb, 1.4)) * factionAtkBonus(nb.owner) * 0.72 * capitalAtkMult(nb.owner);
     if (t > threat) threat = t;
   });
   if (threat <= 0) return false;
   const defPct = defenseBonusPct(cap, fid, cap.defBonus || 0, captureProtectBonus(cap));
-  const def = (cap.troops + eliteThreatPower(cap, 1.4)) * (FACTIONS[fid] ? FACTIONS[fid].defBonus : 1) * formationDefMult(cap) * (1 + defPct / 100) * nodeDefGenMult(cap) * polDefMult(fid) * projDefMult(cap);
+  const def = (cap.troops + eliteThreatPower(cap, 1.4)) * factionDefBonus(fid) * formationDefMult(cap) * (1 + defPct / 100) * nodeDefGenMult(cap) * polDefMult(fid) * projDefMult(cap);
   return threat >= def * AI_CAPITAL_DEF_THREAT_RATIO;
 }
 
@@ -6454,6 +6489,10 @@ function startNewGame(scenId, facId) {
       // v9.8o: 6c 반란군 시작 성 — 기존 rebel 노드 규칙(5c 국내성 기준): 기본 병력 그대로 · 정예 15(주력)
       troops = n.baseTroops; elite = 15;
     }
+    if (scenId === '6c' && owner === 'goguryeo' && Object.prototype.hasOwnProperty.call(S6C_GOG_SOUTH_TROOPS, n.id)) {
+      // v9.9n (99차): 6c 고구려 남변(한강·관미성·철령·하슬라) 초기 병력 하향 — 반란 진압에 묶여 남변 수비가 얇다
+      troops = S6C_GOG_SOUTH_TROOPS[n.id];
+    }
     return { ...n, owner, troops, eliteMain: elite, eliteSec: 0, special: 0, devCount: 0, trainStack: 0, usedThisTurn: false, unitType: defaultUnit, formation: formationForUnitType(defaultUnit), siegeGear: null, general, deputy: null, income: n.baseIncome, defBonus: n.def };
   });
 
@@ -6469,7 +6508,7 @@ function startNewGame(scenId, facId) {
     civilWarStatus: scenId === '5c' ? 'active' : 'none',
     civilWarMethod: null, civilWarResolvedTurn: 0, civilWarFollowupTurn: 0, civilWarSiege: false, civilWarAttacked: false,
     marriageSteps: { rite: false, marriageWait: -1, marriageDone: false, byoldo: false },
-    kingApBonus: 0, northBoost: false, southDebuffTurns: 0,
+    kingApBonus: 0, northBoost: false, southDebuffTurns: 0, hangangStrikeTurns: 0,   // v9.9n: 6c 한강 공세 남은 턴(3턴 이벤트)
     gold: facId === 'baekje' ? 210 : 170, chinaSurrendered: false, chinaCooldown: 0, southCooldown: 0, extraApUsedThisTurn: false, warchestCooldown: 0, famineCooldown: 0, nextTurnEcoMult: 1.0,
     nobleUnrestCooldown: 0, aiGold: aiGoldStart(nodes, facId), prevPowerRanks: {}, investitures: {}, policies: {}, policyStats: {}, openingPolicy: null, openingTier: null, aiOpening: {}, aiProjects: {}, cityPopCap: {}, capitalLoss: {}, capitalRewardAt: {}, raidCooldown: {}, retreatCooldown: {}, generalReserve: {}, navalTrain: {}, largeRevivalDone: {},
     vassals: [], waRelation: 'independent', waCooldown: 0, tamnaFriendly: null, selectedNodeId: startSel.id, selectedSpecialUnit: null,
@@ -7020,7 +7059,7 @@ function renderSetup() {
     const countTxt = setupChallengeMode ? `전 시대 ${SCENARIOS.length}개` : `시나리오 ${count}개`;
     const btn = document.createElement('button');
     btn.className = 'choice-card' + (selectedFactionId === fid ? ' selected' : '');
-    btn.innerHTML = `<div class="ct" style="color:${f.color}">${f.name}<span class="setup-meta">${countTxt}</span></div><div class="cd">${f.trait}</div>`;
+    btn.innerHTML = `<div class="ct" style="color:${f.color}">${f.name}<span class="setup-meta">${countTxt}</span></div><div class="cd">${factionTraitText(fid, fid === selectedFactionId ? selectedScenarioId : '')}</div>`;
     btn.onclick = () => {
       if (selectedFactionId !== fid) {
         selectedFactionId = fid;
@@ -10063,7 +10102,7 @@ function render() {
   const myCount = state.nodes.filter(n => n.owner === state.player).length;
 
   document.getElementById('scenario-label').textContent = `· ${state.scenarioName}`;
-  document.getElementById('faction-subtitle').textContent = `${pf.name} | ${pf.trait}`;
+  document.getElementById('faction-subtitle').textContent = `${pf.name} | ${factionTraitText(state.player, state.scenarioId)}`;
   const yearEl = document.getElementById('ui-year');
   if (yearEl) {
     const yt = getYearBadgeText();
@@ -10133,6 +10172,9 @@ function render() {
   }
   if (state.scenarioId === '6c' && state.player === 'goguryeo') {
     hgDetail += `<br><span class="info-sub" style="margin-top:4px;">🌱 6세기 고구려 — 전성기 상대 세수 -${Math.round((1 - scenarioIncomeMult('goguryeo')) * 100)}% · 국내성·패수 반란군</span>`;
+  }
+  if (hangangStrikeActive()) {
+    hgDetail += `<br><span class="info-sub" style="margin-top:4px;">🔥 한강 공세 — 남은 ${state.hangangStrikeTurns}턴 한강(위례) 공격 +${Math.round((HANGANG_STRIKE_ATK_MULT - 1) * 100)}%</span>`;
   }
   const hgTitle = playerHasHg ? '★ 한강 점령 중 · 턴당 금 +40' : '한강 미점령 · 승리 조건';
   const hgOpen = tkHangangAccOpen;
@@ -10633,7 +10675,7 @@ function render() {
   const southBtn = document.getElementById('act-south-china');
   const southAlive = state.nodes.some(n => n.owner === 'yusong');
   const southCd = state.southCooldown || 0;
-  southBtn.textContent = southCd > 0 ? `${state.southChinaName || '유송'} (${southCd}턴)` : `${state.southChinaName || '유송'} 외교`;
+  southBtn.textContent = southCd > 0 ? `${state.southChinaName || '유송'} (${southCd}턴)` : `${state.southChinaName || '유송'} 외교 (금 ${dipGold(30)})`;   // v9.9n (99차): 드는 금액을 라벨에 표시(왜 외교 버튼과 같은 형식 · 외교 비용 배율 반영)
   southBtn.disabled = state.ap < 1 || state.gold < dipGold(30) || !southAlive || southCd > 0;
 
   const tamnaNode = state.nodes.find(n => n.id === 'tamna');
@@ -11780,10 +11822,11 @@ function estimateAttackDef(from, target, sea, isLR) {
   const effTroops = Math.max(0, target.troops - gearFx.troopCut);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
   const navalDefPct = navalDefensePct(target.owner, isLR);   // v9.8h: 장거리 해로 상륙 방어 (수비측 수군 레벨 × 3 · 상한 15)
-  return Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * FACTIONS[target.owner].defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
+  return Math.round((effTroops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * factionDefBonus(target.owner) * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0));
 }
 function estimateAttackAtk(from, target, plan, sea, marchMult, isLR) {
   const pf = FACTIONS[state.player];
+  const hgStrikeMult = hangangStrikeMult(target);   // v9.9n (99차): 6c 3턴 이벤트 한강 공세 기간 한강 공격 +15%
   const eliteTraitBonus = uniqueAtkEliteMult(state.player, sea, from.formation);   // v8.9 고유 정예 개편 (개마무사·싸울아비·화랑)
   const seaFlatMult = uniqueAtkFlatMult(state.player, sea);                          // v8.9 백제 정예수군 해로 공격 +12%
   const specAtkMult = specialAtkMultFor(from, sea);                                  // v9.8g 특수병종 개성 (공격)
@@ -11798,7 +11841,7 @@ function estimateAttackAtk(from, target, plan, sea, marchMult, isLR) {
   const trMult = 1 + (from.trainStack || 0) * 0.08;   // v9.9g: 훈련 스택(🔥) 보정 — 목록 미리보기에 빠져 있던 항목
   const seaMult = sea ? navalAttackMult(state.player, true, isLR) : 1;    // v9.8h: 해로 상륙 상쇄 배율 포함 수군 보정
   const capAtkMultNow = capitalAtkMult(state.player);   // v8.15: 수도 상실 페널티 — 공격력 -5%
-  return Math.round((plan.sendNormal + eliteAtkPower(plan.sendEliteMain, plan.sendEliteSec, state.player, sea, from.formation) + plan.sendSpec * 1.8 * specAtkMult) * pf.attackBonus * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow);
+  return Math.round((plan.sendNormal + eliteAtkPower(plan.sendEliteMain, plan.sendEliteSec, state.player, sea, from.formation) + plan.sendSpec * 1.8 * specAtkMult) * factionAtkBonus(state.player) * seaMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow * hgStrikeMult);
 }
 
 function chooseAttackTarget(from) {
@@ -11839,7 +11882,7 @@ function chooseAttackTarget(from) {
       const najeNote = naje ? ` · 🤝 나제동맹 원군 +${fmtTroops(naje.reinforce)}` : '';
       const defDepNote = target.deputy ? ` · 🛡️ 부장 ${target.deputy.name}` : '';   // v9.6: 적 부장 방어 보정 절반
       const defChiefNote = target.general ? ` · ⚔️ 적 주장 ${target.general.name}${generalTraitOf(target.general) ? ' (' + generalTraitOf(target.general).name + ')' : ''}` : '';   // v9.8g: 적 주장 특성 이름만
-      const capLossNote = capAtkMultNow < 1 ? ' · 👑 수도 상실' : '';
+      const capLossNote = (capAtkMultNow < 1 ? ' · 👑 수도 상실' : '') + (hangangStrikeMult(target) > 1 ? ` · 🔥 한강 공세 +${Math.round((HANGANG_STRIKE_ATK_MULT - 1) * 100)}% (남은 ${state.hangangStrikeTurns}턴)` : '');
       const raidCdNote = raidCooldownLeft(target) > 0 ? ` · 🩸 소모 공격 면역 (남은 ${raidCooldownLeft(target)}턴)` : '';   // v9.6.8: 타격 후 회군 3턴 쿨타임
       const formShortName = n => (formationOf(n) ? formationOf(n).name : (UNIT_TYPES[n.unitType || 'spear'] || UNIT_TYPES.spear).name);
       const formNote = ` · 진형 ${formShortName(from)} → ${formShortName(target)}`;
@@ -11993,7 +12036,7 @@ function launchAttackFromTo(from, target, sea, hop, apCost, marchMult, sea2, via
     const estAtk = calcEstAtkFor(plan);
     const verdict = attackVerdictOf(estAtk, estDef);
     const verdictOdds = verdict;   // v9.8y: 승산 배율(×1.23) 표기는 뺀다
-    const cNote = (counterMult > 1.02 ? ' · ▲ 상성 우위' : (counterMult < 0.98 ? ' · ▼ 상성 열세' : '')) + (trStk > 0 ? ` · 🔥 훈련 ${trStk}스택` : '');
+    const cNote = (counterMult > 1.02 ? ' · ▲ 상성 우위' : (counterMult < 0.98 ? ' · ▼ 상성 열세' : '')) + (trStk > 0 ? ` · 🔥 훈련 ${trStk}스택` : '') + (hangangStrikeMult(target) > 1 ? ` · 🔥 한강 공세 +${Math.round((HANGANG_STRIKE_ATK_MULT - 1) * 100)}% (남은 ${state.hangangStrikeTurns}턴)` : '');
     // v9.9g (89차): 출진·잔류에 합계를 병기해 지도/모달의 실제 병력과 한눈에 대조할 수 있게 한다
     const sendTxt = `출진 병력: 일반 ${fmtTroops(sendNormal)} · 정예 ${fmtTroops(sendElite)}${sendSpec ? ` · 특수 ${fmtTroops(sendSpec)}` : ''} (합계 ${fmtTroops(sendNormal + sendElite + sendSpec)})`;
     const remainTxt = `출발 성 잔류: 일반 ${fmtTroops(plan.remainNormal)} · 정예 ${fmtTroops(plan.remainElite)}${plan.remainSpec ? ` · 특수 ${fmtTroops(plan.remainSpec)}` : ''} (합계 ${fmtTroops(plan.remainNormal + plan.remainElite + plan.remainSpec)})${plan.capApplied ? ` (최소 수비 ${fmtTroops(MIN_GARRISON_REMAIN)}명 유지)` : ''}`;
@@ -12469,7 +12512,57 @@ const ERA_TRIGGERS = {
     { faction: 'silla', turn: 17, mode: 'choice', targetId: 'seorabeol', title: '국호 정비·우산국 정복 (503~512)', hint: '내정 개혁이나 동해 우산국 원정으로 국력을 도약시킵니다.' }
   ],
   '6c': [
-    { faction: 'silla', turn: 6, mode: 'capture', targetId: 'ungjin', title: '관산성 결전 · 한강 굳히기 (554)', hint: '한강 수성 및 백제 압박 시 대승 스노우볼!' },
+    // v9.9n (99차): 6c 신라 플레이어 전용 3턴 이벤트 — 고구려가 국내성·패수 반란에 발목 잡혀 남변 방비가 빈다.
+    //   자동 이양이 아니라, 신라가 한강을 직접 쳐서 점령할 발판(남변 수비 감소 + 3턴 한강 공세 +15%)을 준다.
+    { faction: 'silla', turn: 3, mode: 'challenge', targetId: 'hangang', title: '고구려 남방 공백 · 한강 공세 기회 (551)', hint: `한강·관미성·철령 수비가 빠졌다 — ${HANGANG_STRIKE_TURNS}턴 안에 한강(위례)을 직접 공략!`,
+      skipIf: () => { const hg = challengeNode('hangang'); return !!(hg && hg.owner === state.player); },
+      build: () => {
+        const hgN = challengeNode('hangang');
+        const hgOwner = hgN ? hgN.owner : null;
+        const hgGogu = hgOwner === 'goguryeo';
+        const hgOther = !!hgOwner && hgOwner !== 'goguryeo' && hgOwner !== state.player;   // 백제 등이 먼저 차지한 경우
+        const hgWho = hgOther ? getFactionDisplay(hgOwner) : '';
+        const cutIds = ['hangang', 'gwanmi', 'cheollyeong'];
+        const cutNames = cutIds.map(id => { const n = challengeNode(id); return (n && n.owner === 'goguryeo') ? n.name : null; }).filter(Boolean).join('·') || '관미성·철령';
+        const cutA = HANGANG_STRIKE_EVENT_CUT_A, cutB = HANGANG_STRIKE_EVENT_CUT_B;
+        const pct = Math.round((HANGANG_STRIKE_ATK_MULT - 1) * 100);
+        const doCut = (amt) => {
+          const lost = [];
+          cutIds.forEach(id => {
+            const n = challengeNode(id);
+            if (!n || n.owner !== 'goguryeo') return;
+            const before = n.troops;
+            n.troops = Math.max(Math.min(20, before), before - amt);   // 최소 20 · 이미 20 미만이면 늘리지 않는다
+            if (before > n.troops) lost.push(`${n.name} -${fmtTroops(before - n.troops)}`);
+          });
+          return lost;
+        };
+        const descTxt = hgGogu
+          ? `고구려가 국내성·패수 반란을 진압하느라 북방에 발목이 잡혔습니다. 남변 ${cutNames}의 수비병이 북으로 빠져나가 한강 방비가 비었습니다. 한강은 저절로 넘어오지 않습니다 — 신라가 직접 쳐서 점령해야 합니다.`
+          : hgOther
+            ? `고구려가 국내성·패수 반란을 진압하느라 북방에 발목이 잡혔습니다. 그 틈에 ${hgWho}가 한강(위례)을 먼저 차지했습니다 — ${cutNames} 수비도 북으로 빠져나갔습니다. 한강은 저절로 넘어오지 않습니다 — 신라가 직접 쳐서 빼앗아야 합니다.`
+            : `고구려가 국내성·패수 반란을 진압하느라 북방에 발목이 잡혔습니다. 남변 ${cutNames}의 수비가 빠져나갔습니다. 한강은 저절로 넘어오지 않습니다 — 신라가 직접 쳐서 점령해야 합니다.`;
+        return {
+          desc: descTxt,
+          choices: [
+            { label: `한강 공세 개시 (${cutNames} 수비 -${fmtTroops(cutA)} · ${HANGANG_STRIKE_TURNS}턴간 한강 공격 +${pct}%)`,
+              desc: `지금이 한강을 노릴 기회입니다 — ${cutNames} 수비 병력 -${fmtTroops(cutA)}, ${HANGANG_STRIKE_TURNS}턴 동안 한강(위례) 공격 전투력 +${pct}%.`,
+              apply: () => {
+                const lost = doCut(cutA);
+                state.hangangStrikeTurns = HANGANG_STRIKE_TURNS;
+                addLog(`[챌린지 이벤트] 고구려 남방 공백 — 한강 공세 개시: ${lost.join(' · ') || '남변 수비 동요'} · ${HANGANG_STRIKE_TURNS}턴간 한강 공격 +${pct}%`, 'hangang');
+              } },
+            { label: `내정 정비에 주력 (금 +55 · ${cutNames} 수비 -${fmtTroops(cutB)})`,
+              desc: `한강 공세는 미루고 내정을 다집니다 — 국고 55와 ${cutNames} 수비 병력 -${fmtTroops(cutB)}.`,
+              apply: () => {
+                state.gold += 55;
+                const lost = doCut(cutB);
+                addLog(`[챌린지 이벤트] 고구려 남방 공백 — 내정 정비: 금 +55 · ${lost.join(' · ') || '남변 수비 동요'}`, 'good');
+              } }
+          ]
+        };
+      } },
+    { faction: 'silla', turn: 6, mode: 'capture', targetId: 'ungjin', title: '관산성 결전 · 한강 굳히기 (554)', hint: '한강 장악·백제 압박 시 대승 스노우볼!' },
     { faction: 'silla', turn: 12, mode: 'choice', targetId: 'seorabeol', title: '진흥왕 순수비 건립 · 화랑 확충', hint: '대국 도약을 위해 정예 육성과 세수 중 하나를 선택!' },
     // 6세기 챌린지 4종 — 백제 2 (한강 수복과 신라의 기습 · 관산성 출정 성왕 전사 리스크) / 고구려 2 (한강 위기·돌궐 내습 · 평원왕 장안성·요동 정비)
     { faction: 'baekje', turn: 6, mode: 'challenge', targetId: 'hangang', title: '한강 수복과 신라의 기습 (551~553)', hint: '한강을 되찾았다면 신라 배신에 대비 — 주력 재편 vs 남방 거점 경영!',
@@ -13273,7 +13366,8 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   const cwAltMult = (state.northBoost && isNorthTgt ? 1.20 : 1.0) * ((state.southDebuffTurns || 0) > 0 && isSouthTgt ? 0.82 : 1.0);
   if (target.id === 'gungnae') state.civilWarAttacked = true;
   const capAtkMultNow = capitalAtkMult(state.player);   // v8.15: 수도 상실 페널티 — 아군 공격력 -5% (3턴 · 수복 시 즉시 해제)
-  let atkPower = (sendNormal + eliteAtkPower(sendEliteMain, sendEliteSec, state.player, sea, from.formation) + sendSpec * 1.8 * specAtkMult) * pf.attackBonus * navalAtkMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * tacticMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trAtkMult * cwAltMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow;
+  const hgStrikeMult = hangangStrikeMult(target);   // v9.9n (99차): 6c 3턴 이벤트 한강 공세 기간 한강 공격 +15%
+  let atkPower = (sendNormal + eliteAtkPower(sendEliteMain, sendEliteSec, state.player, sea, from.formation) + sendSpec * 1.8 * specAtkMult) * factionAtkBonus(state.player) * navalAtkMult * genMult * genTraitAtk * seaFlatMult * specSeaMult * tacticMult * counterMult * atkFormMult * projAtk * ssn.atkMult * effMarchMult * trAtkMult * cwAltMult * polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1) * capAtkMultNow * hgStrikeMult;
   const naje = getNajeDefense(target, state.player);
   if (naje) {
     state.najeAllianceCount = (state.najeAllianceCount || 0) + 1;
@@ -13281,12 +13375,13 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   }
   const capProt = captureProtectBonus(target);
   const defBio = defenseBonusesFor(target, target.owner, effDefBonus, capProt);   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
-  let defPower = (target.troops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * ef.defBonus * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
+  let defPower = (target.troops + (naje ? naje.reinforce : 0) + eliteDefPower(eliteMainOf(target), eliteSecOf(target), target.owner) + (target.special || 0) * nodeSpecialDefMult(target)) * factionDefBonus(target.owner) * (1 + uniqueDefBonusPct(target.owner) / 100) * (1 + defBio.total / 100) * (1 + (navalDefPct + castleKindSeaDefPct(target, sea)) / 100) * defGenMult * defFormMult * projDefMult(target) * ssn.defMult * polDefMult(target.owner) * (naje ? naje.defMult : 1.0);
   const roll = 0.9 + Math.random() * 0.2;
   const counterTxt = (counterMult > 1.02 ? ` · 상성우위(×${counterMult.toFixed(2)})` : (counterMult < 0.98 ? ` · 상성불리(×${counterMult.toFixed(2)})` : ` · 상성×${counterMult.toFixed(2)}`)) + (trStk > 0 ? ` · 🔥훈련${trStk}스택` : '');
   const seaTxt = sea ? ` · 수군×${navalAtkMult.toFixed(2)}(Lv.${factionNavalLevel(state.player)}·유지비 금 ${navalCost}${isLR ? '·장거리' : ''})` : '';
   const seaDefTxt = navalDefPct > 0 ? `·해상 방어 +${navalDefPct}%` : '';
   const capAtkTxt = capAtkMultNow < 1 ? ` · 👑수도 상실 공격 -${Math.round((1 - CAPITAL_LOSS_ATK_MULT) * 100)}%` : '';
+  const hgStrikeTxt = hgStrikeMult > 1.01 ? ` · 🔥한강 공세 +${Math.round((HANGANG_STRIKE_ATK_MULT - 1) * 100)}%` : '';
   const najeTxt = naje ? ` · 나제동맹 원군+${fmtTroops(naje.reinforce)}·방어×${naje.defMult}` : '';
   const capDefTxt = defBio.capital > 0 ? `·👑수도 방어 +${CAPITAL_DEF_BONUS}%` : '';
   const capTxt = capProt > 0 ? `·신규 점령 방어 +${capProt}%` : '';
@@ -13297,7 +13392,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
   //   전체 배율 상세는 보내기용 리플레이 리포트(actionHistory)에만 남긴다.
   const battleAtkNum = fmtPower(Math.round(atkPower * roll));
   const battleDefNum = fmtPower(Math.round(defPower));
-  const battleDetail = `[전투 수치] ${ssn.name} 공 ${battleAtkNum} (전술×${tacticMult.toFixed(2)}·장수×${genMult.toFixed(2)}${counterTxt}${seaTxt}${capAtkTxt}) vs 방 ${battleDefNum} (성곽+${target.defBonus}%${gearTxt}${capDefTxt}${capTxt}${capLimitTxt}${seaDefTxt}${formTxt}${najeTxt})`;
+  const battleDetail = `[전투 수치] ${ssn.name} 공 ${battleAtkNum} (전술×${tacticMult.toFixed(2)}·장수×${genMult.toFixed(2)}${counterTxt}${seaTxt}${capAtkTxt}${hgStrikeTxt}) vs 방 ${battleDefNum} (성곽+${target.defBonus}%${gearTxt}${capDefTxt}${capTxt}${capLimitTxt}${seaDefTxt}${formTxt}${najeTxt})`;
   {
     const bf = [];
     const bfPush = (mult, goodLabel, badLabel) => {
@@ -13320,6 +13415,7 @@ function executeBattle(from, target, sea, tacticMult, surviveMult, tacticName, a
     bfPush(projAtk, '대업', '대업 약화');
     { const pm = polAtkMult(state.player) * polFortressAtkMult(state.player, target) * (sea ? polNavalAtkMult(state.player) : 1); bfPush(pm, '정책', '정책 약화'); }
     if (cwAltMult !== 1) bfPush(cwAltMult, '북방 로드', '남진 약화');
+    if (hgStrikeMult > 1.01) bfPush(hgStrikeMult, '한강 공세', '한강 공세');
     // 수비측 요인(공격자에게 불리)
     if (effDefBonus > 2) bf.push({ w: Math.abs(Math.log(1 + effDefBonus / 100)), good: false, label: '성곽' });
     if (defBio.capitalApplied > 2) bf.push({ w: Math.abs(Math.log(1 + defBio.capitalApplied / 100)), good: false, label: '수도' });
@@ -13844,6 +13940,7 @@ function endTurn() {
   if (waOwned === 2) addLog('[해상제국 위업] 왜(倭) 전역을 장악해 막대한 해상 교역 수익(+60금)을 거둡니다!', 'hangang');
 
   if ((state.southDebuffTurns || 0) > 0) state.southDebuffTurns -= 1;
+  if ((state.hangangStrikeTurns || 0) > 0) state.hangangStrikeTurns -= 1;   // v9.9n (99차): 6c 한강 공세 남은 턴 감소
 
   if (state.scenarioId === '5c' && state.player === 'goguryeo' && state.civilWarStatus === 'active') {
     const gn = state.nodes.find(n => n.id === 'gungnae');
@@ -14532,7 +14629,7 @@ function endTurn() {
       const counter = attackCounterMult(strong, n, {}, {});
       // v9.8h: AI 해로 공격도 플레이어와 같은 수군 구조 — 국가 수군 보정(백제 +25% 등) × 해로 상륙 상쇄 배율 (sea2 = 장거리 2해로)
       const navalMult = seaEdge ? navalAttackMult(ai, true, !!sea2) : 1;
-      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * FACTIONS[ai].attackBonus * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * (strong.general ? (1 + (Number(strong.general.power) || 0) / 100) : 1) * generalTraitAtkMult(strong, seaEdge) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult) · v9.9m: AI 장수 무력(주장 100%)·특성 — 플레이어 공격 공식과 같은 자리
+      return (sendN + aiEliteAtkPower(sendEMain, sendESec, ai, seaEdge, strong.formation)) * factionAtkBonus(ai) * polAtkMult(ai) * projAtkMult(strong, n, seaEdge) * formationAtkMult(strong) * uniqueAtkFlatMult(ai, seaEdge) * counter * navalMult * (seaEdge ? polNavalAtkMult(ai) : 1) * (strong.general ? (1 + (Number(strong.general.power) || 0) / 100) : 1) * generalTraitAtkMult(strong, seaEdge) * polFortressAtkMult(ai, n) * capitalAtkMult(ai);   // v8.15: AI 수도 상실 시 공격력 -5% · v9.9l: AI 대업 공격 효과(projAtkMult) · v9.9m: AI 장수 무력(주장 100%)·특성 — 플레이어 공격 공식과 같은 자리
     };
     const aiAtkEst = (strong, n, seaEdge, sea2) => aiAtkEstRaw(strong, n, seaEdge, Math.floor(strong.troops * 0.72), Math.floor(eliteMainOf(strong) * 0.72), Math.floor(eliteSecOf(strong) * 0.72), sea2);
     const aiDefEst = (n, strong, sea2, seaEdge) => {
@@ -14544,7 +14641,7 @@ function endTurn() {
       const defGen = nodeDefGenMult(n);   // v9.6: 주장 100% + 부장 50%(합산 상한 +35%) · 주장 특성만 — 플레이어 방어 공식과 동일
       const defBonusPctNow = defenseBonusPct(n, n.owner, effDefB, captureProtectBonus(n));   // v8.15: 성곽 + 수도(+15%) + 점령 보호 합산·상한
       const eliteDefEst = eliteMainOf(n) * (uniqueDefEliteMult(n.owner) + taehakEliteMultBonus(n.owner)) * AI_DEF_ELITE_SCALE + eliteSecOf(n) * ELITE_SEC_DEF_BASE * AI_DEF_ELITE_SCALE;   // v9.8n: 주력·보조 분리 반영 · v9.8q: 태학 +0.1
-      return (effT + (najeF ? najeF.reinforce : 0) + eliteDefEst + (n.special || 0) * nodeSpecialDefMult(n)) * FACTIONS[n.owner].defBonus * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * (1 + navalDefAdd / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
+      return (effT + (najeF ? najeF.reinforce : 0) + eliteDefEst + (n.special || 0) * nodeSpecialDefMult(n)) * factionDefBonus(n.owner) * formationDefMult(n) * (1 + uniqueDefBonusPct(n.owner) / 100) * (1 + defBonusPctNow / 100) * (1 + navalDefAdd / 100) * defGen * polDefMult(n.owner) * projDefMult(n) * (najeF ? najeF.defMult : 1.0);
     };
     // v8.14 (24차 패치): 합동 소모전(선빵)·전선 재배치 판단 도우미
     //   aiCanBreakAny — 이 성이 지금 인접 적 중 한 곳이라도 1타 승산(0.88)으로 뚫을 수 있는지 (재배치 '막힌 성' 판정)
@@ -14596,8 +14693,8 @@ function endTurn() {
     const aiStartCnt = _scenDef ? Object.keys(_scenDef.owners).filter(k => _scenDef.owners[k] === ai).length : aiNodes.length;
     const aiLosingGround = aiNodes.length < aiStartCnt;
     // v9.8a: 국가별 AI 성향 — 신라 성장 판정 · 고구려 북방(요동) 안정 판정
-    const aiSillaGrown = ai === 'silla' && (state.scenarioId === '6c' || aiNodes.length >= aiStartCnt + 2 || (state.turn >= 8 && aiNodes.length > aiStartCnt));   // v9.8b: 6c 진흥왕 신라는 한강·가야 보유로 시작 = 이미 성장 상태
-  // v9.8m: 6c 신라는 한강·금관가야 보유(7성) — 대가야는 백제 소유로 이관
+    const aiSillaGrown = ai === 'silla' && (state.scenarioId === '6c' || aiNodes.length >= aiStartCnt + 2 || (state.turn >= 8 && aiNodes.length > aiStartCnt));   // v9.8b: 6c 진흥왕 신라는 6성 보유로 시작 = 이미 성장 상태 (v9.9n: 한강 없이 6성 출발 · 성장 목표는 그대로)
+  // v9.8m: 6c 신라는 금관가야 보유 — 대가야는 백제 소유로 이관 · v9.9n: 한강은 고구려 땅(신라 6성 출발)
     const aiIsSillaEarly = ai === 'silla' && !aiSillaGrown;
     const aiNorthStable = ai === 'goguryeo' ? ((state.nodes.find(n => n.id === 'liaodong') || {}).owner === 'goguryeo') : false;
     // v9.6.11 (44차 패치): 이번 턴 기준 '적에게 빼앗긴 전략 요충지' 집합 — 아래 요충지 블록에서 채우고, aiAttackFrom 결산·목표 점수에서도 쓴다
@@ -14756,7 +14853,7 @@ function endTurn() {
     const aiThreatOf = (n) => getAdjacent(n.id).reduce((mx, e) => {
       const nb = state.nodes.find(x => x.id === e.id);
       if (!nb || nb.owner === ai) return mx;
-      const t = (nb.troops + eliteThreatPower(nb, 1.4)) * FACTIONS[nb.owner].attackBonus * 0.72 * capitalAtkMult(nb.owner);   // v8.15: 상실 페널티 중이면 -5%
+      const t = (nb.troops + eliteThreatPower(nb, 1.4)) * factionAtkBonus(nb.owner) * 0.72 * capitalAtkMult(nb.owner);   // v8.15: 상실 페널티 중이면 -5%
       return Math.max(mx, t);
     }, 0);
     // ==== v8.15: AI 수도 위험 판정·보강 도우미 ====
@@ -14776,7 +14873,7 @@ function endTurn() {
         if (majorOnly && nb.owner !== state.player && AI_STRATEGIC_MAJOR_FOES.indexOf(nb.owner) < 0) return;
         if (hasTruce && nb.owner === state.player) return;
         if (pactWith(nb.owner)) return;
-        const t = (nb.troops + eliteThreatPower(nb, 1.4)) * FACTIONS[nb.owner].attackBonus * 0.72 * capitalAtkMult(nb.owner);
+        const t = (nb.troops + eliteThreatPower(nb, 1.4)) * factionAtkBonus(nb.owner) * 0.72 * capitalAtkMult(nb.owner);
         if (t > threat) { worst = nb; threat = t; }
       });
       if (!worst || threat <= 0) return null;
@@ -15010,7 +15107,7 @@ function endTurn() {
           if (!isMajorFoeS(nb.owner)) return;
           if (hasTruce && nb.owner === state.player) return;
           if (pactWith(nb.owner)) return;
-          const t = (nb.troops + eliteThreatPower(nb, 1.4)) * FACTIONS[nb.owner].attackBonus * AI_EXPEDITION_ATTACK_POTENTIAL * capitalAtkMult(nb.owner);
+          const t = (nb.troops + eliteThreatPower(nb, 1.4)) * factionAtkBonus(nb.owner) * AI_EXPEDITION_ATTACK_POTENTIAL * capitalAtkMult(nb.owner);
           if (t > threat) { worst = nb; threat = t; }
         });
         if (!worst || threat <= 0) return null;
@@ -15679,7 +15776,7 @@ function endTurn() {
         const capFortPrio = (n) => ((aiCapRiskNow && aiCapRiskNow.atRisk && aiCapNode && n.id === aiCapNode.id) ? 1 : 0) + ((aiCrisisMode && aiPers && aiPers.crisis && (n.id === aiCapId || AI_CORE_NODE_IDS.indexOf(n.id) >= 0)) ? 2 : 0);   // v8.15: 수도 위험 시 수도 우선 · v9.8a: 위기 전환 시 핵심 거점 보강 우선
         const fortCand = aiFronts
           .filter(n => !aiFortified.has(n.id) && n.defBonus < projDefCapFor(ai, n) &&   // v9.9l: AI 대업 방어 상한 반영(없으면 DEF_CAP_AI 30)
-            aiThreatOf(n) >= (n.troops + eliteThreatPower(n, 1.5)) * FACTIONS[ai].defBonus * (1 + n.defBonus / 100) * AI_FORTIFY_THREAT_RATIO)
+            aiThreatOf(n) >= (n.troops + eliteThreatPower(n, 1.5)) * factionDefBonus(ai) * (1 + n.defBonus / 100) * AI_FORTIFY_THREAT_RATIO)
           .sort((a, b) => (capFortPrio(b) - capFortPrio(a)) || (a.defBonus - b.defBonus) || ((a.troops + eliteTotalOf(a)) - (b.troops + eliteTotalOf(b))))[0];
         if (fortCand) {
           state.aiGold[ai] -= aiFortCost;
